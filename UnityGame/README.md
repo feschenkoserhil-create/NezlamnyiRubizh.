@@ -2,6 +2,12 @@
 
 Separate Unity 6 project line. The old Godot prototype is preserved and is not the Unity game.
 
+## Latest engineering checkpoint
+- `NetworkPlayerSetup` now explicitly leaves `ThirdPersonMotor` and `NetworkThirdPersonInputRelay` under the relay's control. This prevents an owner-only behaviour list from disabling server-side movement simulation for remote players, regardless of NGO component callback order.
+- `NetworkVehicleController` rejects NaN/Infinity driving input before it reaches server-side vehicle physics; removed unused horn state.
+- GitHub Actions run #43 (`51679794414`) reached the Unity Android preflight and stopped because the `UNITY_LICENSE` repository secret is empty/missing. The build step was skipped; no APK was produced. The branch also still has no authored `.unity` scene, which is a separate build blocker.
+- These source changes are committed, but they have not been compiled in Unity or runtime-tested. Do not treat this checkpoint as a working APK.
+
 ## Implemented source foundations
 - Unity 6 / URP project package manifest, Netcode for GameObjects and Unity Transport.
 - Deterministic 2 km procedural terrain mesh with vertex-colour surface and collision mesh.

@@ -139,8 +139,14 @@ namespace NezlamnyiRubizh.Vehicles
                 client.PlayerObject != null)
             {
                 client.PlayerObject.TryRemoveParent(true);
-                if (exitPoint != null)
-                    client.PlayerObject.transform.SetPositionAndRotation(exitPoint.position, exitPoint.rotation);
+                Transform playerTransform = client.PlayerObject.transform;
+                Vector3 safeExitPosition = exitPoint != null
+                    ? exitPoint.position
+                    : transform.position + transform.right * 2.5f + Vector3.up * 0.5f;
+                Quaternion safeExitRotation = exitPoint != null
+                    ? exitPoint.rotation
+                    : Quaternion.LookRotation(transform.forward, Vector3.up);
+                playerTransform.SetPositionAndRotation(safeExitPosition, safeExitRotation);
                 ThirdPersonMotor motor = client.PlayerObject.GetComponent<ThirdPersonMotor>();
                 if (motor != null) motor.enabled = true;
                 CharacterController characterController = client.PlayerObject.GetComponent<CharacterController>();

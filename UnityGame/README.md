@@ -1,21 +1,24 @@
 # Незламний рубіж — Unity 3D foundation
 
-This is a separate Unity 6 project line. The old Godot prototype is preserved and is not used as the Unity game.
+Separate Unity 6 project line. The old Godot prototype is preserved and is not the Unity game.
 
-## Current contents
-- Unity 6 project/package foundation (URP, Netcode for GameObjects, Unity Transport, Input System).
-- Deterministic 2 km procedural terrain mesh generator with terrain collider and vertex-colour surface.
-- Explicit host/client session entry point using Unity Netcode + Unity Transport.
+## Implemented source foundations
+- Unity 6 / URP project package manifest, Netcode for GameObjects and Unity Transport.
+- Deterministic 2 km procedural terrain mesh with vertex-colour surface and collision mesh.
+- Host/client session entry point (requires a configured NetworkManager and transport in a real scene).
+- Third-person CharacterController motor with keyboard-axis fallback, sprint, jump, animator parameters and basic touch-screen look/movement input.
+- Third-person follow camera with shoulder offset and obstruction sphere-cast.
+- ZSU/occupier faction identity and friendly-faction check.
 
-## Important status — not a playable game yet
-This foundation does **not** yet contain authored soldier/vehicle/building models, animation rigs, a finished map, combat, mobile HUD, deployed internet servers, or a verified Android APK. A successful Unity project import/build and two-device multiplayer test are still required. Do not describe this snapshot as the finished game.
+## Honest status — not a playable game or APK yet
+No authored soldier, vehicle or building models; no rigged animation assets; no finished Ukrainian settlement/map; no weapon/combat implementation; no mobile HUD; no deployed public dedicated server; no two-phone test; no verified Android APK. The terrain is procedural and is only a technical foundation, not a finished realistic world. The scripts have not yet been compiled in Unity in this environment.
 
-## Planned build order
-1. Import and compile the Unity project; create a real game scene and validate terrain rendering on Android.
-2. Integrate licensed/free realistic human and vehicle assets with rigged animations; verify their licences and avoid paid assets/credits without approval.
+## Next build order
+1. Compile/import and create a playable scene; verify terrain and controller on Android.
+2. Add verified free/licensed rigged human assets, then animate and validate them on device. No paid assets or credits without approval.
 3. Build the Ukrainian tactical map and settlements.
-4. Add third-person movement, weapons, vehicles, sound, weather and mobile controls.
-5. Configure authoritative dedicated servers, test two Android devices, then load-test toward the 80–100 player target.
+4. Add weapons, vehicles, audio, weather and full mobile HUD/radio.
+5. Deploy authoritative dedicated servers; test two Android devices and load-test toward the 80–100 player target.
 6. Produce and verify a directly installable Android APK.
 
-The intended game design remains ZSU vs occupiers, ZSU player selection, male/female characters, realistic equipment, Ukrainian city/sector map, vehicles, squad/minimap, toggle radio and online-first gameplay.
+Design target remains online-first ZSU vs occupiers, ZSU selection, male/female characters, realistic equipment, Ukrainian city/sector map, vehicles, squad/minimap and toggle radio.

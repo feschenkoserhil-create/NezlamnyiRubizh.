@@ -57,8 +57,13 @@ namespace NezlamnyiRubizh.Player
             }
             if (Time.unscaledTime < nextServerInputAt) return;
             nextServerInputAt = Time.unscaledTime + 1f / sendRate;
-            if (float.IsNaN(cameraYaw) || float.IsInfinity(cameraYaw) ||
-                float.IsNaN(lean) || float.IsInfinity(lean) || stance > (byte)SoldierStance.Prone) return;
+            // Reject malformed vectors before ClampMagnitude/CharacterController sees them.
+            // NaN values can bypass ordinary magnitude comparisons and poison movement state.
+            if (float.IsNaN(move.x) || float.IsInfinity(move.x) ||
+                float.IsNaN(move.y) || float.IsInfinity(move.y) ||
+                float.IsNaN(cameraYaw) || float.IsInfinity(cameraYaw) ||
+                float.IsNaN(lean) || float.IsInfinity(lean) ||
+                stance > (byte)SoldierStance.Prone) return;
             if (move.sqrMagnitude > maximumAcceptedInputMagnitude * maximumAcceptedInputMagnitude)
                 move = Vector2.ClampMagnitude(move, 1f);
             motor.SetStance((SoldierStance)stance);

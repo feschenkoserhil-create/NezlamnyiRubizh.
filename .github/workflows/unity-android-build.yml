@@ -2,6 +2,12 @@ name: Unity Android Build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - unity-3d-foundation
+    paths:
+      - '.github/workflows/unity-android-build.yml'
+      - 'UnityGame/**'
 
 permissions:
   contents: read

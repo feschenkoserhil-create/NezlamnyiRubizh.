@@ -13,8 +13,14 @@ namespace NezlamnyiRubizh.Player
 
         private void Awake()
         {
+            if (networkRelay == null)
+            {
+                NetworkThirdPersonInputRelay[] relays = FindObjectsByType<NetworkThirdPersonInputRelay>(FindObjectsSortMode.None);
+                foreach (NetworkThirdPersonInputRelay relay in relays)
+                    if (relay.IsOwner) { networkRelay = relay; break; }
+            }
+            if (motor == null && networkRelay != null) motor = networkRelay.GetComponent<ThirdPersonMotor>();
             if (motor == null) motor = FindFirstObjectByType<ThirdPersonMotor>();
-            if (networkRelay == null) networkRelay = FindFirstObjectByType<NetworkThirdPersonInputRelay>();
         }
 
         public void OnPointerDown(PointerEventData eventData)

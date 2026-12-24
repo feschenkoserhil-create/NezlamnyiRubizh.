@@ -31,6 +31,10 @@ namespace NezlamnyiRubizh.Player
         public override void OnNetworkDespawn()
         {
             transmitting.OnValueChanged -= OnTransmitStateChanged;
+            // A client can disconnect while transmitting. Clear the replicated
+            // channel state on the server so the squad radio cannot remain stuck open.
+            if (IsServer && transmitting.Value)
+                transmitting.Value = false;
         }
 
         public void Toggle()

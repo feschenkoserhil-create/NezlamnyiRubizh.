@@ -13,6 +13,24 @@ namespace NezlamnyiRubizh.Vehicles
         private void Awake()
         {
             if (vehicle == null) vehicle = GetComponentInParent<VehicleDriveController>();
+            if (engine != null)
+            {
+                engine.playOnAwake = false;
+                engine.Stop();
+            }
+        }
+
+        public void SetEngineRunning(bool running)
+        {
+            if (engine == null) return;
+            if (running)
+            {
+                if (!engine.isPlaying) engine.Play();
+            }
+            else if (engine.isPlaying)
+            {
+                engine.Stop();
+            }
         }
 
         private void Update()

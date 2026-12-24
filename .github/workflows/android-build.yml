@@ -61,7 +61,24 @@ jobs:
           s = audio.read_text()
           for name in ("GUNSHOT", "RELOAD", "FOOTSTEP", "AMBIENT", "ENGINE", "EXPLOSION", "BULLET_WHIZ", "RADIO_STATIC", "UI_CLICK"):
               s = s.replace("const " + name + ":", "var " + name + ":")
+          # Defer WAV loading until runtime; the clean CI import has not built
+          # Godot's imported-resource cache when autoload scripts are parsed.
+          import re
+          s = re.sub(r'preload\(("res://assets/audio/[^"]+\\.wav")\)', r'load(\1)', s)
           audio.write_text(s)
+          preset = root / "export_presets.cfg"
+          p = preset.read_text()
+          marker = 'name="Android"'
+          if marker not in p:
+              raise SystemExit("Android export preset section missing")
+          start = p.index(marker)
+          end = p.find("\\n\\n", start)
+          if end < 0:
+              end = len(p)
+          section = p[start:end]
+          if 'texture_format/etc2=' not in section:
+              p = p[:end] + '\\ntexture_format/etc2=true' + p[end:]
+          preset.write_text(p)
           terrain = root / "scripts/terrain_builder.gd"
           s = terrain.read_text()
           bad = '\n\t_add_road(parent, "HamletLane_%02d" % i, Vector3(x - 8.0, 0.025, z + 17.0), Vector3(28.0, 0.05, 3.2), Color(0.29, 0.25, 0.19))'

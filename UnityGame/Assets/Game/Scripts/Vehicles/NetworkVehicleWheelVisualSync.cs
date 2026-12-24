@@ -56,20 +56,23 @@ namespace NezlamnyiRubizh.Vehicles
             else
             {
                 float speedMps = replicatedSpeedKph.Value / 3.6f;
+                float referenceRadius = wheelColliders != null && wheelColliders.Length > 0 &&
+                    wheelColliders[0] != null ? wheelColliders[0].radius : 0.48f;
+                if (referenceRadius > 0.01f)
+                    spinAngle += speedMps / referenceRadius * Mathf.Rad2Deg * Time.deltaTime;
+                int frontWheelCount = drive.FrontWheels != null ? drive.FrontWheels.Length : 0;
                 for (int i = 0; i < wheelMeshes.Length; i++)
                 {
                     Transform wheel = wheelMeshes[i];
                     if (wheel == null) continue;
                     float radius = wheelColliders != null && i < wheelColliders.Length &&
                         wheelColliders[i] != null ? wheelColliders[i].radius : 0.48f;
-                    spinAngle += 0f; // wheel spin is accumulated once below, shared for all tyres.
-                    Quaternion steer = i < 2
+                    Quaternion steer = i < frontWheelCount
                         ? Quaternion.Euler(0f, replicatedSteerAngle.Value, 0f)
                         : Quaternion.identity;
                     wheel.localRotation = baseRotations[i] * steer *
                         Quaternion.AngleAxis(spinAngle, Vector3.right);
-                    if (i == 0 && radius > 0.01f)
-                        spinAngle += speedMps / radius * Mathf.Rad2Deg * Time.deltaTime;
+
                 }
             }
         }

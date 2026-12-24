@@ -1,1 +1,1 @@
-Trigger APK build after corrected rendering section key.
+Trigger Android build after fixing project-relative export path.

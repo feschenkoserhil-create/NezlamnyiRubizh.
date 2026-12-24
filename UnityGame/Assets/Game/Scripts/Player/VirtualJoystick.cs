@@ -8,19 +8,14 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private RectTransform background;
         [SerializeField] private RectTransform handle;
         [SerializeField] private ThirdPersonMotor motor;
+        private NetworkThirdPersonInputRelay networkRelay;
         [SerializeField, Range(20f, 180f)] private float radius = 90f;
         private Camera uiCamera;
 
         private void Awake()
         {
             if (background == null) background = transform as RectTransform;
-            if (motor == null)
-            {
-                NetworkThirdPersonInputRelay[] relays = FindObjectsByType<NetworkThirdPersonInputRelay>(FindObjectsSortMode.None);
-                foreach (NetworkThirdPersonInputRelay relay in relays)
-                    if (relay.IsOwner) { motor = relay.GetComponent<ThirdPersonMotor>(); break; }
-                if (motor == null) motor = FindFirstObjectByType<ThirdPersonMotor>();
-            }
+            ResolveOwnedMotor();
             Canvas canvas = GetComponentInParent<Canvas>();
             if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
                 uiCamera = canvas.worldCamera;
@@ -32,11 +27,27 @@ namespace NezlamnyiRubizh.Player
         public void OnPointerUp(PointerEventData eventData)
         {
             if (handle != null) handle.anchoredPosition = Vector2.zero;
+            ResolveOwnedMotor();
             if (motor != null) motor.SetMoveInput(Vector2.zero);
+        }
+
+        private void ResolveOwnedMotor()
+        {
+            if (networkRelay != null && networkRelay.IsOwner) return;
+            NetworkThirdPersonInputRelay[] relays = FindObjectsByType<NetworkThirdPersonInputRelay>(FindObjectsSortMode.None);
+            foreach (NetworkThirdPersonInputRelay relay in relays)
+            {
+                if (!relay.IsOwner) continue;
+                networkRelay = relay;
+                motor = relay.GetComponent<ThirdPersonMotor>();
+                return;
+            }
+            if (networkRelay == null && motor == null) motor = FindFirstObjectByType<ThirdPersonMotor>();
         }
 
         private void UpdateStick(PointerEventData eventData)
         {
+            ResolveOwnedMotor();
             if (background == null || handle == null || motor == null) return;
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(background, eventData.position, uiCamera, out Vector2 local))
                 return;

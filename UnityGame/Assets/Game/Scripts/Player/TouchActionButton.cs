@@ -43,7 +43,8 @@ namespace NezlamnyiRubizh.Player
         {
             if (motor == null) return;
             if (action == TouchAction.Sprint) motor.SetSprint(false);
-            else if (action == TouchAction.LeanLeft || action == TouchAction.LeanRight) motor.SetLeanInput(0f);
+            else if (action == TouchAction.LeanLeft) motor.SetLeanButton(true, false);
+            else if (action == TouchAction.LeanRight) motor.SetLeanButton(false, false);
         }
 
         public void OnPointerClick(PointerEventData eventData)

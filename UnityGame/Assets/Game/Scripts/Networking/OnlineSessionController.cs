@@ -47,6 +47,15 @@ namespace NezlamnyiRubizh.Networking
             port = serverPort;
         }
 
+        /// <summary>
+        /// Sets the admission ceiling before a host/server starts. This is a safety
+        /// limit only; actual stable capacity still requires device and network load tests.
+        /// </summary>
+        public void SetMaxPlayers(int requestedMaxPlayers)
+        {
+            maxPlayers = Mathf.Clamp(requestedMaxPlayers, 2, 100);
+        }
+
         private void ConfigureServer(NetworkManager manager)
         {
             manager.NetworkConfig.ConnectionApproval = true;

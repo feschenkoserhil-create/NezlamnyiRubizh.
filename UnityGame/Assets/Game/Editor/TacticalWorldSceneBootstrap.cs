@@ -36,6 +36,7 @@ namespace NezlamnyiRubizh.EditorTools
                 AssetDatabase.CreateFolder("Assets/Game", "Scenes");
 
             TacticalRegion[] regions = BuildRegionAssets();
+            GameObject playerPrefab = NetworkPlayerPrefabBuilder.BuildOrUpdate();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var world = new GameObject("TACTICAL WORLD - 2 KM");
@@ -65,6 +66,7 @@ namespace NezlamnyiRubizh.EditorTools
             manager.NetworkConfig.NetworkTransport = transport;
             manager.NetworkConfig.TickRate = 30;
             manager.NetworkConfig.ConnectionApproval = true;
+            manager.NetworkConfig.PlayerPrefab = playerPrefab;
 
             var spawnCoordinator = networkRoot.AddComponent<NetworkPlayerSpawnCoordinator>();
             var so = new SerializedObject(spawnCoordinator);
@@ -118,10 +120,10 @@ namespace NezlamnyiRubizh.EditorTools
             Selection.activeGameObject = world;
             EditorUtility.DisplayDialog(
                 "Scene created",
-                "TacticalWorld.unity was created with 16 networked strategic sectors, terrain, lighting and faction spawn points. IMPORTANT: no playable soldier prefab or character models are included yet. Assign a real NetworkObject player prefab in NetworkManager before attempting an online session.",
+                "TacticalWorld.unity and a configured NetworkSoldierPlayer network prefab were created. The player prefab is registered with NetworkManager and includes movement, camera, health, combat, faction, respawn, radio state and HUD scripts. IMPORTANT: the four real soldier model slots remain empty until licensed rigged assets are imported.",
                 "OK");
             Debug.Log("[Nezlamnyi Rubizh] TacticalWorld scene created: " + ScenePath +
-                ". Terrain, 16 sector points, lighting, spawn points, squad roster and NGO transport are authored. Player prefab remains an explicit blocker.");
+                ". Terrain, roads, settlement districts, 16 sector points, lighting, faction spawns, squad roster, NGO transport and registered network player prefab are authored. Real soldier meshes and in-game touch UI remain asset/integration blockers.");
         }
 
 

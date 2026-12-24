@@ -21,6 +21,7 @@ namespace NezlamnyiRubizh.Player
         private float verticalVelocity;
         private bool sprintHeld;
         private bool jumpQueued;
+        private float leanInput;
         private int lookFinger = -1;
         private float serverCameraYaw;
         private bool hasServerCameraYaw;
@@ -41,6 +42,8 @@ namespace NezlamnyiRubizh.Player
         public void SetAnimator(Animator value) => animator = value;
         public Vector2 CurrentMoveInput => moveInput;
         public bool CurrentSprintInput => sprintHeld;
+        public float CurrentLeanInput => leanInput;
+        public void SetLeanInput(float value) => leanInput = Mathf.Clamp(value, -1f, 1f);
         public void SetServerCameraYaw(float yaw) { serverCameraYaw = yaw; hasServerCameraYaw = true; }
         public void SetExternalNetworkInputMode(bool enabled) { externalNetworkInput = enabled; }
         public void SetMoveInput(Vector2 value) => moveInput = Vector2.ClampMagnitude(value, 1f);
@@ -54,6 +57,7 @@ namespace NezlamnyiRubizh.Player
             lookInput = Vector2.zero;
             sprintHeld = false;
             jumpQueued = false;
+            leanInput = 0f;
             verticalVelocity = 0f;
             if (animator != null)
             {

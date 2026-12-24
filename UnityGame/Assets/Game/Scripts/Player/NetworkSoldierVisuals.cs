@@ -175,7 +175,8 @@ namespace NezlamnyiRubizh.Player
             {
                 Shader shader = Shader.Find("Universal Render Pipeline/Lit");
                 if (shader == null) shader = Shader.Find("Standard");
-                material = new Material(shader) { name = "FactionTape_" + key, color = color };
+                material = new Material(shader) { name = "FactionTape_" + key, color = color,
+                    enableInstancing = true };
                 tapeMaterials[key] = material;
             }
             return material;

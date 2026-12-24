@@ -28,6 +28,146 @@ namespace NezlamnyiRubizh.EditorTools
                 new Vector3(2.1f, 0.18f, 0.1f));
         }
 
+
+        public static GameObject BuildMotorcycleWithSidecar()
+        {
+            const string modelPath = "Assets/Game/Models/Vehicles/SportMotorcycle.glb";
+            const string prefabPath = PrefabFolder + "/NetworkMotorcycleSidecar.prefab";
+            if (!AssetDatabase.IsValidFolder(PrefabFolder))
+                AssetDatabase.CreateFolder("Assets/Game", "Prefabs");
+            AssetDatabase.ImportAsset(modelPath, ImportAssetOptions.ForceSynchronousImport);
+            GameObject modelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (modelPrefab == null)
+            {
+                Debug.LogError("Motorcycle model is missing or failed to import: " + modelPath);
+                return null;
+            }
+
+            var root = new GameObject("NetworkMotorcycleSidecar");
+            root.AddComponent<NetworkObject>();
+            root.AddComponent<NetworkTransform>();
+            Rigidbody body = root.AddComponent<Rigidbody>();
+            body.mass = 360f;
+            body.drag = 0.04f;
+            body.angularDrag = 1.1f;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+
+            GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(modelPrefab);
+            model.name = "MOTORCYCLE_MODEL";
+            model.transform.SetParent(root.transform, false);
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one;
+
+            Transform frontVisual = FindDeep(model.transform, "wheel_F");
+            Transform rearVisual = FindDeep(model.transform, "wheel_R");
+            if (frontVisual == null || rearVisual == null)
+            {
+                Debug.LogError("Sport motorcycle GLB must contain wheel_F and wheel_R nodes.");
+                Object.DestroyImmediate(root);
+                return null;
+            }
+
+            WheelCollider front = CreateWheelCollider(root.transform, frontVisual, "FRONT_WHEEL", 0.31f);
+            WheelCollider rear = CreateWheelCollider(root.transform, rearVisual, "REAR_WHEEL", 0.31f);
+
+            var sidecar = new GameObject("SIDECAR");
+            sidecar.transform.SetParent(root.transform, false);
+            sidecar.transform.localPosition = new Vector3(-0.92f, 0.38f, 0.12f);
+            GameObject sidecarBody = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            sidecarBody.name = "SIDECAR_BODY";
+            sidecarBody.transform.SetParent(sidecar.transform, false);
+            sidecarBody.transform.localPosition = new Vector3(0f, 0.28f, 0.02f);
+            sidecarBody.transform.localScale = new Vector3(0.72f, 0.58f, 1.18f);
+            Material sidecarMaterial = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/Game/GeneratedMaterials/Vehicle_RubberTrim.mat");
+            if (sidecarMaterial != null)
+                sidecarBody.GetComponent<Renderer>().sharedMaterial = sidecarMaterial;
+
+            var passengerSeat = new GameObject("SIDECAR_PASSENGER_SEAT");
+            passengerSeat.transform.SetParent(sidecar.transform, false);
+            passengerSeat.transform.localPosition = new Vector3(0f, 0.62f, 0.02f);
+
+            GameObject sidecarWheelVisual = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            sidecarWheelVisual.name = "SIDECAR_WHEEL_VISUAL";
+            sidecarWheelVisual.transform.SetParent(sidecar.transform, false);
+            sidecarWheelVisual.transform.localPosition = new Vector3(0f, -0.22f, 0.02f);
+            sidecarWheelVisual.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            sidecarWheelVisual.transform.localScale = new Vector3(0.58f, 0.16f, 0.58f);
+            Collider sidecarPrimitiveCollider = sidecarWheelVisual.GetComponent<Collider>();
+            Object.DestroyImmediate(sidecarPrimitiveCollider);
+            WheelCollider sidecarWheel = CreateWheelCollider(root.transform,
+                sidecarWheelVisual.transform, "SIDECAR_WHEEL", 0.29f);
+
+            BoxCollider chassis = root.AddComponent<BoxCollider>();
+            Bounds bounds = GetCombinedBounds(model);
+            chassis.center = root.transform.InverseTransformPoint(bounds.center);
+            chassis.size = bounds.size * new Vector3(0.82f, 0.55f, 0.86f);
+
+            VehicleDriveController drive = root.AddComponent<VehicleDriveController>();
+            var driveData = new SerializedObject(drive);
+            SetArray(driveData.FindProperty("frontWheels"), new Object[] { front });
+            SetArray(driveData.FindProperty("rearWheels"), new Object[] { rear, sidecarWheel });
+            SetArray(driveData.FindProperty("wheelMeshes"),
+                new Object[] { frontVisual, rearVisual, sidecarWheelVisual.transform });
+            driveData.FindProperty("motorTorque").floatValue = 900f;
+            driveData.FindProperty("maxSpeedKph").floatValue = 95f;
+            driveData.FindProperty("maxSteerAngle").floatValue = 28f;
+            driveData.FindProperty("allWheelDrive").boolValue = false;
+            driveData.ApplyModifiedPropertiesWithoutUndo();
+            root.AddComponent<MotorcycleUprightStabilizer>();
+
+            var seat = new GameObject("DRIVER_SEAT");
+            seat.transform.SetParent(root.transform, false);
+            seat.transform.localPosition = new Vector3(0f, 0.92f, 0.12f);
+            var exit = new GameObject("DRIVER_EXIT");
+            exit.transform.SetParent(root.transform, false);
+            exit.transform.localPosition = new Vector3(1.45f, 0.18f, 0.1f);
+
+            AudioSource engine = CreateAudioSource(root.transform, "ENGINE_AUDIO",
+                GetOrCreateEngineClip(), true);
+            AudioSource horn = CreateAudioSource(root.transform, "HORN_AUDIO",
+                GetOrCreateHornClip(), false);
+            VehicleAudio audio = root.AddComponent<VehicleAudio>();
+            var audioData = new SerializedObject(audio);
+            audioData.FindProperty("vehicle").objectReferenceValue = drive;
+            audioData.FindProperty("engine").objectReferenceValue = engine;
+            audioData.FindProperty("horn").objectReferenceValue = horn;
+            audioData.ApplyModifiedPropertiesWithoutUndo();
+
+            NetworkVehicleController network = root.AddComponent<NetworkVehicleController>();
+            var networkData = new SerializedObject(network);
+            networkData.FindProperty("vehicleAudio").objectReferenceValue = audio;
+            networkData.FindProperty("driverSeat").objectReferenceValue = seat.transform;
+            networkData.FindProperty("exitPoint").objectReferenceValue = exit.transform;
+            networkData.ApplyModifiedPropertiesWithoutUndo();
+            root.AddComponent<VehicleInputBridge>();
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            Object.DestroyImmediate(root);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            if (prefab == null) throw new System.InvalidOperationException("Could not save motorcycle sidecar prefab.");
+            return prefab;
+        }
+
+        private static WheelCollider CreateWheelCollider(Transform parent, Transform visual,
+            string objectName, float fallbackRadius)
+        {
+            var wheelObject = new GameObject("WHEEL_COLLIDER_" + objectName);
+            wheelObject.transform.SetParent(parent, false);
+            wheelObject.transform.position = visual.position;
+            wheelObject.transform.rotation = visual.rotation;
+            WheelCollider wheel = wheelObject.AddComponent<WheelCollider>();
+            Renderer renderer = visual.GetComponentInChildren<Renderer>(true);
+            wheel.radius = renderer != null ? Mathf.Clamp(renderer.bounds.extents.y, 0.22f, 0.52f) : fallbackRadius;
+            wheel.suspensionDistance = 0.16f;
+            wheel.mass = 14f;
+            wheel.wheelDampingRate = 1.4f;
+            return wheel;
+        }
+
         private static GameObject Build(string modelPath, string prefabName, float mass,
             float maxSpeed, float torque, Vector3 seatOffset, Vector3 exitOffset)
         {

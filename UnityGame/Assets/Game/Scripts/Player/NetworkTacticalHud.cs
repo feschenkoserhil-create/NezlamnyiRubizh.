@@ -17,6 +17,7 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private FactionIdentity identity;
         [SerializeField] private CombatHealth health;
         [SerializeField] private NetworkInfantryWeapon weapon;
+        [SerializeField] private NetworkRadioTransmitter radio;
         [SerializeField] private NetworkMatchDirector matchDirector;
         [SerializeField, Range(180f, 420f)] private float panelWidth = 280f;
         [SerializeField, Range(180f, 420f)] private float panelHeight = 360f;
@@ -37,6 +38,7 @@ namespace NezlamnyiRubizh.Player
             if (identity == null) identity = GetComponent<FactionIdentity>();
             if (health == null) health = GetComponent<CombatHealth>();
             if (weapon == null) weapon = GetComponent<NetworkInfantryWeapon>();
+            if (radio == null) radio = GetComponent<NetworkRadioTransmitter>();
             if (matchDirector == null) matchDirector = FindFirstObjectByType<NetworkMatchDirector>();
         }
 
@@ -268,6 +270,9 @@ namespace NezlamnyiRubizh.Player
             string weaponName = weapon == null ? "—" :
                 weapon.SelectedWeapon == InfantryWeaponClass.Marksman ? "DMR" :
                 weapon.SelectedWeapon == InfantryWeaponClass.Shotgun ? "ДРОБОВИК" : "АВТОМАТ";
+            string radioState = radio != null && radio.IsTransmitting
+                ? "РАЦІЯ  ПЕРЕДАЧА" : "РАЦІЯ  ГОТОВА";
+            GUI.Label(new Rect(x + 12, bottomY - 40f, width - 24, 18), radioState, lineStyle);
             GUI.Label(new Rect(x + 12, bottomY - 20f, width - 24, 18),
                 "ЗБРОЯ  " + weaponName, lineStyle);
             GUI.Label(new Rect(x + 12, bottomY, width - 24, 20),

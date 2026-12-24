@@ -2,17 +2,50 @@ using UnityEngine;
 
 namespace NezlamnyiRubizh.Combat
 {
+    /// <summary>
+    /// Routes player input to the authoritative network weapon when present.
+    /// The legacy InfantryWeapon is retained only as a local/offline prototype.
+    /// </summary>
     public sealed class WeaponInputBridge : MonoBehaviour
     {
-        [SerializeField] private InfantryWeapon weapon;
+        [SerializeField] private NetworkInfantryWeapon networkWeapon;
+        [SerializeField] private InfantryWeapon localWeapon;
+        private bool fireHeld;
 
         private void Awake()
         {
-            if (weapon == null) weapon = GetComponentInChildren<InfantryWeapon>();
+            if (networkWeapon == null) networkWeapon = GetComponentInChildren<NetworkInfantryWeapon>();
+            if (localWeapon == null) localWeapon = GetComponentInChildren<InfantryWeapon>();
         }
 
-        public void SetFire(bool held) => weapon?.SetTrigger(held);
-        public void Reload() => weapon?.Reload();
-        public void FireOnce() => weapon?.TryFire();
+        private void Update()
+        {
+            if (fireHeld && networkWeapon != null)
+                networkWeapon.RequestFire();
+        }
+
+        public void SetFire(bool held)
+        {
+            fireHeld = held;
+            if (networkWeapon == null) localWeapon?.SetTrigger(held);
+        }
+
+        public void Reload()
+        {
+            if (networkWeapon != null) networkWeapon.RequestReload();
+            else localWeapon?.Reload();
+        }
+
+        public void FireOnce()
+        {
+            if (networkWeapon != null) networkWeapon.RequestFire();
+            else localWeapon?.TryFire();
+        }
+
+        private void OnDisable()
+        {
+            fireHeld = false;
+            localWeapon?.SetTrigger(false);
+        }
     }
 }

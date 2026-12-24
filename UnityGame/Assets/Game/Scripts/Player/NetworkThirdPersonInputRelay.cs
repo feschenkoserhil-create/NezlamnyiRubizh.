@@ -32,6 +32,7 @@ namespace NezlamnyiRubizh.Player
                 return;
             }
             motor.enabled = IsServer;
+            motor.SetExternalNetworkInputMode(IsServer);
             if (IsOwner && Camera.main != null) localCamera = Camera.main.transform;
         }
 
@@ -67,7 +68,11 @@ namespace NezlamnyiRubizh.Player
 
         public override void OnNetworkDespawn()
         {
-            if (motor != null) motor.enabled = true;
+            if (motor != null)
+            {
+                motor.SetExternalNetworkInputMode(false);
+                motor.enabled = true;
+            }
         }
     }
 }

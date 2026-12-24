@@ -19,7 +19,8 @@ namespace NezlamnyiRubizh.Networking
         {
             if (!TryGetNetwork(out var manager, out var transport)) return false;
             ConfigureServer(manager);
-            transport.SetConnectionData(address, port);
+            // Bind all server interfaces so another phone/PC can reach this host over LAN.
+            transport.SetConnectionData(address, port, "0.0.0.0");
             return manager.StartHost();
         }
 
@@ -28,7 +29,8 @@ namespace NezlamnyiRubizh.Networking
         {
             if (!TryGetNetwork(out var manager, out var transport)) return false;
             ConfigureServer(manager);
-            transport.SetConnectionData(address, port);
+            // Dedicated server must listen on every interface, not loopback only.
+            transport.SetConnectionData(address, port, "0.0.0.0");
             return manager.StartServer();
         }
 

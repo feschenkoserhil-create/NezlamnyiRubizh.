@@ -16,6 +16,8 @@ namespace NezlamnyiRubizh.World
         [SerializeField, Min(1f)] private float secondsToCapture = 90f;
         [SerializeField, Min(1f)] private float radius = 30f;
         [SerializeField, Range(0f, 1f)] private float defenderRecoveryMultiplier = 0.5f;
+        [SerializeField, Min(0.05f)] private float captureTickSeconds = 0.25f;
+        private float captureTickTimer;
 
         // 1 = ZSU, 2 = occupiers. Progress is always the attackers' pressure
         // against the current controller, not a permanent faction-specific bar.
@@ -37,6 +39,10 @@ namespace NezlamnyiRubizh.World
         private void Update()
         {
             if (!IsServer || region == null || controller.Value == 0) return;
+            captureTickTimer += Time.deltaTime;
+            if (captureTickTimer < captureTickSeconds) return;
+            float elapsed = captureTickTimer;
+            captureTickTimer = 0f;
 
             int zsu = 0;
             int occupiers = 0;
@@ -59,7 +65,7 @@ namespace NezlamnyiRubizh.World
 
             if (advantage > 0)
             {
-                float rate = Time.deltaTime / secondsToCapture *
+                float rate = elapsed / secondsToCapture *
                              advantage / playersForFullRate;
                 progress.Value = Mathf.Clamp01(progress.Value + rate);
                 if (progress.Value >= 1f)
@@ -72,7 +78,7 @@ namespace NezlamnyiRubizh.World
             {
                 // Defenders clear enemy pressure when they hold the area.
                 progress.Value = Mathf.Max(0f, progress.Value -
-                    Time.deltaTime / secondsToCapture * defenderRecoveryMultiplier);
+                    elapsed / secondsToCapture * defenderRecoveryMultiplier);
             }
         }
 

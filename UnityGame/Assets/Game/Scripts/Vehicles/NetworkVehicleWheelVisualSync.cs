@@ -65,8 +65,6 @@ namespace NezlamnyiRubizh.Vehicles
                 {
                     Transform wheel = wheelMeshes[i];
                     if (wheel == null) continue;
-                    float radius = wheelColliders != null && i < wheelColliders.Length &&
-                        wheelColliders[i] != null ? wheelColliders[i].radius : 0.48f;
                     Quaternion steer = i < frontWheelCount
                         ? Quaternion.Euler(0f, replicatedSteerAngle.Value, 0f)
                         : Quaternion.identity;

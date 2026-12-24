@@ -36,17 +36,18 @@ namespace NezlamnyiRubizh.UI
                     NetworkFactionSelection faction = player.GetComponent<NetworkFactionSelection>();
                     NetworkSoldierVisuals visuals = player.GetComponent<NetworkSoldierVisuals>();
                     Rect selection = new Rect(12f, 72f, 300f, 158f);
-                    GUI.Box(selection, "ВИБІР БІЙЦЯ");
+                    GUI.Box(selection, "ВИБІР ПІДРОЗДІЛУ / БІЙЦЯ");
                     if (faction != null)
                     {
-                        if (GUI.Button(new Rect(24f, 104f, 132f, 42f), "ЗСУ")) faction.SelectZsu();
-                        if (GUI.Button(new Rect(168f, 104f, 132f, 42f), "ОКУПАНТИ")) faction.SelectOccupier();
+                        if (GUI.Button(new Rect(22f, 104f, 88f, 42f), "ЗСУ")) faction.SelectZsu();
+                        if (GUI.Button(new Rect(116f, 104f, 88f, 42f), "СБУ")) faction.SelectSbu();
+                        if (GUI.Button(new Rect(210f, 104f, 88f, 42f), "ОКУПАНТИ")) faction.SelectOccupier();
                     }
                     if (visuals != null)
                     {
-                        if (GUI.Button(new Rect(24f, 158f, 132f, 42f), "ЧОЛОВІК"))
+                        if (GUI.Button(new Rect(22f, 158f, 136f, 42f), "ЧОЛОВІК"))
                             visuals.RequestBodyType(SoldierBodyType.Male);
-                        if (GUI.Button(new Rect(168f, 158f, 132f, 42f), "ЖІНКА"))
+                        if (GUI.Button(new Rect(162f, 158f, 136f, 42f), "ЖІНКА"))
                             visuals.RequestBodyType(SoldierBodyType.Female);
                     }
                 }

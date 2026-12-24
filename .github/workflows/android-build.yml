@@ -1,0 +1,76 @@
+name: Android APK Build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**.zip'
+      - '.github/workflows/android-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses || true
+
+      - name: Install Godot 4.7.2
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.2
+          use-dotnet: false
+          include-templates: true
+
+      - name: Locate and extract game project
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE="Nezlamnyi_Rubizh_Godot_4_7_2_v70_fixed.zip"
+          test -f "$ARCHIVE" || { echo "Missing game archive: $ARCHIVE"; exit 1; }
+          mkdir -p game
+          unzip -q "$ARCHIVE" -d game
+          PROJECT_FILE="$(find game -name project.godot -print -quit)"
+          test -n "$PROJECT_FILE" || { echo "project.godot not found in archive"; exit 1; }
+          PROJECT_DIR="$(dirname "$PROJECT_FILE")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Using project: $PROJECT_DIR"
+
+      - name: Import project
+        run: godot --headless --editor --path "$PROJECT_DIR" --import
+
+      - name: Verify Android export preset
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$PROJECT_DIR/export_presets.cfg" || { echo "export_presets.cfg missing; Android export preset must be configured"; exit 1; }
+          grep -q 'name="Android"' "$PROJECT_DIR/export_presets.cfg" || { echo "Android export preset named Android not found"; exit 1; }
+
+      - name: Build Android APK
+        run: |
+          mkdir -p build
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android" build/NezlamnyiRubizh.apk
+          test -s build/NezlamnyiRubizh.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NezlamnyiRubizh-APK
+          path: build/NezlamnyiRubizh.apk
+          if-no-files-found: error

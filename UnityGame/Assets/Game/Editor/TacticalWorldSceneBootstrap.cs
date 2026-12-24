@@ -8,6 +8,7 @@ using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using NezlamnyiRubizh.Networking;
 using NezlamnyiRubizh.World;
+using NezlamnyiRubizh.UI;
 
 namespace NezlamnyiRubizh.EditorTools
 {
@@ -60,6 +61,7 @@ namespace NezlamnyiRubizh.EditorTools
 
             var session = new GameObject("ONLINE SESSION");
             session.AddComponent<OnlineSessionController>();
+            session.AddComponent<NetworkSessionMenu>();
 
             var networkRoot = new GameObject("NETWORK MANAGER");
             var manager = networkRoot.AddComponent<NetworkManager>();

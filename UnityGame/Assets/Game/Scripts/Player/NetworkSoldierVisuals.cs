@@ -27,15 +27,23 @@ namespace NezlamnyiRubizh.Player
         private readonly NetworkVariable<byte> bodyType = new NetworkVariable<byte>(
             (byte)SoldierBodyType.Male, NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<float> replicatedMoveSpeed = new NetworkVariable<float>(
+            0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<bool> replicatedGrounded = new NetworkVariable<bool>(
+            true, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private FactionIdentity factionIdentity;
         private GameObject activeVisual;
         private Animator activeAnimator;
+        private ThirdPersonMotor motor;
+        private CharacterController characterController;
 
         public SoldierBodyType BodyType => (SoldierBodyType)bodyType.Value;
 
         private void Awake()
         {
             factionIdentity = GetComponent<FactionIdentity>();
+            motor = GetComponent<ThirdPersonMotor>();
+            characterController = GetComponent<CharacterController>();
             if (visualRoot == null) visualRoot = transform;
         }
 
@@ -43,6 +51,8 @@ namespace NezlamnyiRubizh.Player
         {
             if (factionIdentity == null) factionIdentity = GetComponent<FactionIdentity>();
             bodyType.OnValueChanged += OnBodyTypeChanged;
+            replicatedMoveSpeed.OnValueChanged += OnReplicatedAnimationChanged;
+            replicatedGrounded.OnValueChanged += OnReplicatedGroundedChanged;
             factionIdentity.OnFactionChanged += OnFactionChanged;
             RefreshVisual();
         }
@@ -50,6 +60,8 @@ namespace NezlamnyiRubizh.Player
         public override void OnNetworkDespawn()
         {
             bodyType.OnValueChanged -= OnBodyTypeChanged;
+            replicatedMoveSpeed.OnValueChanged -= OnReplicatedAnimationChanged;
+            replicatedGrounded.OnValueChanged -= OnReplicatedGroundedChanged;
             if (factionIdentity != null) factionIdentity.OnFactionChanged -= OnFactionChanged;
         }
 
@@ -72,6 +84,35 @@ namespace NezlamnyiRubizh.Player
 
         private void OnBodyTypeChanged(byte previous, byte current) => RefreshVisual();
         private void OnFactionChanged(CombatFaction previous, CombatFaction current) => RefreshVisual();
+        private void OnReplicatedAnimationChanged(float previous, float current) => ApplyReplicatedAnimation();
+        private void OnReplicatedGroundedChanged(bool previous, bool current) => ApplyReplicatedAnimation();
+
+        private void Update()
+        {
+            if (!IsSpawned || activeAnimator == null) return;
+            if (IsServer)
+            {
+                float speed = motor != null
+                    ? motor.CurrentMoveInput.magnitude * (motor.CurrentSprintInput ? 1.5f : 1f)
+                    : 0f;
+                if (Mathf.Abs(replicatedMoveSpeed.Value - speed) > 0.025f)
+                    replicatedMoveSpeed.Value = speed;
+                bool grounded = characterController == null || characterController.isGrounded;
+                if (replicatedGrounded.Value != grounded)
+                    replicatedGrounded.Value = grounded;
+            }
+            else
+            {
+                ApplyReplicatedAnimation();
+            }
+        }
+
+        private void ApplyReplicatedAnimation()
+        {
+            if (activeAnimator == null || IsServer) return;
+            activeAnimator.SetFloat("MoveSpeed", replicatedMoveSpeed.Value, 0.12f, Time.deltaTime);
+            activeAnimator.SetBool("Grounded", replicatedGrounded.Value);
+        }
 
         private void RefreshVisual()
         {
@@ -104,6 +145,8 @@ namespace NezlamnyiRubizh.Player
 
             if (activeAnimator == null)
                 Debug.LogError("Assigned soldier model has no Animator: " + prefab.name, prefab);
+            else
+                ApplyReplicatedAnimation();
         }
     }
 }

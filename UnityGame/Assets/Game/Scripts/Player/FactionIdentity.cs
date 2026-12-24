@@ -12,6 +12,7 @@ namespace NezlamnyiRubizh.Player
     public sealed class FactionIdentity : NetworkBehaviour
     {
         [SerializeField] private CombatFaction faction = CombatFaction.ZSU;
+        [SerializeField] private UnitBranch branch = UnitBranch.ZSU;
         [SerializeField] private string callsign = "Боєць";
 
         private readonly NetworkVariable<byte> networkFaction = new NetworkVariable<byte>(
@@ -26,8 +27,7 @@ namespace NezlamnyiRubizh.Player
 
         public event Action<CombatFaction, CombatFaction> OnFactionChanged;
         public CombatFaction Faction => IsSpawned ? (CombatFaction)networkFaction.Value : faction;
-        public UnitBranch Branch => IsSpawned ? (UnitBranch)networkBranch.Value :
-            (faction == CombatFaction.Occupier ? UnitBranch.Occupier : UnitBranch.ZSU);
+        public UnitBranch Branch => IsSpawned ? (UnitBranch)networkBranch.Value : branch;
         public string Callsign => IsSpawned ? networkCallsign.Value.ToString() : callsign;
         public bool IsFriendlyTo(FactionIdentity other) => other != null && other.Faction == Faction;
 
@@ -36,8 +36,7 @@ namespace NezlamnyiRubizh.Player
             networkFaction.OnValueChanged += HandleFactionChanged;
             if (!IsServer) return;
             networkFaction.Value = (byte)faction;
-            networkBranch.Value = faction == CombatFaction.Occupier
-                ? (byte)UnitBranch.Occupier : (byte)UnitBranch.ZSU;
+            networkBranch.Value = (byte)branch;
             networkCallsign.Value = new FixedString64Bytes(
                 string.IsNullOrWhiteSpace(callsign) ? "Боєць" : callsign.Trim());
         }
@@ -57,12 +56,12 @@ namespace NezlamnyiRubizh.Player
         {
             if (IsSpawned && !IsServer) return;
             faction = selectedFaction;
+            branch = selectedFaction == CombatFaction.Occupier ? UnitBranch.Occupier : UnitBranch.ZSU;
             callsign = string.IsNullOrWhiteSpace(selectedCallsign) ? "Боєць" : selectedCallsign.Trim();
             if (IsSpawned)
             {
                 networkFaction.Value = (byte)faction;
-                networkBranch.Value = faction == CombatFaction.Occupier
-                    ? (byte)UnitBranch.Occupier : (byte)UnitBranch.ZSU;
+                networkBranch.Value = (byte)branch;
                 networkCallsign.Value = new FixedString64Bytes(callsign);
             }
         }
@@ -70,6 +69,7 @@ namespace NezlamnyiRubizh.Player
         public void ConfigureBranch(UnitBranch selectedBranch)
         {
             if (IsSpawned && !IsServer) return;
+            branch = selectedBranch;
             if (selectedBranch == UnitBranch.Occupier)
                 faction = CombatFaction.Occupier;
             else

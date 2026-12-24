@@ -9,10 +9,12 @@ namespace NezlamnyiRubizh.Player
     {
         [SerializeField] private TouchAction action;
         [SerializeField] private ThirdPersonMotor motor;
+        [SerializeField] private NetworkThirdPersonInputRelay networkRelay;
 
         private void Awake()
         {
             if (motor == null) motor = FindFirstObjectByType<ThirdPersonMotor>();
+            if (networkRelay == null) networkRelay = FindFirstObjectByType<NetworkThirdPersonInputRelay>();
         }
 
         public void OnPointerDown(PointerEventData eventData)
@@ -27,7 +29,8 @@ namespace NezlamnyiRubizh.Player
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (motor != null && action == TouchAction.Jump) motor.QueueJump();
+            if (networkRelay != null && networkRelay.IsOwner) networkRelay.QueueNetworkJump();
+            else if (motor != null) motor.QueueJump();
         }
     }
 }

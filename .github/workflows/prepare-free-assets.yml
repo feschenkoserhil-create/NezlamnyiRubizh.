@@ -34,6 +34,9 @@ jobs:
           curl -fL --retry 3 "https://tevy.dev/models/assault-rifle/v1/lod0.glb" -o "$WEAPONS/AssaultRifle.glb"
           curl -fL --retry 3 "https://tevy.dev/models/military-utility-vehicle/v1/lod0.glb" -o "$VEHICLES/MilitaryUtilityVehicle.glb"
           curl -fL --retry 3 "https://tevy.dev/models/tracked-infantry-fighting-vehicle/v1/lod0.glb" -o "$VEHICLES/TrackedInfantryFightingVehicle.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/quad-bike/v1/lod0.glb" -o "$VEHICLES/QuadBike.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/dune-buggy/v1/lod0.glb" -o "$VEHICLES/DuneBuggy.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/sport-motorcycle/v1/lod0.glb" -o "$VEHICLES/SportMotorcycle.glb"
           for file in "$SOLDIERS"/*.glb "$WEAPONS"/*.glb "$VEHICLES"/*.glb; do
             test -s "$file"
             size="$(wc -c < "$file")"
@@ -51,6 +54,8 @@ jobs:
           WEAPON AND VEHICLE MODELS
           Assault Rifle, Military Utility Vehicle and Tracked Infantry Fighting Vehicle by tevy.dev.
           CC0. Source: https://tevy.dev/models/
+          Additional vehicles: Quad Bike, Dune Buggy, Sport Motorcycle by tevy.dev, CC0 1.0.
+          Source: https://tevy.dev/models/
           EOF
           mkdir -p release
           tar -czf release/NezlamnyiRubizh-FreeAssets.tar.gz -C UnityGame/Assets Game/Models StreamingAssets/THIRD_PARTY_NOTICES.txt

@@ -10,8 +10,11 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private ThirdPersonMotor motor;
         [SerializeField, Range(5f, 30f)] private float sendRate = 20f;
         [SerializeField] private float maximumAcceptedInputMagnitude = 1.05f;
+        [SerializeField, Min(0.1f)] private float serverInputTimeout = 0.45f;
         private float nextSendAt;
         private float nextServerInputAt;
+        private float lastServerInputAt;
+        private bool serverInputTimedOut;
         private bool jumpPending;
         [SerializeField] private Transform localCamera;
         private CombatHealth health;
@@ -27,11 +30,25 @@ namespace NezlamnyiRubizh.Player
             if (motor == null) { Debug.LogError("NetworkThirdPersonInputRelay requires ThirdPersonMotor."); enabled = false; return; }
             motor.enabled = IsServer;
             motor.SetExternalNetworkInputMode(IsServer);
+            lastServerInputAt = Time.unscaledTime;
+            serverInputTimedOut = false;
             if (IsOwner && localCamera == null && Camera.main != null) localCamera = Camera.main.transform;
         }
 
         private void Update()
         {
+            if (IsServer && motor != null &&
+                !serverInputTimedOut &&
+                Time.unscaledTime - lastServerInputAt > serverInputTimeout)
+            {
+                // If a mobile client drops packets or backgrounds the app, do not
+                // let its last movement command keep driving the server character.
+                motor.SetMoveInput(Vector2.zero);
+                motor.SetSprint(false);
+                motor.SetLeanInput(0f);
+                serverInputTimedOut = true;
+            }
+
             if (!IsOwner || motor == null || Time.unscaledTime < nextSendAt) return;
             nextSendAt = Time.unscaledTime + 1f / sendRate;
             Vector2 move = Vector2.ClampMagnitude(motor.CurrentMoveInput, 1f);
@@ -52,6 +69,8 @@ namespace NezlamnyiRubizh.Player
             if (!IsServer || motor == null || rpcParams.Receive.SenderClientId != OwnerClientId) return;
             if (health != null && health.IsDead)
             {
+                lastServerInputAt = Time.unscaledTime;
+                serverInputTimedOut = false;
                 motor.SetMoveInput(Vector2.zero); motor.SetSprint(false);
                 motor.SetLeanInput(0f); motor.SetStance(SoldierStance.Standing); return;
             }
@@ -66,6 +85,9 @@ namespace NezlamnyiRubizh.Player
                 stance > (byte)SoldierStance.Prone) return;
             if (move.sqrMagnitude > maximumAcceptedInputMagnitude * maximumAcceptedInputMagnitude)
                 move = Vector2.ClampMagnitude(move, 1f);
+            cameraYaw = Mathf.Repeat(cameraYaw, 360f);
+            lastServerInputAt = Time.unscaledTime;
+            serverInputTimedOut = false;
             motor.SetStance((SoldierStance)stance);
             motor.SetMoveInput(move); motor.SetSprint(sprint);
             motor.SetLeanInput(Mathf.Clamp(lean, -1f, 1f));

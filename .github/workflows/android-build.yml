@@ -141,7 +141,7 @@ jobs:
               echo "Dedicated server exited before opening its UDP port"
               exit 1
             fi
-            if ss -lunH | grep -Eq '(:|\\])24561[[:space:]]'; then
+            if ss -lunH | grep -Eq '(:|\])24561[[:space:]]'; then
               if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' "$LOG"; then
                 cat "$LOG"
                 exit 1

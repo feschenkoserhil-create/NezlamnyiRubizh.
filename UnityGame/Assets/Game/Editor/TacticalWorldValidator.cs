@@ -1,0 +1,116 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using Unity.Netcode;
+using Unity.Netcode.Components;
+using NezlamnyiRubizh.Combat;
+using NezlamnyiRubizh.Networking;
+using NezlamnyiRubizh.Player;
+using NezlamnyiRubizh.World;
+
+namespace NezlamnyiRubizh.EditorTools
+{
+    /// <summary>Audits the generated scene and prefab before anyone attempts a build.</summary>
+    public static class TacticalWorldValidator
+    {
+        private const string ScenePath = "Assets/Game/Scenes/TacticalWorld.unity";
+        private const string PlayerPath = "Assets/Game/Prefabs/NetworkSoldierPlayer.prefab";
+
+        [MenuItem("Nezlamnyi Rubizh/Validate Tactical World")]
+        public static void Validate()
+        {
+            var errors = new List<string>();
+            var warnings = new List<string>();
+
+            Scene scene = SceneManager.GetSceneByPath(ScenePath);
+            if (!scene.IsValid() || !scene.isLoaded)
+            {
+                if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath))
+                {
+                    EditorUtility.DisplayDialog("Validation failed",
+                        "TacticalWorld scene does not exist. Run Build Tactical World Scene first.", "OK");
+                    return;
+                }
+                scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            }
+
+            NetworkManager manager = Object.FindFirstObjectByType<NetworkManager>();
+            if (manager == null) errors.Add("NetworkManager is missing.");
+            else if (manager.NetworkConfig.PlayerPrefab == null)
+                errors.Add("NetworkManager has no registered PlayerPrefab.");
+
+            if (Object.FindObjectsByType<TacticalWorldGenerator>(FindObjectsSortMode.None).Length != 1)
+                errors.Add("Expected exactly one TacticalWorldGenerator.");
+            if (Object.FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None).Length != 16)
+                errors.Add("Expected exactly 16 networked sector capture points.");
+            if (Object.FindFirstObjectByType<NetworkSquadRoster>() == null)
+                errors.Add("NetworkSquadRoster scene object is missing.");
+            if (Object.FindFirstObjectByType<NetworkMatchDirector>() == null)
+                errors.Add("NetworkMatchDirector scene object is missing.");
+            if (Object.FindFirstObjectByType<NetworkSessionMenu>() == null)
+                warnings.Add("Legacy IMGUI session menu is missing.");
+
+            EventSystem eventSystem = Object.FindFirstObjectByType<EventSystem>();
+            if (eventSystem == null) errors.Add("EventSystem is missing.");
+            else if (eventSystem.GetComponent<InputSystemUIInputModule>() == null)
+                errors.Add("EventSystem must use InputSystemUIInputModule.");
+            if (Object.FindFirstObjectByType<Canvas>() == null)
+                errors.Add("Android UI Canvas is missing.");
+
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPath);
+            if (prefab == null) errors.Add("NetworkSoldierPlayer prefab is missing.");
+            else
+            {
+                Check<NetworkObject>(prefab, errors);
+                Check<NetworkTransform>(prefab, errors);
+                Check<CharacterController>(prefab, errors);
+                Check<FactionIdentity>(prefab, errors);
+                Check<CombatHealth>(prefab, errors);
+                Check<ThirdPersonMotor>(prefab, errors);
+                Check<NetworkThirdPersonInputRelay>(prefab, errors);
+                Check<NetworkInfantryWeapon>(prefab, errors);
+                Check<NetworkPlayerRespawn>(prefab, errors);
+                Check<NetworkSoldierVisuals>(prefab, errors);
+                Check<NetworkTacticalHud>(prefab, errors);
+                NetworkSoldierVisuals visuals = prefab.GetComponent<NetworkSoldierVisuals>();
+                if (visuals != null)
+                {
+                    var so = new SerializedObject(visuals);
+                    string[] slots = { "zsuMale", "zsuFemale", "occupierMale", "occupierFemale" };
+                    foreach (string slot in slots)
+                        if (so.FindProperty(slot).objectReferenceValue == null)
+                            errors.Add("Soldier model slot is empty: " + slot);
+                }
+            }
+
+            string[] spawns = {
+                "ZSU_SPAWN_01", "ZSU_SPAWN_02", "ZSU_SPAWN_03",
+                "OCCUPIER_SPAWN_01", "OCCUPIER_SPAWN_02", "OCCUPIER_SPAWN_03"
+            };
+            foreach (string spawn in spawns)
+                if (GameObject.Find(spawn) == null) errors.Add("Spawn point is missing: " + spawn);
+
+            foreach (string dir in new[] { "Assets/Game/GeneratedMeshes", "Assets/Game/GeneratedMaterials", "Assets/Game/Regions" })
+                if (!AssetDatabase.IsValidFolder(dir)) warnings.Add("Generated content folder missing: " + dir);
+
+            string report = "Errors: " + errors.Count + "\nWarnings: " + warnings.Count +
+                "\n\n" + (errors.Count > 0 ? string.Join("\n", errors) : "No blocking scene/prefab errors.") +
+                (warnings.Count > 0 ? "\n\nWarnings:\n" + string.Join("\n", warnings) : "");
+            Debug.Log("[Nezlamnyi Rubizh] Validation report\n" + report);
+            EditorUtility.DisplayDialog(errors.Count == 0 ? "Validation passed" : "Validation found blockers",
+                report, "OK");
+        }
+
+        private static void Check<T>(GameObject prefab, List<string> errors) where T : Component
+        {
+            if (prefab.GetComponent<T>() == null)
+                errors.Add("Player prefab missing component: " + typeof(T).Name);
+        }
+    }
+}
+#endif

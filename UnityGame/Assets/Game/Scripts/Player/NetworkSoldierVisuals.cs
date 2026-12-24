@@ -53,11 +53,21 @@ namespace NezlamnyiRubizh.Player
             if (factionIdentity != null) factionIdentity.OnFactionChanged -= OnFactionChanged;
         }
 
-        /// <summary>Call from a validated server-side character selection flow.</summary>
-        public void SetBodyTypeServer(SoldierBodyType selected)
+        /// <summary>Owner requests a body type; the server validates and replicates it.</summary>
+        public void RequestBodyType(SoldierBodyType selected)
         {
-            if (!IsServer || !IsSpawned) return;
-            bodyType.Value = (byte)selected;
+            if ((byte)selected > (byte)SoldierBodyType.Female) return;
+            if (!IsSpawned) return;
+            if (IsServer) bodyType.Value = (byte)selected;
+            else SetBodyTypeRpc((byte)selected);
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = true)]
+        private void SetBodyTypeRpc(byte selected, RpcParams rpcParams = default)
+        {
+            if (rpcParams.Receive.SenderClientId != OwnerClientId ||
+                selected > (byte)SoldierBodyType.Female) return;
+            bodyType.Value = selected;
         }
 
         private void OnBodyTypeChanged(byte previous, byte current) => RefreshVisual();

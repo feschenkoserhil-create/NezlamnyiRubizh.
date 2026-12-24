@@ -1,1 +1,1 @@
-Trigger Android APK workflow after SDK setup fix.
+Trigger Android APK workflow after SDK license fix.

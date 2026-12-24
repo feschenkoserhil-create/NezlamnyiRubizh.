@@ -33,6 +33,8 @@ namespace NezlamnyiRubizh.EditorTools
             GameObject occupierMaleModel = LoadModel("RadioOperator.glb");
             GameObject occupierFemaleModel = LoadModel("JungleScout.glb");
             GameObject rifleModel = LoadModel("Weapons/AssaultRifle.glb");
+            GameObject marksmanModel = LoadModel("Weapons/DesignatedMarksmanRifle.glb");
+            GameObject shotgunModel = LoadModel("Weapons/PumpShotgun.glb");
             RuntimeAnimatorController animatorController =
                 BuildSoldierAnimatorController("InfantrySoldier.glb");
             var root = new GameObject("NetworkSoldierPlayer");
@@ -64,6 +66,8 @@ namespace NezlamnyiRubizh.EditorTools
             SetObject(visuals, "occupierFemale", occupierFemaleModel);
             SetObject(visuals, "soldierAnimatorController", animatorController);
             SetObject(visuals, "rifleModel", rifleModel);
+            SetObject(visuals, "marksmanModel", marksmanModel);
+            SetObject(visuals, "shotgunModel", shotgunModel);
 
             // Preserve user-assigned models and offsets when the scene generator is rerun.
             if (existingPrefab != null)
@@ -84,6 +88,12 @@ namespace NezlamnyiRubizh.EditorTools
                     Object oldRifle = oldSerialized.FindProperty("rifleModel").objectReferenceValue;
                     if (oldRifle != null)
                         newSerialized.FindProperty("rifleModel").objectReferenceValue = oldRifle;
+                    Object oldMarksman = oldSerialized.FindProperty("marksmanModel").objectReferenceValue;
+                    if (oldMarksman != null)
+                        newSerialized.FindProperty("marksmanModel").objectReferenceValue = oldMarksman;
+                    Object oldShotgun = oldSerialized.FindProperty("shotgunModel").objectReferenceValue;
+                    if (oldShotgun != null)
+                        newSerialized.FindProperty("shotgunModel").objectReferenceValue = oldShotgun;
                     newSerialized.FindProperty("localPosition").vector3Value =
                         oldSerialized.FindProperty("localPosition").vector3Value;
                     newSerialized.FindProperty("localEulerAngles").vector3Value =
@@ -142,7 +152,8 @@ namespace NezlamnyiRubizh.EditorTools
                 (zsuMaleModel != null) + ", " + (zsuFemaleModel != null) + ", " +
                 (occupierMaleModel != null) + ", " + (occupierFemaleModel != null) +
                 ". Animator controller: " + (animatorController != null) +
-                ". Rifle model: " + (rifleModel != null) + ".");
+                ". Rifle/DMR/shotgun models: " + (rifleModel != null) + "/" +
+                (marksmanModel != null) + "/" + (shotgunModel != null) + ".");
             return prefab;
         }
 

@@ -10,7 +10,7 @@ namespace NezlamnyiRubizh.UI
     public sealed class NetworkSessionMenu : MonoBehaviour
     {
         [SerializeField] private OnlineSessionController session;
-        [SerializeField] private string serverAddress = "127.0.0.1";
+        [SerializeField] private string serverAddress = "";
         [SerializeField] private string portText = "7777";
         private string message = "Оберіть створення кімнати або підключення.";
         private bool collapsed;
@@ -108,7 +108,7 @@ namespace NezlamnyiRubizh.UI
                 (Screen.height - height) * 0.5f, width, height);
             GUI.Box(panel, "НЕЗЛАМНИЙ РУБІЖ — ОНЛАЙН");
 
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 42f, width - 36f, 24f), "IP-АДРЕСА СЕРВЕРА");
+            GUI.Label(new Rect(panel.x + 18f, panel.y + 42f, width - 36f, 24f), "IP-АДРЕСА СЕРВЕРА (ДЛЯ ПІДКЛЮЧЕННЯ)");
             serverAddress = GUI.TextField(new Rect(panel.x + 18f, panel.y + 68f, width - 36f, 42f), serverAddress);
             GUI.Label(new Rect(panel.x + 18f, panel.y + 116f, 90f, 24f), "ПОРТ");
             portText = GUI.TextField(new Rect(panel.x + 108f, panel.y + 112f, 100f, 38f), portText);
@@ -128,6 +128,11 @@ namespace NezlamnyiRubizh.UI
                 message = "Помилка: OnlineSessionController не знайдено.";
                 return;
             }
+            if (!host && string.IsNullOrWhiteSpace(serverAddress))
+            {
+                message = "Введіть IP-адресу комп’ютера або сервера, де створено кімнату.";
+                return;
+            }
             if (!ushort.TryParse(portText, out ushort port) || port == 0)
             {
                 message = "Неправильний порт.";
@@ -136,8 +141,8 @@ namespace NezlamnyiRubizh.UI
             session.SetServerAddress(serverAddress, port);
             bool started = host ? session.StartHost() : session.StartClient();
             message = started
-                ? (host ? "Кімнату створено. Для інших пристроїв потрібна доступна адреса сервера."
-                        : "Запит на підключення надіслано.")
+                ? (host ? "Кімнату створено на цьому пристрої. Іншим гравцям потрібна IP-адреса хоста та доступний UDP-порт."
+                        : "Запит на підключення надіслано на " + serverAddress + ":" + port + ".")
                 : "Не вдалося запустити мережеву сесію. Перевірте конфігурацію сервера.";
         }
     }

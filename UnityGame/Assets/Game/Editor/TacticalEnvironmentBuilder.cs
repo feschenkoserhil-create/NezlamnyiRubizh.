@@ -83,13 +83,20 @@ namespace NezlamnyiRubizh.EditorTools
                 float x = center.x + Mathf.Cos(angle) * 10.5f;
                 float z = center.z + Mathf.Sin(angle) * 10.5f;
                 float y = terrain.SampleHeight(x, z);
-                GameObject bag = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                bag.name = "SANDBAG_COVER_" + sector.name + "_" + i;
-                bag.transform.SetParent(root, false);
-                bag.transform.position = new Vector3(x, y + 0.42f, z);
-                bag.transform.rotation = Quaternion.Euler(0f, -angle * Mathf.Rad2Deg, 0f);
-                bag.transform.localScale = new Vector3(2.8f, 0.82f, 0.72f);
-                bag.GetComponent<Renderer>().sharedMaterial = sandbag;
+                var sandbagWall = new GameObject("SANDBAG_WALL_" + sector.name + "_" + i);
+                sandbagWall.transform.SetParent(root, false);
+                sandbagWall.transform.position = new Vector3(x, y + 0.2f, z);
+                sandbagWall.transform.rotation = Quaternion.Euler(0f, -angle * Mathf.Rad2Deg, 0f);
+                for (int bagIndex = 0; bagIndex < 3; bagIndex++)
+                {
+                    GameObject bag = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                    bag.name = "SANDBAG_" + sector.name + "_" + i + "_" + bagIndex;
+                    bag.transform.SetParent(sandbagWall.transform, false);
+                    bag.transform.localPosition = new Vector3((bagIndex - 1) * 0.8f, 0.22f, 0f);
+                    bag.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    bag.transform.localScale = new Vector3(0.42f, 0.52f, 0.42f);
+                    bag.GetComponent<Renderer>().sharedMaterial = sandbag;
+                }
             }
 
             for (int i = 0; i < 2; i++)

@@ -3,6 +3,7 @@ using Unity.Netcode;
 using UnityEngine;
 using NezlamnyiRubizh.Combat;
 using NezlamnyiRubizh.Networking;
+using NezlamnyiRubizh.World;
 
 namespace NezlamnyiRubizh.Player
 {
@@ -18,7 +19,10 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private CombatHealth health;
         [SerializeField] private NetworkInfantryWeapon weapon;
         [SerializeField, Range(180f, 420f)] private float panelWidth = 280f;
-        [SerializeField, Range(100f, 320f)] private float panelHeight = 230f;
+        [SerializeField, Range(180f, 360f)] private float panelHeight = 270f;
+        [SerializeField, Min(100f)] private float sectorSearchRadius = 1200f;
+        private SectorCapturePoint nearestSector;
+        private float nextSectorLookup;
 
         private GUIStyle panelStyle;
         private GUIStyle headingStyle;
@@ -45,11 +49,29 @@ namespace NezlamnyiRubizh.Player
                 nextRosterLookup = Time.unscaledTime + 1f;
                 ResolveRoster();
             }
+            if (Time.unscaledTime >= nextSectorLookup)
+            {
+                nextSectorLookup = Time.unscaledTime + 2f;
+                ResolveNearestSector();
+            }
         }
 
         private void ResolveRoster()
         {
             if (roster == null) roster = FindFirstObjectByType<NetworkSquadRoster>();
+        }
+
+        private void ResolveNearestSector()
+        {
+            nearestSector = null;
+            SectorCapturePoint[] points = FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None);
+            float bestDistance = sectorSearchRadius;
+            foreach (SectorCapturePoint point in points)
+            {
+                if (point == null || !point.IsSpawned) continue;
+                float distance = Vector3.Distance(transform.position, point.transform.position);
+                if (distance < bestDistance) { bestDistance = distance; nearestSector = point; }
+            }
         }
 
         private void EnsureStyles()
@@ -146,7 +168,21 @@ namespace NezlamnyiRubizh.Player
             if (shown == 0)
                 GUI.Label(new Rect(x + 14, memberY, width - 28, 20), "Очікування списку загону…", lineStyle);
 
-            float bottomY = y + height - 48f;
+            if (nearestSector != null)
+            {
+                string controllerName = nearestSector.Controller == (byte)CombatFaction.ZSU ? "ЗСУ" : "ОКУПАНТИ";
+                int progressPercent = Mathf.RoundToInt(nearestSector.Progress * 100f);
+                GUI.Label(new Rect(x + 12, y + 184, width - 24, 22),
+                    "СЕКТОР: " + nearestSector.SectorName, headingStyle);
+                GUI.Label(new Rect(x + 12, y + 207, width - 24, 20),
+                    "Контроль: " + controllerName + "  •  тиск: " + progressPercent + "%", lineStyle);
+            }
+            else
+            {
+                GUI.Label(new Rect(x + 12, y + 194, width - 24, 20), "Поруч немає активного сектора", lineStyle);
+            }
+
+            float bottomY = y + height - 34f;
             string hp = health != null ? Mathf.CeilToInt(health.CurrentHealth) + "/" +
                 Mathf.CeilToInt(health.MaxHealth) : "—";
             string ammo = weapon != null ? weapon.Magazine + " / " + weapon.ReserveAmmo : "—";

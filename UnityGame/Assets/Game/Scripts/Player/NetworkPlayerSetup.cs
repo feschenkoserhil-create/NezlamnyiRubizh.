@@ -31,6 +31,19 @@ namespace NezlamnyiRubizh.Player
 
             if (playerCamera != null) playerCamera.enabled = owner;
             if (audioListener != null) audioListener.enabled = owner;
+
+            ThirdPersonCameraRig cameraRig = playerCamera != null
+                ? playerCamera.GetComponent<ThirdPersonCameraRig>()
+                : GetComponentInChildren<ThirdPersonCameraRig>(true);
+            if (cameraRig != null)
+            {
+                cameraRig.enabled = owner;
+                if (owner) cameraRig.SetTarget(transform);
+            }
+
+            NetworkThirdPersonInputRelay inputRelay = GetComponent<NetworkThirdPersonInputRelay>();
+            if (inputRelay != null && playerCamera != null)
+                inputRelay.SetLocalCamera(playerCamera.transform);
         }
     }
 }

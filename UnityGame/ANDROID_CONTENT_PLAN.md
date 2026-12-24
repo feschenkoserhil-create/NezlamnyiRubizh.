@@ -10,14 +10,14 @@ Indicative content budget (planning estimates, not measured files):
 
 | Content group | Installed budget |
 |---|---:|
-| Main Ukrainian tactical world, terrain materials, roads, vegetation and landmarks | 300–450 MB |
-| Buildings and settlement kits (urban, village, industrial, damaged variants) | 250–350 MB |
-| Soldier models, faction uniforms, equipment, rigs and animation clips | 100–160 MB |
-| Vehicles and their materials, interiors, wheels and damage variants | 120–180 MB |
-| Weapons, attachments, first-person/third-person presentation and effects | 60–100 MB |
-| Environment, weapon, vehicle, radio and UI audio | 100–160 MB |
-| UI, icons, localization, shaders, lighting probes and miscellaneous content | 40–70 MB |
-| **Total indicative content** | **970 MB–1.47 GB** |
+| Main Ukrainian tactical world, terrain materials, roads, vegetation and landmarks | 350–450 MB |
+| Buildings and settlement kits (urban, village, industrial, damaged variants) | 280–350 MB |
+| Soldier models, faction uniforms, equipment, rigs and animation clips | 120–160 MB |
+| Vehicles and their materials, interiors, wheels and damage variants | 140–180 MB |
+| Weapons, attachments, first-person/third-person presentation and effects | 70–100 MB |
+| Environment, weapon, vehicle, radio and UI audio | 110–160 MB |
+| UI, icons, localization, shaders, lighting probes and miscellaneous content | 50–70 MB |
+| **Total indicative content** | **1.12–1.47 GB** |
 
 The target range is a planning envelope. It must be revised using actual imported asset sizes and Android build reports. Higher fidelity may increase it; texture/mesh/audio optimization may reduce it without reducing visual quality.
 

@@ -93,16 +93,22 @@ namespace NezlamnyiRubizh.Vehicles
 
             float distance = Vector3.Distance(client.PlayerObject.transform.position, transform.position);
             if (distance > enterRadius) return;
-            driverClientId.Value = sender;
-            if (driverSeat != null)
+            if (driverSeat == null)
             {
-                client.PlayerObject.TrySetParent(NetworkObject, true);
-                client.PlayerObject.transform.SetPositionAndRotation(driverSeat.position, driverSeat.rotation);
-                ThirdPersonMotor motor = client.PlayerObject.GetComponent<ThirdPersonMotor>();
-                if (motor != null) motor.enabled = false;
-                CharacterController characterController = client.PlayerObject.GetComponent<CharacterController>();
-                if (characterController != null) characterController.enabled = false;
+                Debug.LogError("Network vehicle has no driver seat anchor; entry rejected.");
+                return;
             }
+            if (!client.PlayerObject.TrySetParent(NetworkObject, true))
+            {
+                Debug.LogError("Could not parent player NetworkObject to vehicle; entry rejected.");
+                return;
+            }
+            driverClientId.Value = sender;
+            client.PlayerObject.transform.SetPositionAndRotation(driverSeat.position, driverSeat.rotation);
+            ThirdPersonMotor motor = client.PlayerObject.GetComponent<ThirdPersonMotor>();
+            if (motor != null) motor.enabled = false;
+            CharacterController characterController = client.PlayerObject.GetComponent<CharacterController>();
+            if (characterController != null) characterController.enabled = false;
             throttle = steering = brake = 0f;
             handbrake = true;
         }

@@ -1,1 +1,1 @@
-Trigger Android APK workflow after SDK license fix.
+Run Android build diagnostics after export failure.

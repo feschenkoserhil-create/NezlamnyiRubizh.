@@ -12,6 +12,7 @@ using NezlamnyiRubizh.Combat;
 using NezlamnyiRubizh.Networking;
 using NezlamnyiRubizh.Player;
 using NezlamnyiRubizh.World;
+using NezlamnyiRubizh.UI;
 
 namespace NezlamnyiRubizh.EditorTools
 {

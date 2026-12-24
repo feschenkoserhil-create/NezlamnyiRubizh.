@@ -249,7 +249,19 @@ namespace NezlamnyiRubizh.EditorTools
             var array = catalogSerialized.FindProperty("regions");
             array.arraySize = result.Length;
             for (int i = 0; i < result.Length; i++)
-                array.GetArrayElementAtIndex(i).objectReferenceValue = result[i];
+            {
+                // TacticalRegionCatalog stores inline TacticalRegionDefinition structs,
+                // not ScriptableObject references. Populate each serialized field explicitly
+                // so the runtime catalog and the CI validator receive all 16 real entries.
+                SerializedProperty definition = array.GetArrayElementAtIndex(i);
+                definition.FindPropertyRelative("sector").enumValueIndex = (int)sectors[i];
+                definition.FindPropertyRelative("displayName").stringValue = names[i];
+                definition.FindPropertyRelative("description").stringValue =
+                    "Тактичний сектор на умовній українській карті. Координати задані в ігрових метрах.";
+                definition.FindPropertyRelative("mapCoordinates").vector2Value = coordinates[i];
+                definition.FindPropertyRelative("captureRadius").floatValue = i < 9 ? 48f : 64f;
+                definition.FindPropertyRelative("ukrainianControlledAtStart").boolValue = ukrainianStart[i];
+            }
             catalogSerialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();

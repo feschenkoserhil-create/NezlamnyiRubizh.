@@ -6,6 +6,7 @@ Separate Unity 6 project line. The old Godot prototype is preserved and is not t
 - Unity 6 / URP project package manifest, Netcode for GameObjects and Unity Transport.
 - Deterministic 2 km procedural terrain mesh with vertex-colour surface and collision mesh.
 - Host/client session entry point (requires a configured NetworkManager, transport and registered player prefab in a real scene).
+- Server-side spawn coordinator for automatically spawned NGO player objects, with faction-specific spawn arrays, fallback point and least-occupied-point selection.
 - Third-person CharacterController motor with keyboard-axis fallback, sprint, jump and animator parameters.
 - Reusable Android UI components: virtual joystick, sprint/jump touch actions and drag-to-look camera area (must be wired into a Canvas/EventSystem in the game scene).
 - Third-person follow camera with shoulder offset and obstruction sphere-cast.
@@ -15,7 +16,7 @@ Separate Unity 6 project line. The old Godot prototype is preserved and is not t
 - Server-authoritative network infantry weapon component: server-controlled fire cadence, magazine/reserve ammunition, reload completion, server raycast and faction-aware damage. Attach it to the owned player NetworkObject and call RequestFire/RequestReload from the input layer.
 
 ## Honest status — not a playable game or APK yet
-This branch is a source-code foundation, not a playable build. No authored realistic soldier, vehicle or building models; no rigged animation assets; no finished Ukrainian settlement/map; no completed scene/prefabs or mobile HUD; faction-selection UI is not yet wired; no deployed public dedicated server; no two-phone test; no verified Android APK. The terrain is procedural and is only a technical foundation, not a finished realistic world. Unity compilation and runtime behavior have not been verified in this environment; the network scripts still require an in-editor compile and two-client runtime test. The older InfantryWeapon component is a local prototype; use NetworkInfantryWeapon for networked damage.
+This branch is a source-code foundation, not a playable build. No authored realistic soldier, vehicle or building models; no rigged animation assets; no finished Ukrainian settlement/map; no completed scene/prefabs or mobile HUD; spawn coordinator still needs scene spawn transforms and a registered NetworkManager player prefab; faction-selection UI is not yet wired; no deployed public dedicated server; no two-phone test; no verified Android APK. The terrain is procedural and is only a technical foundation, not a finished realistic world. Unity compilation and runtime behavior have not been verified in this environment; the network scripts still require an in-editor compile and two-client runtime test. The older InfantryWeapon component is a local prototype; use NetworkInfantryWeapon for networked damage.
 
 ## Next build order
 1. Compile/import in Unity and create a playable scene with configured NetworkManager, transport and registered player prefab.

@@ -7,13 +7,30 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private Transform target;
         [SerializeField] private Vector3 shoulderOffset = new Vector3(0.55f, 1.55f, 0f);
         [SerializeField] private float distance = 4.2f;
+        [SerializeField, Min(0.5f)] private float aimDistance = 2.15f;
+        [SerializeField] private Vector3 aimShoulderOffset = new Vector3(0.28f, 1.5f, 0f);
+        [SerializeField, Range(35f, 80f)] private float aimFieldOfView = 58f;
         [SerializeField] private float sensitivity = 2.2f;
         [SerializeField] private float minPitch = -28f;
         [SerializeField] private float maxPitch = 68f;
         [SerializeField] private float followSharpness = 16f;
+        [SerializeField] private float aimSharpness = 12f;
         [SerializeField] private LayerMask obstructionMask = ~0;
         private float yaw;
         private float pitch = 12f;
+        private bool aiming;
+        private Camera attachedCamera;
+        private float defaultFieldOfView;
+        private float currentDistance;
+        private Vector3 currentShoulderOffset;
+
+        private void Awake()
+        {
+            attachedCamera = GetComponent<Camera>();
+            if (attachedCamera != null) defaultFieldOfView = attachedCamera.fieldOfView;
+            currentDistance = distance;
+            currentShoulderOffset = shoulderOffset;
+        }
 
         public void SetTarget(Transform value)
         {
@@ -27,17 +44,35 @@ namespace NezlamnyiRubizh.Player
             pitch = Mathf.Clamp(pitch - delta.y * sensitivity, minPitch, maxPitch);
         }
 
+        public void SetAiming(bool value) => aiming = value;
+
         private void LateUpdate()
         {
             if (target == null) return;
+
+            float targetDistance = aiming ? aimDistance : distance;
+            Vector3 targetOffset = aiming ? aimShoulderOffset : shoulderOffset;
+            currentDistance = Mathf.Lerp(currentDistance, targetDistance,
+                1f - Mathf.Exp(-aimSharpness * Time.deltaTime));
+            currentShoulderOffset = Vector3.Lerp(currentShoulderOffset, targetOffset,
+                1f - Mathf.Exp(-aimSharpness * Time.deltaTime));
+            if (attachedCamera != null)
+            {
+                float targetFov = aiming ? aimFieldOfView : defaultFieldOfView;
+                attachedCamera.fieldOfView = Mathf.Lerp(attachedCamera.fieldOfView, targetFov,
+                    1f - Mathf.Exp(-aimSharpness * Time.deltaTime));
+            }
+
             Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
-            Vector3 pivot = target.position + Vector3.up * shoulderOffset.y + target.right * shoulderOffset.x;
-            Vector3 desired = pivot - rotation * Vector3.forward * distance;
+            Vector3 pivot = target.position + Vector3.up * currentShoulderOffset.y +
+                target.right * currentShoulderOffset.x;
+            Vector3 desired = pivot - rotation * Vector3.forward * currentDistance;
             Vector3 direction = desired - pivot;
             if (Physics.SphereCast(pivot, 0.18f, direction.normalized, out RaycastHit hit,
                     direction.magnitude, obstructionMask, QueryTriggerInteraction.Ignore))
                 desired = pivot + direction.normalized * Mathf.Max(0.35f, hit.distance - 0.12f);
-            transform.position = Vector3.Lerp(transform.position, desired, 1f - Mathf.Exp(-followSharpness * Time.deltaTime));
+            transform.position = Vector3.Lerp(transform.position, desired,
+                1f - Mathf.Exp(-followSharpness * Time.deltaTime));
             transform.rotation = rotation;
         }
     }

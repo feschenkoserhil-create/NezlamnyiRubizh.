@@ -53,7 +53,8 @@ namespace NezlamnyiRubizh.Combat
         {
             if (!IsSpawned || !IsOwner || Time.time < nextClientRequestAt) return;
             nextClientRequestAt = Time.time + 60f / Mathf.Max(1f, roundsPerMinute);
-            FireRequestRpc();
+            Transform aim = Camera.main != null ? Camera.main.transform : transform;
+            FireRequestRpc(aim.forward);
         }
 
         public void RequestReload()
@@ -63,7 +64,7 @@ namespace NezlamnyiRubizh.Combat
         }
 
         [Rpc(SendTo.Server, RequireOwnership = true)]
-        private void FireRequestRpc(RpcParams rpcParams = default)
+        private void FireRequestRpc(Vector3 requestedDirection, RpcParams rpcParams = default)
         {
             if (!IsServer || reloading.Value || magazine.Value <= 0) return;
             if (rpcParams.Receive.SenderClientId != OwnerClientId) return;
@@ -72,9 +73,11 @@ namespace NezlamnyiRubizh.Combat
             if (Time.time < nextAllowedShot) return;
             nextAllowedShot = Time.time + interval;
 
+            if (!IsFinite(requestedDirection) || requestedDirection.sqrMagnitude < 0.5f || requestedDirection.sqrMagnitude > 1.5f)
+                return;
             Transform originTransform = serverMuzzle != null ? serverMuzzle : transform;
             Vector3 origin = originTransform.position;
-            Vector3 direction = originTransform.forward;
+            Vector3 direction = requestedDirection.normalized;
             magazine.Value--;
 
             if (Physics.Raycast(origin, direction, out RaycastHit hit, range, hitMask,
@@ -97,6 +100,10 @@ namespace NezlamnyiRubizh.Combat
                 reserve.Value <= 0 || rpcParams.Receive.SenderClientId != OwnerClientId) return;
             StartCoroutine(ServerReloadRoutine());
         }
+
+        private static bool IsFinite(Vector3 value) =>
+            !float.IsNaN(value.x) && !float.IsNaN(value.y) && !float.IsNaN(value.z) &&
+            !float.IsInfinity(value.x) && !float.IsInfinity(value.y) && !float.IsInfinity(value.z);
 
         private IEnumerator ServerReloadRoutine()
         {

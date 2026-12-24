@@ -22,6 +22,8 @@ namespace NezlamnyiRubizh.Player
         private bool sprintHeld;
         private bool jumpQueued;
         private int lookFinger = -1;
+        private float serverCameraYaw;
+        private bool hasServerCameraYaw;
 
         private void Awake()
         {
@@ -37,6 +39,7 @@ namespace NezlamnyiRubizh.Player
 
         public Vector2 CurrentMoveInput => moveInput;
         public bool CurrentSprintInput => sprintHeld;
+        public void SetServerCameraYaw(float yaw) { serverCameraYaw = yaw; hasServerCameraYaw = true; }
         public void SetMoveInput(Vector2 value) => moveInput = Vector2.ClampMagnitude(value, 1f);
         public void SetLookInput(Vector2 value) => lookInput = Vector2.ClampMagnitude(value, 1f);
         public void SetSprint(bool value) => sprintHeld = value;
@@ -59,8 +62,12 @@ namespace NezlamnyiRubizh.Player
 
         private void Move(float dt)
         {
-            Vector3 forward = cameraBasis != null ? cameraBasis.forward : transform.forward;
-            Vector3 right = cameraBasis != null ? cameraBasis.right : transform.right;
+            Vector3 forward = hasServerCameraYaw
+                ? Quaternion.Euler(0f, serverCameraYaw, 0f) * Vector3.forward
+                : (cameraBasis != null ? cameraBasis.forward : transform.forward);
+            Vector3 right = hasServerCameraYaw
+                ? Quaternion.Euler(0f, serverCameraYaw, 0f) * Vector3.right
+                : (cameraBasis != null ? cameraBasis.right : transform.right);
             forward.y = 0f; right.y = 0f;
             forward.Normalize(); right.Normalize();
             Vector3 wish = Vector3.ClampMagnitude(forward * moveInput.y + right * moveInput.x, 1f);

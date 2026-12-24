@@ -6,7 +6,7 @@ Checked on 2026-12-25. These are candidate sources, not yet imported into the Un
 
 ### Vinish.Dev — 12 rigged soldier models
 - Page: https://vinish.dev/free-3d-models/soldiers
-- Pack download: https://vinish-models.pages.dev/downloads/soldiers.zip
+- Pack download: https://vinish-models.pages.dev/soldiers/soldiers.zip
 - License: CC BY 4.0; attribution must be included in game credits.
 - Page states 12 rigged models, 15,108–17,740 triangles, 976 KB–1.5 MB each, GLB, shared 17-bone humanoid skeleton and Idle/Walk/Run clips.
 - Useful candidates: Infantry Soldier, Winter Soldier, Combat Medic, Radio Operator, Paratrooper, Combat Engineer.

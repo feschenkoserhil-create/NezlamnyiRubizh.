@@ -64,7 +64,7 @@ jobs:
           # Defer WAV loading until runtime; the clean CI import has not built
           # Godot's imported-resource cache when autoload scripts are parsed.
           import re
-          s = re.sub(r'preload\(("res://assets/audio/[^"]+\\.wav")\)', r'load(\1)', s)
+          s = re.sub(r'preload\(("res://assets/audio/[^"]+\.wav")\)', r'load(\1)', s)
           audio.write_text(s)
           preset = root / "export_presets.cfg"
           p = preset.read_text()
@@ -72,12 +72,12 @@ jobs:
           if marker not in p:
               raise SystemExit("Android export preset section missing")
           start = p.index(marker)
-          end = p.find("\\n\\n", start)
+          end = p.find("\n\n", start)
           if end < 0:
               end = len(p)
           section = p[start:end]
           if 'texture_format/etc2=' not in section:
-              p = p[:end] + '\\ntexture_format/etc2=true' + p[end:]
+              p = p[:end] + '\ntexture_format/etc2=true' + p[end:]
           preset.write_text(p)
           terrain = root / "scripts/terrain_builder.gd"
           s = terrain.read_text()

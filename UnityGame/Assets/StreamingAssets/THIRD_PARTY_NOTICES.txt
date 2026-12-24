@@ -1,0 +1,14 @@
+THIRD-PARTY ASSET NOTICES — НЕЗЛАМНИЙ РУБІЖ
+
+SOLDIER MODELS
+Infantry Soldier, Combat Medic, Radio Operator and Jungle Scout rigged GLB models by vinish.dev.
+License: Creative Commons Attribution 4.0 International (CC BY 4.0).
+Attribution: "Models by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0".
+The models use generic fictional camouflage and contain no real national unit insignia. Any recolouring or modifications must retain this attribution and identify changes.
+
+WEAPON AND VEHICLE MODELS
+Assault Rifle, Military Utility Vehicle and Tracked Infantry Fighting Vehicle models by tevy.dev.
+License: CC0.
+Source: https://tevy.dev/models/
+
+These assets are optional build inputs downloaded by the Android CI workflow. If a model is replaced, update this notice to match the exact asset and licence.

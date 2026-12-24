@@ -1,6 +1,7 @@
 using Unity.Netcode;
 using UnityEngine;
 using NezlamnyiRubizh.World;
+using NezlamnyiRubizh.Player;
 
 namespace NezlamnyiRubizh.Networking
 {

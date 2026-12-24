@@ -1,5 +1,6 @@
 using Unity.Netcode;
 using UnityEngine;
+using NezlamnyiRubizh.Combat;
 
 namespace NezlamnyiRubizh.Player
 {
@@ -20,6 +21,8 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private GameObject occupierFemale;
         [SerializeField] private RuntimeAnimatorController soldierAnimatorController;
         [SerializeField] private GameObject rifleModel;
+        [SerializeField] private GameObject marksmanModel;
+        [SerializeField] private GameObject shotgunModel;
         [SerializeField] private Vector3 weaponLocalPosition = new Vector3(0.025f, -0.015f, 0.035f);
         [SerializeField] private Vector3 weaponLocalEulerAngles = new Vector3(0f, 90f, 0f);
         [SerializeField] private Vector3 weaponLocalScale = Vector3.one * 0.72f;
@@ -42,6 +45,7 @@ namespace NezlamnyiRubizh.Player
         private GameObject activeWeapon;
         private ThirdPersonMotor motor;
         private CharacterController characterController;
+        private NetworkInfantryWeapon weapon;
 
         public SoldierBodyType BodyType => (SoldierBodyType)bodyType.Value;
 
@@ -50,6 +54,7 @@ namespace NezlamnyiRubizh.Player
             factionIdentity = GetComponent<FactionIdentity>();
             motor = GetComponent<ThirdPersonMotor>();
             characterController = GetComponent<CharacterController>();
+            weapon = GetComponent<NetworkInfantryWeapon>();
             if (visualRoot == null) visualRoot = transform;
         }
 
@@ -57,6 +62,8 @@ namespace NezlamnyiRubizh.Player
         {
             if (factionIdentity == null) factionIdentity = GetComponent<FactionIdentity>();
             bodyType.OnValueChanged += OnBodyTypeChanged;
+            if (weapon == null) weapon = GetComponent<NetworkInfantryWeapon>();
+            if (weapon != null) weapon.WeaponClassChanged += OnWeaponClassChanged;
             replicatedMoveSpeed.OnValueChanged += OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged += OnReplicatedGroundedChanged;
             factionIdentity.OnFactionChanged += OnFactionChanged;
@@ -66,6 +73,7 @@ namespace NezlamnyiRubizh.Player
         public override void OnNetworkDespawn()
         {
             bodyType.OnValueChanged -= OnBodyTypeChanged;
+            if (weapon != null) weapon.WeaponClassChanged -= OnWeaponClassChanged;
             replicatedMoveSpeed.OnValueChanged -= OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged -= OnReplicatedGroundedChanged;
             if (factionIdentity != null) factionIdentity.OnFactionChanged -= OnFactionChanged;
@@ -89,6 +97,7 @@ namespace NezlamnyiRubizh.Player
         }
 
         private void OnBodyTypeChanged(byte previous, byte current) => RefreshVisual();
+        private void OnWeaponClassChanged(InfantryWeaponClass selected) => AttachWeapon();
         private void OnFactionChanged(CombatFaction previous, CombatFaction current) => RefreshVisual();
         private void OnReplicatedAnimationChanged(float previous, float current) => ApplyReplicatedAnimation();
         private void OnReplicatedGroundedChanged(bool previous, bool current) => ApplyReplicatedAnimation();
@@ -114,9 +123,16 @@ namespace NezlamnyiRubizh.Player
         }
 
 
-        private void AttachRifle()
+        private void AttachWeapon()
         {
-            if (rifleModel == null || activeVisual == null) return;
+            if (activeWeapon != null) Destroy(activeWeapon);
+            activeWeapon = null;
+            if (activeVisual == null) return;
+            InfantryWeaponClass selected = weapon != null
+                ? weapon.SelectedWeapon : InfantryWeaponClass.AssaultRifle;
+            GameObject selectedModel = selected == InfantryWeaponClass.Marksman ? marksmanModel :
+                selected == InfantryWeaponClass.Shotgun ? shotgunModel : rifleModel;
+            if (selectedModel == null) return;
             Transform socket = FindWeaponSocket(activeVisual.transform);
             if (socket == null)
             {
@@ -124,8 +140,8 @@ namespace NezlamnyiRubizh.Player
                 return;
             }
 
-            activeWeapon = Instantiate(rifleModel, socket, false);
-            activeWeapon.name = "RIFLE_VISUAL";
+            activeWeapon = Instantiate(selectedModel, socket, false);
+            activeWeapon.name = selected + "_VISUAL";
             activeWeapon.transform.localPosition = weaponLocalPosition;
             activeWeapon.transform.localRotation = Quaternion.Euler(weaponLocalEulerAngles);
             activeWeapon.transform.localScale = weaponLocalScale;
@@ -180,7 +196,7 @@ namespace NezlamnyiRubizh.Player
             activeVisual.transform.localRotation = Quaternion.Euler(localEulerAngles);
             activeVisual.transform.localScale = localScale;
             activeAnimator = activeVisual.GetComponentInChildren<Animator>(true);
-            AttachRifle();
+            AttachWeapon();
             if (activeAnimator != null)
             {
                 activeAnimator.applyRootMotion = false;

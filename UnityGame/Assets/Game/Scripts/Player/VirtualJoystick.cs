@@ -14,7 +14,13 @@ namespace NezlamnyiRubizh.Player
         private void Awake()
         {
             if (background == null) background = transform as RectTransform;
-            if (motor == null) motor = FindFirstObjectByType<ThirdPersonMotor>();
+            if (motor == null)
+            {
+                NetworkThirdPersonInputRelay[] relays = FindObjectsByType<NetworkThirdPersonInputRelay>(FindObjectsSortMode.None);
+                foreach (NetworkThirdPersonInputRelay relay in relays)
+                    if (relay.IsOwner) { motor = relay.GetComponent<ThirdPersonMotor>(); break; }
+                if (motor == null) motor = FindFirstObjectByType<ThirdPersonMotor>();
+            }
             Canvas canvas = GetComponentInParent<Canvas>();
             if (canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay)
                 uiCamera = canvas.worldCamera;

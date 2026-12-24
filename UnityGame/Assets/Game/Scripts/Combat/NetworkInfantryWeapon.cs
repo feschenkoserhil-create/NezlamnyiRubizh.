@@ -32,6 +32,7 @@ namespace NezlamnyiRubizh.Combat
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         private float nextAllowedShot;
+        private float nextClientRequestAt;
         private FactionIdentity faction;
 
         public int Magazine => magazine.Value;
@@ -50,7 +51,8 @@ namespace NezlamnyiRubizh.Combat
 
         public void RequestFire()
         {
-            if (!IsSpawned || !IsOwner) return;
+            if (!IsSpawned || !IsOwner || Time.time < nextClientRequestAt) return;
+            nextClientRequestAt = Time.time + 60f / Mathf.Max(1f, roundsPerMinute);
             FireRequestRpc();
         }
 

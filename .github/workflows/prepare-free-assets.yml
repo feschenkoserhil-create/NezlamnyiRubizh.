@@ -1,0 +1,66 @@
+name: Prepare Free Game Assets
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - unity-3d-foundation
+    paths:
+      - ".github/workflows/prepare-free-assets.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  prepare-free-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout asset manifests
+        uses: actions/checkout@v4
+
+      - name: Download and verify free licensed game assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOLDIERS="UnityGame/Assets/Game/Models/Soldiers"
+          WEAPONS="UnityGame/Assets/Game/Models/Weapons"
+          VEHICLES="UnityGame/Assets/Game/Models/Vehicles"
+          CREDITS="UnityGame/Assets/StreamingAssets"
+          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$CREDITS"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/infantry-soldier.glb" -o "$SOLDIERS/InfantrySoldier.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/combat-medic.glb" -o "$SOLDIERS/CombatMedic.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/radio-operator.glb" -o "$SOLDIERS/RadioOperator.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/jungle-scout.glb" -o "$SOLDIERS/JungleScout.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/assault-rifle/v1/lod0.glb" -o "$WEAPONS/AssaultRifle.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/military-utility-vehicle/v1/lod0.glb" -o "$VEHICLES/MilitaryUtilityVehicle.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/tracked-infantry-fighting-vehicle/v1/lod0.glb" -o "$VEHICLES/TrackedInfantryFightingVehicle.glb"
+          for file in "$SOLDIERS"/*.glb "$WEAPONS"/*.glb "$VEHICLES"/*.glb; do
+            test -s "$file"
+            size="$(wc -c < "$file")"
+            test "$size" -gt 100000
+            magic="$(od -An -tx1 -N4 "$file" | tr -d ' \\n')"
+            test "$magic" = "676c5446" || { echo "::error::Not a binary glTF file: $file"; exit 1; }
+            echo "$file $size bytes (GLB header verified)"
+          done
+          cat > "$CREDITS/THIRD_PARTY_NOTICES.txt" <<'EOF'
+          SOLDIER MODELS
+          Four rigged GLB soldier models (Infantry Soldier, Combat Medic, Radio Operator, Jungle Scout)
+          by vinish.dev. Licensed CC BY 4.0. Attribution: "Models by vinish.dev
+          (https://vinish.dev/free-3d-models/), CC BY 4.0". Generic fictional uniforms; not real unit insignia.
+
+          WEAPON AND VEHICLE MODELS
+          Assault Rifle, Military Utility Vehicle and Tracked Infantry Fighting Vehicle by tevy.dev.
+          CC0. Source: https://tevy.dev/models/
+          EOF
+          mkdir -p release
+          tar -czf release/NezlamnyiRubizh-FreeAssets.tar.gz -C UnityGame/Assets Game/Models StreamingAssets/THIRD_PARTY_NOTICES.txt
+          sha256sum release/NezlamnyiRubizh-FreeAssets.tar.gz
+          du -h release/NezlamnyiRubizh-FreeAssets.tar.gz
+
+      - name: Upload free asset bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Free-Game-Assets
+          path: release/NezlamnyiRubizh-FreeAssets.tar.gz
+          if-no-files-found: error
+          retention-days: 30

@@ -84,8 +84,19 @@ namespace NezlamnyiRubizh.EditorTools
                     var so = new SerializedObject(visuals);
                     string[] slots = { "zsuMale", "zsuFemale", "occupierMale", "occupierFemale" };
                     foreach (string slot in slots)
-                        if (so.FindProperty(slot).objectReferenceValue == null)
-                            errors.Add("Soldier model slot is empty: " + slot);
+                    {
+                        GameObject model = so.FindProperty(slot).objectReferenceValue as GameObject;
+                        if (model == null)
+                        {
+                            errors.Add("Soldier model slot is empty or GLB import failed: " + slot);
+                            continue;
+                        }
+                        Animator animator = model.GetComponentInChildren<Animator>(true);
+                        if (animator == null)
+                            errors.Add("Soldier model has no Animator: " + slot);
+                    }
+                    if (so.FindProperty("soldierAnimatorController").objectReferenceValue == null)
+                        errors.Add("Soldier locomotion Animator Controller is missing (Idle/Walk/Run clips required).");
                 }
             }
 

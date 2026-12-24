@@ -15,6 +15,7 @@ namespace NezlamnyiRubizh.Player
         [SerializeField, Range(5f, 30f)] private float sendRate = 20f;
         [SerializeField] private float maximumAcceptedInputMagnitude = 1.05f;
         private float nextSendAt;
+        private float nextServerInputAt;
         private bool jumpPending;
         private Transform localCamera;
 
@@ -58,6 +59,9 @@ namespace NezlamnyiRubizh.Player
         {
             if (!IsServer || motor == null || rpcParams.Receive.SenderClientId != OwnerClientId)
                 return;
+            if (Time.unscaledTime < nextServerInputAt) return;
+            nextServerInputAt = Time.unscaledTime + 1f / sendRate;
+            if (float.IsNaN(cameraYaw) || float.IsInfinity(cameraYaw)) return;
             if (move.sqrMagnitude > maximumAcceptedInputMagnitude * maximumAcceptedInputMagnitude)
                 move = Vector2.ClampMagnitude(move, 1f);
             motor.SetMoveInput(move);

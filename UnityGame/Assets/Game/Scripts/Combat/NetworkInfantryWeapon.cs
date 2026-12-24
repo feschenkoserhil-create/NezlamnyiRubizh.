@@ -79,6 +79,9 @@ namespace NezlamnyiRubizh.Combat
         private Coroutine tracerRoutine;
 
         private float nextAllowedShot;
+        // Rate-limit every incoming fire RPC, including malformed/forged requests,
+        // before doing vector validation and physics-related work.
+        private float nextAcceptedFireRequestAt;
         private float nextClientRequestAt;
         private Coroutine reloadRoutine;
         private FactionIdentity faction;
@@ -191,13 +194,17 @@ namespace NezlamnyiRubizh.Combat
         [Rpc(SendTo.Server, RequireOwnership = true)]
         private void FireRequestRpc(Vector3 requestedDirection, RpcParams rpcParams = default)
         {
-            if (!IsServer || reloading.Value || magazine.Value <= 0 ||
+            if (!IsServer ||
                 rpcParams.Receive.SenderClientId != OwnerClientId ||
                 (ownerHealth != null && ownerHealth.IsDead)) return;
 
             InfantryWeaponClass weaponClass = SelectedWeapon;
             float interval = 60f / GetRoundsPerMinute(weaponClass);
-            if (Time.time < nextAllowedShot) return;
+            // Do not let invalid aim vectors bypass the request cadence and flood
+            // the server with repeated validation work.
+            if (Time.time < nextAcceptedFireRequestAt) return;
+            nextAcceptedFireRequestAt = Time.time + interval;
+            if (reloading.Value || magazine.Value <= 0 || Time.time < nextAllowedShot) return;
             if (!IsFinite(requestedDirection) || requestedDirection.sqrMagnitude < 0.5f ||
                 requestedDirection.sqrMagnitude > 1.5f) return;
 

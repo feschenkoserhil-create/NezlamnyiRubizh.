@@ -1,1 +1,1 @@
-Trigger build with source project snapshot artifact packaging.
+Trigger Android build with dedicated ENet server and APK signature smoke tests.

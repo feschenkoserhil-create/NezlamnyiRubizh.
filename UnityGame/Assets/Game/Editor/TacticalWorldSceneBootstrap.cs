@@ -56,6 +56,7 @@ namespace NezlamnyiRubizh.EditorTools
             Transform fallback = CreateSpawn("FALLBACK_SPAWN", new Vector3(0f, 0f, 0f), 0f, terrain);
             BuildSectorObjects(regions, terrain);
             TacticalSettlementBuilder.Build(terrain);
+            MobileHudBuilder.Build();
 
             var session = new GameObject("ONLINE SESSION");
             session.AddComponent<OnlineSessionController>();
@@ -120,10 +121,10 @@ namespace NezlamnyiRubizh.EditorTools
             Selection.activeGameObject = world;
             EditorUtility.DisplayDialog(
                 "Scene created",
-                "TacticalWorld.unity and a configured NetworkSoldierPlayer network prefab were created. The player prefab is registered with NetworkManager and includes movement, camera, health, combat, faction, respawn, radio state and HUD scripts. IMPORTANT: the four real soldier model slots remain empty until licensed rigged assets are imported.",
+                "TacticalWorld.unity and a configured NetworkSoldierPlayer network prefab were created. The player prefab is registered with NetworkManager and includes movement, camera, health, combat, faction, respawn, radio state and HUD scripts. Android touch controls (joystick, camera look, fire, reload, sprint, jump, radio) were also created. IMPORTANT: the four real soldier model slots remain empty until licensed rigged assets are imported.",
                 "OK");
             Debug.Log("[Nezlamnyi Rubizh] TacticalWorld scene created: " + ScenePath +
-                ". Terrain, roads, settlement districts, 16 sector points, lighting, faction spawns, squad roster, NGO transport and registered network player prefab are authored. Real soldier meshes and in-game touch UI remain asset/integration blockers.");
+                ". Terrain, roads, settlement districts, 16 sector points, lighting, faction spawns, squad roster, NGO transport, registered network player prefab and Android touch UI are authored. Real soldier meshes remain an asset blocker.");
         }
 
 

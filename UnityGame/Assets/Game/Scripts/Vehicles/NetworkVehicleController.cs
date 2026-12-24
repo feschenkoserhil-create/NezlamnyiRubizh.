@@ -29,7 +29,6 @@ namespace NezlamnyiRubizh.Vehicles
         private float nextInputAt;
         private float nextServerInputAt;
         private float nextServerHornAt;
-        private bool hornQueued;
 
         public bool IsOccupied => driverClientId.Value != ulong.MaxValue;
         public ulong DriverClientId => driverClientId.Value;
@@ -107,6 +106,7 @@ namespace NezlamnyiRubizh.Vehicles
                 Debug.LogError("Could not parent player NetworkObject to vehicle; entry rejected.");
                 return;
             }
+
             driverClientId.Value = sender;
             client.PlayerObject.transform.SetPositionAndRotation(driverSeat.position, driverSeat.rotation);
             ThirdPersonMotor motor = client.PlayerObject.GetComponent<ThirdPersonMotor>();
@@ -132,8 +132,10 @@ namespace NezlamnyiRubizh.Vehicles
                 CharacterController characterController = client.PlayerObject.GetComponent<CharacterController>();
                 if (characterController != null) characterController.enabled = true;
             }
+
             driverClientId.Value = ulong.MaxValue;
-            throttle = steering = brake = 0f;
+            throttle = steering = 0f;
+            brake = 1f;
             handbrake = true;
             if (drive != null) drive.SetControls(0f, 0f, 1f, true);
         }
@@ -143,8 +145,10 @@ namespace NezlamnyiRubizh.Vehicles
             bool parkingBrake, RpcParams rpcParams = default)
         {
             if (!IsServer || rpcParams.Receive.SenderClientId != driverClientId.Value) return;
+            if (!IsFinite(driveInput) || !IsFinite(steerInput) || !IsFinite(brakeInput)) return;
             if (Time.unscaledTime < nextServerInputAt) return;
             nextServerInputAt = Time.unscaledTime + 1f / inputSendRate;
+
             Vector2 movement = new Vector2(driveInput, steerInput);
             if (movement.sqrMagnitude > maximumInputMagnitude * maximumInputMagnitude)
                 movement = Vector2.ClampMagnitude(movement, 1f);
@@ -180,6 +184,9 @@ namespace NezlamnyiRubizh.Vehicles
             handbrake = true;
             if (drive != null) drive.SetControls(0f, 0f, 1f, true);
         }
+
+        private static bool IsFinite(float value) =>
+            !float.IsNaN(value) && !float.IsInfinity(value);
 
         public override void OnNetworkDespawn()
         {

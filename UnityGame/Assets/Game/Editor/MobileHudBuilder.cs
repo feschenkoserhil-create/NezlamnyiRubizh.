@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using NezlamnyiRubizh.Player;
 
 namespace NezlamnyiRubizh.EditorTools
@@ -20,7 +21,7 @@ namespace NezlamnyiRubizh.EditorTools
             {
                 var es = new GameObject("EVENT SYSTEM");
                 eventSystem = es.AddComponent<EventSystem>();
-                es.AddComponent<StandaloneInputModule>();
+                es.AddComponent<InputSystemUIInputModule>();
             }
 
             var canvasObject = new GameObject("ANDROID_TOUCH_CONTROLS",

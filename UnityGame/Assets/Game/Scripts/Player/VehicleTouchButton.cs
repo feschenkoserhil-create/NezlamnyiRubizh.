@@ -1,0 +1,94 @@
+using UnityEngine;
+using UnityEngine.EventSystems;
+using NezlamnyiRubizh.Vehicles;
+
+namespace NezlamnyiRubizh.Player
+{
+    public enum VehicleTouchAction : byte
+    {
+        Accelerate, Reverse, SteerLeft, SteerRight, Brake, Handbrake, Horn, EnterOrExit
+    }
+
+    /// <summary>Hold controls for driving and tap controls for horn/enter/exit.</summary>
+    public sealed class VehicleTouchButton : MonoBehaviour,
+        IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
+    {
+        [SerializeField] private VehicleTouchAction action;
+        private VehicleInputBridge bridge;
+        private bool held;
+
+        private void ResolveBridge()
+        {
+            if (bridge != null && bridge.IsLocalDriver) return;
+            VehicleInputBridge[] all = FindObjectsByType<VehicleInputBridge>(FindObjectsSortMode.None);
+            bridge = null;
+            foreach (VehicleInputBridge candidate in all)
+                if (candidate != null && candidate.IsLocalDriver) { bridge = candidate; break; }
+        }
+
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            ResolveBridge();
+            if (bridge == null) return;
+            held = true;
+            switch (action)
+            {
+                case VehicleTouchAction.Accelerate: bridge.SetDrive(1f); break;
+                case VehicleTouchAction.Reverse: bridge.SetDrive(-1f); break;
+                case VehicleTouchAction.SteerLeft: bridge.SetSteer(-1f); break;
+                case VehicleTouchAction.SteerRight: bridge.SetSteer(1f); break;
+                case VehicleTouchAction.Brake: bridge.SetBrake(1f); break;
+                case VehicleTouchAction.Handbrake: bridge.SetHandbrake(true); break;
+            }
+        }
+
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            if (!held) return;
+            held = false;
+            if (bridge == null) return;
+            switch (action)
+            {
+                case VehicleTouchAction.Accelerate:
+                case VehicleTouchAction.Reverse: bridge.SetDrive(0f); break;
+                case VehicleTouchAction.SteerLeft:
+                case VehicleTouchAction.SteerRight: bridge.SetSteer(0f); break;
+                case VehicleTouchAction.Brake: bridge.SetBrake(0f); break;
+                case VehicleTouchAction.Handbrake: bridge.SetHandbrake(false); break;
+            }
+        }
+
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (action == VehicleTouchAction.Horn)
+            {
+                ResolveBridge();
+                bridge?.Honk();
+            }
+            else if (action == VehicleTouchAction.EnterOrExit)
+            {
+                ResolveBridge();
+                if (bridge != null && bridge.IsLocalDriver) bridge.ExitVehicle();
+                else
+                {
+                    NetworkVehicleController[] vehicles =
+                        FindObjectsByType<NetworkVehicleController>(FindObjectsSortMode.None);
+                    NetworkVehicleController nearest = null;
+                    float best = 4.5f;
+                    foreach (NetworkVehicleController vehicle in vehicles)
+                    {
+                        if (vehicle == null || !vehicle.IsSpawned || vehicle.IsOccupied) continue;
+                        float distance = Vector3.Distance(transform.position, vehicle.transform.position);
+                        if (distance < best) { best = distance; nearest = vehicle; }
+                    }
+                    nearest?.RequestEnter();
+                }
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (held) OnPointerUp(null);
+        }
+    }
+}

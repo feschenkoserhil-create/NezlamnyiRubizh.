@@ -142,7 +142,8 @@ namespace NezlamnyiRubizh.Combat
 
             nextAllowedShot = Time.time + interval;
             Transform originTransform = serverMuzzle != null ? serverMuzzle : transform;
-            Vector3 origin = originTransform.position;
+            ThirdPersonMotor stanceMotor = GetComponentInParent<ThirdPersonMotor>();
+            Vector3 origin = originTransform.position + (stanceMotor != null ? stanceMotor.GetShotOriginOffset() : Vector3.zero);
             Vector3 direction = requestedDirection.normalized;
             magazine.Value--;
 

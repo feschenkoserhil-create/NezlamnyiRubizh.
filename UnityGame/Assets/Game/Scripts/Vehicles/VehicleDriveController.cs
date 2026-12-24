@@ -25,6 +25,11 @@ namespace NezlamnyiRubizh.Vehicles
         private bool handbrake;
 
         public float SpeedKph => body != null ? body.linearVelocity.magnitude * 3.6f : 0f;
+        public float SignedSpeedKph => body != null
+            ? Vector3.Dot(body.linearVelocity, transform.forward) * 3.6f : 0f;
+        public WheelCollider[] FrontWheels => frontWheels;
+        public WheelCollider[] RearWheels => rearWheels;
+        public Transform[] WheelMeshes => wheelMeshes;
 
         private void Awake()
         {

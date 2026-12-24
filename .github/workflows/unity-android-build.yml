@@ -200,6 +200,38 @@ jobs:
           sha256sum release/NezlamnyiRubizh-Linux-Server.tar.gz
           du -h release/NezlamnyiRubizh-Linux-Server.tar.gz
 
+      - name: Smoke-test dedicated server startup and client limit
+        shell: bash
+        run: |
+          set -euo pipefail
+          SERVER_DIR="build/StandaloneLinux64"
+          LOG="$RUNNER_TEMP/nezlamnyi-dedicated-server.log"
+          cd "$SERVER_DIR"
+          ./run-server.sh 24561 2 >"$LOG" 2>&1 &
+          SERVER_PID=$!
+          cleanup() {
+            kill "$SERVER_PID" 2>/dev/null || true
+            wait "$SERVER_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for attempt in $(seq 1 30); do
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+              cat "$LOG"
+              echo "::error::Dedicated server exited before opening UDP 24561"
+              exit 1
+            fi
+            if ss -lunH | grep -Eq '(:|\\])24561[[:space:]]'; then
+              grep -F "Dedicated server admission limit: 2 clients." "$LOG"
+              grep -F "Dedicated server listening on UDP 24561." "$LOG"
+              echo "PASS: dedicated server bound UDP 24561 with a two-client admission cap."
+              exit 0
+            fi
+            sleep 0.5
+          done
+          cat "$LOG"
+          echo "::error::Dedicated server did not open UDP 24561"
+          exit 1
+
       - name: Upload dedicated server package
         uses: actions/upload-artifact@v4
         with:

@@ -44,6 +44,8 @@ namespace NezlamnyiRubizh.Vehicles
         {
             if (drive == null) drive = GetComponent<VehicleDriveController>();
             if (drive != null) drive.enabled = IsServer;
+            driverClientId.OnValueChanged += OnDriverChanged;
+            RefreshEngineAudio();
             if (IsServer && NetworkManager != null)
                 NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
         }
@@ -175,6 +177,13 @@ namespace NezlamnyiRubizh.Vehicles
             if (vehicleAudio != null) vehicleAudio.Honk();
         }
 
+        private void OnDriverChanged(ulong previous, ulong current) => RefreshEngineAudio();
+
+        private void RefreshEngineAudio()
+        {
+            if (vehicleAudio != null) vehicleAudio.SetEngineRunning(driverClientId.Value != ulong.MaxValue);
+        }
+
         private void HandleClientDisconnected(ulong clientId)
         {
             if (!IsServer || driverClientId.Value != clientId) return;
@@ -192,6 +201,8 @@ namespace NezlamnyiRubizh.Vehicles
         {
             if (IsServer && NetworkManager != null)
                 NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+            driverClientId.OnValueChanged -= OnDriverChanged;
+            if (vehicleAudio != null) vehicleAudio.SetEngineRunning(false);
             if (drive != null) drive.enabled = true;
         }
     }

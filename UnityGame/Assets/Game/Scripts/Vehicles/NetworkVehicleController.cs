@@ -100,6 +100,8 @@ namespace NezlamnyiRubizh.Vehicles
                 client.PlayerObject.transform.SetPositionAndRotation(driverSeat.position, driverSeat.rotation);
                 ThirdPersonMotor motor = client.PlayerObject.GetComponent<ThirdPersonMotor>();
                 if (motor != null) motor.enabled = false;
+                CharacterController characterController = client.PlayerObject.GetComponent<CharacterController>();
+                if (characterController != null) characterController.enabled = false;
             }
             throttle = steering = brake = 0f;
             handbrake = true;
@@ -117,6 +119,8 @@ namespace NezlamnyiRubizh.Vehicles
                     client.PlayerObject.transform.SetPositionAndRotation(exitPoint.position, exitPoint.rotation);
                 ThirdPersonMotor motor = client.PlayerObject.GetComponent<ThirdPersonMotor>();
                 if (motor != null) motor.enabled = true;
+                CharacterController characterController = client.PlayerObject.GetComponent<CharacterController>();
+                if (characterController != null) characterController.enabled = true;
             }
             driverClientId.Value = ulong.MaxValue;
             throttle = steering = brake = 0f;

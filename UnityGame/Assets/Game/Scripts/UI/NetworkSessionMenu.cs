@@ -14,6 +14,7 @@ namespace NezlamnyiRubizh.UI
         [SerializeField] private string portText = "7777";
         private string message = "Оберіть створення кімнати або підключення.";
         private bool collapsed;
+        private bool hasSeenConnected;
 
         private void Awake()
         {
@@ -23,7 +24,19 @@ namespace NezlamnyiRubizh.UI
         private void OnGUI()
         {
             NetworkManager manager = NetworkManager.Singleton;
-            if (manager != null && (manager.IsClient || manager.IsServer))
+            bool connected = manager != null && (manager.IsClient || manager.IsServer);
+            if (connected && !hasSeenConnected)
+            {
+                hasSeenConnected = true;
+                collapsed = true;
+            }
+            else if (!connected && hasSeenConnected)
+            {
+                hasSeenConnected = false;
+                collapsed = false;
+            }
+
+            if (connected)
             {
                 Rect status = new Rect(12f, Screen.height - 58f, 360f, 44f);
                 GUI.Box(status, manager.IsHost ? "Ви — HOST" :
@@ -31,37 +44,50 @@ namespace NezlamnyiRubizh.UI
                 if (GUI.Button(new Rect(Screen.width - 152f, Screen.height - 58f, 140f, 44f), "ВІДКЛЮЧИТИСЬ"))
                     manager.Shutdown();
 
+                if (collapsed)
+                {
+                    if (GUI.Button(new Rect(Screen.width - 210f, 12f, 198f, 42f),
+                        "ВИБІР БІЙЦЯ / ЗБРОЇ")) collapsed = false;
+                    return;
+                }
+                if (GUI.Button(new Rect(Screen.width - 112f, 12f, 100f, 42f), "ЗАКРИТИ"))
+                {
+                    collapsed = true;
+                    return;
+                }
+
                 NetworkObject player = manager.LocalClient != null ? manager.LocalClient.PlayerObject : null;
                 if (player != null && player.IsSpawned)
                 {
+                    float selectionX = Mathf.Max(12f, (Screen.width - 300f) * 0.5f);
                     NetworkFactionSelection faction = player.GetComponent<NetworkFactionSelection>();
                     NetworkSoldierVisuals visuals = player.GetComponent<NetworkSoldierVisuals>();
-                    Rect selection = new Rect(12f, 72f, 300f, 158f);
+                    Rect selection = new Rect(selectionX, 72f, 300f, 158f);
                     GUI.Box(selection, "ВИБІР ПІДРОЗДІЛУ / БІЙЦЯ");
                     if (faction != null)
                     {
-                        if (GUI.Button(new Rect(22f, 104f, 88f, 42f), "ЗСУ")) faction.SelectZsu();
-                        if (GUI.Button(new Rect(116f, 104f, 88f, 42f), "СБУ")) faction.SelectSbu();
-                        if (GUI.Button(new Rect(210f, 104f, 88f, 42f), "ОКУПАНТИ")) faction.SelectOccupier();
+                        if (GUI.Button(new Rect(selectionX + 10f, 104f, 88f, 42f), "ЗСУ")) faction.SelectZsu();
+                        if (GUI.Button(new Rect(selectionX + 104f, 104f, 88f, 42f), "СБУ")) faction.SelectSbu();
+                        if (GUI.Button(new Rect(selectionX + 198f, 104f, 88f, 42f), "ОКУПАНТИ")) faction.SelectOccupier();
                     }
                     if (visuals != null)
                     {
-                        if (GUI.Button(new Rect(22f, 158f, 136f, 42f), "ЧОЛОВІК"))
+                        if (GUI.Button(new Rect(selectionX + 10f, 158f, 136f, 42f), "ЧОЛОВІК"))
                             visuals.RequestBodyType(SoldierBodyType.Male);
-                        if (GUI.Button(new Rect(162f, 158f, 136f, 42f), "ЖІНКА"))
+                        if (GUI.Button(new Rect(selectionX + 154f, 158f, 136f, 42f), "ЖІНКА"))
                             visuals.RequestBodyType(SoldierBodyType.Female);
                     }
 
                     NetworkInfantryWeapon loadout = player.GetComponent<NetworkInfantryWeapon>();
-                    Rect weaponsPanel = new Rect(12f, 240f, 300f, 112f);
+                    Rect weaponsPanel = new Rect(selectionX, 240f, 300f, 112f);
                     GUI.Box(weaponsPanel, "ВИБІР ЗБРОЇ");
                     if (loadout != null)
                     {
-                        if (GUI.Button(new Rect(22f, 276f, 88f, 42f), "АВТОМАТ"))
+                        if (GUI.Button(new Rect(selectionX + 10f, 276f, 88f, 42f), "АВТОМАТ"))
                             loadout.RequestWeaponClass(InfantryWeaponClass.AssaultRifle);
-                        if (GUI.Button(new Rect(116f, 276f, 88f, 42f), "DMR"))
+                        if (GUI.Button(new Rect(selectionX + 104f, 276f, 88f, 42f), "DMR"))
                             loadout.RequestWeaponClass(InfantryWeaponClass.Marksman);
-                        if (GUI.Button(new Rect(210f, 276f, 88f, 42f), "ДРОБОВИК"))
+                        if (GUI.Button(new Rect(selectionX + 198f, 276f, 88f, 42f), "ДРОБОВИК"))
                             loadout.RequestWeaponClass(InfantryWeaponClass.Shotgun);
                     }
                 }

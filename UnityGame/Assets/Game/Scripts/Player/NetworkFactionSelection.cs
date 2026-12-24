@@ -36,10 +36,25 @@ namespace NezlamnyiRubizh.Player
             if (!IsServer || identity == null ||
                 rpcParams.Receive.SenderClientId != OwnerClientId) return;
 
+            bool accepted = false;
             if (requestedFaction == (byte)CombatFaction.ZSU)
+            {
                 identity.Configure(CombatFaction.ZSU, identity.Callsign);
+                accepted = true;
+            }
             else if (requestedFaction == (byte)CombatFaction.Occupier && allowOccupierSelection)
+            {
                 identity.Configure(CombatFaction.Occupier, identity.Callsign);
+                accepted = true;
+            }
+
+            if (!accepted) return;
+
+            NetworkSquadRoster roster = FindFirstObjectByType<NetworkSquadRoster>();
+            if (roster != null) roster.RefreshPlayer(OwnerClientId);
+
+            NetworkPlayerSpawnCoordinator spawns = FindFirstObjectByType<NetworkPlayerSpawnCoordinator>();
+            if (spawns != null) spawns.RefreshPlayerSpawn(OwnerClientId);
         }
     }
 }

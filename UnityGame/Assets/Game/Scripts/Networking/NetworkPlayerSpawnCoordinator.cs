@@ -70,15 +70,15 @@ namespace NezlamnyiRubizh.Networking
                              ". Check NetworkManager Player Prefab registration.");
         }
 
-        private void PlacePlayer(NetworkObject player)
+        private bool PlacePlayer(NetworkObject player)
         {
-            if (player == null || !player.IsSpawned || !manager.IsServer) return;
+            if (player == null || !player.IsSpawned || !manager.IsServer) return false;
 
             FactionIdentity identity = player.GetComponent<FactionIdentity>();
             if (identity == null)
             {
                 Debug.LogError("Registered player prefab is missing FactionIdentity.");
-                return;
+                return false;
             }
 
             Transform point = PickSpawn(identity.Faction);
@@ -91,19 +91,21 @@ namespace NezlamnyiRubizh.Networking
             if (point == null)
             {
                 Debug.LogError("No spawn point configured. Player was not repositioned.");
-                return;
+                return false;
             }
 
             player.transform.SetPositionAndRotation(
                 point.position + Vector3.up * spawnLift, point.rotation);
+            return true;
         }
 
-        public void RefreshPlayerSpawn(ulong clientId)
+        public bool RefreshPlayerSpawn(ulong clientId)
         {
-            if (manager == null || !manager.IsServer) return;
-            if (manager.ConnectedClients.TryGetValue(clientId, out NetworkClient client) &&
-                client.PlayerObject != null && client.PlayerObject.IsSpawned)
-                PlacePlayer(client.PlayerObject);
+            if (manager == null || !manager.IsServer) return false;
+            if (!manager.ConnectedClients.TryGetValue(clientId, out NetworkClient client) ||
+                client.PlayerObject == null || !client.PlayerObject.IsSpawned)
+                return false;
+            return PlacePlayer(client.PlayerObject);
         }
 
         private Transform PickSpawn(CombatFaction faction)

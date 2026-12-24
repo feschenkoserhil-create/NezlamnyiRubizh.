@@ -88,3 +88,12 @@
 - Player prefab builder now scans the soldier model and imported CC0 FBX assets for animation clips, and creates Animator states for kneeling, crouching and prone only when matching clips actually exist. It adds the `Stance` Animator parameter and transitions.
 - The available CC0 set is known to include crouch/locomotion but does not guarantee dedicated kneeling and prone idle clips. The builder logs missing clips rather than inventing fake poses. Dedicated rifle-aiming kneel/prone clips and runtime retarget validation remain outstanding.
 - No Unity Editor compile, import test, scene generation, APK build, or Android multiplayer test has been run in this environment. The source and workflow changes are committed, but the downloaded asset archive has not yet been processed by this repository's workflow.
+
+
+
+## Verified asset acquisition run (2026-12-24)
+- GitHub Actions run #4, ID `51686185806`, completed successfully. The free-assets job downloaded all 12 GLB models and the KinemIQ CC0 FBX animation package; SHA-256 verification passed.
+- The archive contains 35 FBX animation clips plus `KinemIQ_Mannequin.fbx`. Verified examples include `Idle_crouching.fbx`, `Walk_crouched_forwards.fbx`, `Run_sprint.fbx`, jump, hit-reaction, death, roll, get-up and locomotion clips.
+- Uploaded asset artifact ID `17808079425`, 23,359,528 bytes, retained until 2027-01-23. This is an actual CI artifact; it is not yet an imported/visually validated Unity project build.
+- The Android build workflow now downloads and verifies the same animation package, extracts it into `Assets/Game/Animations/CC0`, and packages it with the other free models before Unity import.
+- Current controller generation supports a crouch idle/walk blend when the matching clips are imported. Dedicated kneeling and prone rifle-ready idle clips are not in this 35-clip CC0 set and remain an outstanding animation requirement.

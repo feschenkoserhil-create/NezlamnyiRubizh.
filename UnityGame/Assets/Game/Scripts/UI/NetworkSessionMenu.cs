@@ -38,7 +38,8 @@ namespace NezlamnyiRubizh.UI
 
             if (connected)
             {
-                Rect status = new Rect(12f, Screen.height - 58f, 360f, 44f);
+                Rect status = new Rect(12f, Screen.height - 58f,
+                    Mathf.Min(360f, Screen.width - 170f), 44f);
                 GUI.Box(status, manager.IsHost ? "Ви — HOST" :
                     manager.IsServer ? "Виділений сервер" : "ПІДКЛЮЧЕНО ДО СЕРВЕРА");
                 if (GUI.Button(new Rect(Screen.width - 152f, Screen.height - 58f, 140f, 44f), "ВІДКЛЮЧИТИСЬ"))

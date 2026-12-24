@@ -256,7 +256,9 @@ namespace NezlamnyiRubizh.Player
 
         private void ApplyReplicatedAnimation()
         {
-            if (activeAnimator == null || IsServer) return;
+            // A host is both server and client and must animate its locally rendered soldier.
+            // Dedicated headless servers skip Animator work to avoid unnecessary presentation cost.
+            if (activeAnimator == null || (IsServer && !IsClient)) return;
             activeAnimator.SetFloat("MoveSpeed", replicatedMoveSpeed.Value, 0.12f, Time.deltaTime);
             activeAnimator.SetBool("Grounded", replicatedGrounded.Value);
             activeAnimator.SetInteger("Stance", replicatedStance.Value);

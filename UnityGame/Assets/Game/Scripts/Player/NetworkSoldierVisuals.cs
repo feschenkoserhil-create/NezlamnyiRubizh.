@@ -118,7 +118,7 @@ namespace NezlamnyiRubizh.Player
 
         private void Update()
         {
-            if (!IsSpawned || activeAnimator == null) return;
+            if (!IsSpawned) return;
             if (IsServer)
             {
                 float speed = motor != null

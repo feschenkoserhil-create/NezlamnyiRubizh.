@@ -46,8 +46,21 @@ namespace NezlamnyiRubizh.EditorTools
             else if (manager.NetworkConfig.PlayerPrefab == null)
                 errors.Add("NetworkManager has no registered PlayerPrefab.");
 
-            if (Object.FindObjectsByType<TacticalWorldGenerator>(FindObjectsSortMode.None).Length != 1)
+            TacticalWorldGenerator[] terrainGenerators =
+                Object.FindObjectsByType<TacticalWorldGenerator>(FindObjectsSortMode.None);
+            if (terrainGenerators.Length != 1)
                 errors.Add("Expected exactly one TacticalWorldGenerator.");
+            else
+            {
+                MeshFilter terrainFilter = terrainGenerators[0].GetComponent<MeshFilter>();
+                MeshCollider terrainCollider = terrainGenerators[0].GetComponent<MeshCollider>();
+                if (terrainFilter == null || terrainFilter.sharedMesh == null)
+                    errors.Add("Generated terrain mesh is missing after scene reload.");
+                else if (terrainFilter.sharedMesh.vertexCount < 10000)
+                    errors.Add("Generated terrain mesh has too few vertices to represent the tactical world.");
+                if (terrainCollider == null || terrainCollider.sharedMesh == null)
+                    errors.Add("Generated terrain MeshCollider is missing its persistent mesh.");
+            }
             if (Object.FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None).Length != 16)
                 errors.Add("Expected exactly 16 networked sector capture points.");
 

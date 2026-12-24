@@ -97,3 +97,11 @@
 - Uploaded asset artifact ID `17808079425`, 23,359,528 bytes, retained until 2027-01-23. This is an actual CI artifact; it is not yet an imported/visually validated Unity project build.
 - The Android build workflow now downloads and verifies the same animation package, extracts it into `Assets/Game/Animations/CC0`, and packages it with the other free models before Unity import.
 - Current controller generation supports a crouch idle/walk blend when the matching clips are imported. Dedicated kneeling and prone rifle-ready idle clips are not in this 35-clip CC0 set and remain an outstanding animation requirement.
+
+
+## Networked weapon presentation and raycast correction (2026-12-25)
+- Added server-authored shot start/end positions and a replicated shot sequence. Remote clients and the host render a short-lived tracer for each accepted shot.
+- Server raycasts now sort hits by distance and skip colliders belonging to the firing player's own root, preventing the shooter from blocking their own muzzle ray.
+- Shotgun still applies its individual pellet rays and uses the first pellet endpoint for the visible tracer.
+- This is basic visible feedback only: no authored muzzle-flash, impact particles, weapon audio, recoil animation, or per-weapon tracer styling has been validated yet.
+- Static source structure checks passed for the modified combat script. Unity compilation, host/client runtime testing and Android testing remain outstanding.

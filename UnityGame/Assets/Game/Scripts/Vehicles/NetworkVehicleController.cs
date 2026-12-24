@@ -16,6 +16,8 @@ namespace NezlamnyiRubizh.Vehicles
         [SerializeField, Range(5f, 30f)] private float inputSendRate = 15f;
         [SerializeField, Min(0.1f)] private float maximumInputMagnitude = 1.05f;
         [SerializeField] private VehicleAudio vehicleAudio;
+        [SerializeField] private Transform driverSeat;
+        [SerializeField] private Transform exitPoint;
 
         private readonly NetworkVariable<ulong> driverClientId = new NetworkVariable<ulong>(
             ulong.MaxValue, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
@@ -92,6 +94,13 @@ namespace NezlamnyiRubizh.Vehicles
             float distance = Vector3.Distance(client.PlayerObject.transform.position, transform.position);
             if (distance > enterRadius) return;
             driverClientId.Value = sender;
+            if (driverSeat != null)
+            {
+                client.PlayerObject.TrySetParent(NetworkObject, true);
+                client.PlayerObject.transform.SetPositionAndRotation(driverSeat.position, driverSeat.rotation);
+                ThirdPersonMotor motor = client.PlayerObject.GetComponent<ThirdPersonMotor>();
+                if (motor != null) motor.enabled = false;
+            }
             throttle = steering = brake = 0f;
             handbrake = true;
         }
@@ -100,6 +109,15 @@ namespace NezlamnyiRubizh.Vehicles
         private void RequestExitRpc(RpcParams rpcParams = default)
         {
             if (!IsServer || rpcParams.Receive.SenderClientId != driverClientId.Value) return;
+            if (NetworkManager.ConnectedClients.TryGetValue(driverClientId.Value, out NetworkClient client) &&
+                client.PlayerObject != null)
+            {
+                client.PlayerObject.TryRemoveParent(true);
+                if (exitPoint != null)
+                    client.PlayerObject.transform.SetPositionAndRotation(exitPoint.position, exitPoint.rotation);
+                ThirdPersonMotor motor = client.PlayerObject.GetComponent<ThirdPersonMotor>();
+                if (motor != null) motor.enabled = true;
+            }
             driverClientId.Value = ulong.MaxValue;
             throttle = steering = brake = 0f;
             handbrake = true;

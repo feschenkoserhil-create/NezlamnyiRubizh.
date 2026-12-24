@@ -201,9 +201,20 @@ namespace NezlamnyiRubizh.Combat
             if (!IsFinite(requestedDirection) || requestedDirection.sqrMagnitude < 0.5f ||
                 requestedDirection.sqrMagnitude > 1.5f) return;
 
+            ThirdPersonMotor stanceMotor = GetComponentInParent<ThirdPersonMotor>();
+            // The client may request a shot direction, but the server constrains its
+            // horizontal yaw to the last camera orientation accepted from that owner.
+            // This blocks arbitrary backwards/sideways aim vectors from forged RPCs.
+            if (stanceMotor != null && stanceMotor.HasServerCameraYaw)
+            {
+                Vector3 requestedFlat = Vector3.ProjectOnPlane(requestedDirection, Vector3.up);
+                Vector3 expectedFlat = Quaternion.Euler(0f, stanceMotor.ServerCameraYaw, 0f) * Vector3.forward;
+                if (requestedFlat.sqrMagnitude < 0.0001f ||
+                    Vector3.Angle(requestedFlat, expectedFlat) > 12f) return;
+            }
+
             nextAllowedShot = Time.time + interval;
             Transform originTransform = serverMuzzle != null ? serverMuzzle : transform;
-            ThirdPersonMotor stanceMotor = GetComponentInParent<ThirdPersonMotor>();
             Vector3 origin = originTransform.position + (stanceMotor != null ? stanceMotor.GetShotOriginOffset() : Vector3.zero);
             Vector3 direction = requestedDirection.normalized;
             magazine.Value--;

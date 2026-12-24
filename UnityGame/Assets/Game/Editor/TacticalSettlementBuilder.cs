@@ -89,8 +89,8 @@ namespace NezlamnyiRubizh.EditorTools
         {
             // Conform both asphalt and gravel shoulder to the terrain instead of
             // placing one long flat box at the road midpoint (which floated over hills).
-            AddRoadStrip(root, terrain, "ROAD_SHOULDER", shoulder, a, b, width + 3.5f, -0.015f);
-            AddRoadStrip(root, terrain, "ROAD_ASPHALT", asphalt, a, b, width, 0.035f);
+            AddRoadStrip(root, terrain, "ROAD_SHOULDER", shoulder, a, b, width + 3.5f, 0.045f);
+            AddRoadStrip(root, terrain, "ROAD_ASPHALT", asphalt, a, b, width, 0.10f);
         }
 
         private static void AddRoadStrip(Transform parent, TacticalWorldGenerator terrain,

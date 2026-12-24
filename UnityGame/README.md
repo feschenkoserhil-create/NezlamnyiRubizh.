@@ -6,7 +6,8 @@ Separate Unity 6 project line. The old Godot prototype is preserved and is not t
 - Unity 6 / URP project package manifest, Netcode for GameObjects and Unity Transport.
 - Deterministic 2 km procedural terrain mesh with vertex-colour surface and collision mesh.
 - Host/client session entry point (requires a configured NetworkManager and transport in a real scene).
-- Third-person CharacterController motor with keyboard-axis fallback, sprint, jump, animator parameters and basic touch-screen look/movement input.
+- Third-person CharacterController motor with keyboard-axis fallback, sprint, jump and animator parameters.
+- Reusable Android UI components: virtual joystick, sprint/jump touch actions and drag-to-look camera area (must be wired into a Canvas/EventSystem in the game scene).
 - Third-person follow camera with shoulder offset and obstruction sphere-cast.
 - ZSU/occupier faction identity and friendly-faction check.
 

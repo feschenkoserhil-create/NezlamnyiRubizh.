@@ -44,6 +44,9 @@ namespace NezlamnyiRubizh.Player
             true, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<float> replicatedLean = new NetworkVariable<float>(
             0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<byte> replicatedStance = new NetworkVariable<byte>(
+            (byte)SoldierStance.Standing, NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
         private float displayedLean;
         private FactionIdentity factionIdentity;
         private GameObject activeVisual;
@@ -74,6 +77,7 @@ namespace NezlamnyiRubizh.Player
             if (weapon != null) weapon.WeaponClassChanged += OnWeaponClassChanged;
             replicatedMoveSpeed.OnValueChanged += OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged += OnReplicatedGroundedChanged;
+            replicatedStance.OnValueChanged += OnReplicatedStanceChanged;
             factionIdentity.OnFactionChanged += OnFactionChanged;
             RefreshVisual();
         }
@@ -84,6 +88,7 @@ namespace NezlamnyiRubizh.Player
             if (weapon != null) weapon.WeaponClassChanged -= OnWeaponClassChanged;
             replicatedMoveSpeed.OnValueChanged -= OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged -= OnReplicatedGroundedChanged;
+            replicatedStance.OnValueChanged -= OnReplicatedStanceChanged;
             if (factionIdentity != null) factionIdentity.OnFactionChanged -= OnFactionChanged;
         }
 
@@ -109,6 +114,7 @@ namespace NezlamnyiRubizh.Player
         private void OnFactionChanged(CombatFaction previous, CombatFaction current) => RefreshVisual();
         private void OnReplicatedAnimationChanged(float previous, float current) => ApplyReplicatedAnimation();
         private void OnReplicatedGroundedChanged(bool previous, bool current) => ApplyReplicatedAnimation();
+        private void OnReplicatedStanceChanged(byte previous, byte current) => ApplyReplicatedAnimation();
 
         private void Update()
         {
@@ -126,6 +132,8 @@ namespace NezlamnyiRubizh.Player
                 float lean = motor != null ? motor.CurrentLeanInput : 0f;
                 if (Mathf.Abs(replicatedLean.Value - lean) > 0.025f)
                     replicatedLean.Value = Mathf.Clamp(lean, -1f, 1f);
+                byte stance = motor != null ? (byte)motor.CurrentStance : (byte)SoldierStance.Standing;
+                if (replicatedStance.Value != stance) replicatedStance.Value = stance;
             }
             else
             {
@@ -251,6 +259,7 @@ namespace NezlamnyiRubizh.Player
             if (activeAnimator == null || IsServer) return;
             activeAnimator.SetFloat("MoveSpeed", replicatedMoveSpeed.Value, 0.12f, Time.deltaTime);
             activeAnimator.SetBool("Grounded", replicatedGrounded.Value);
+            activeAnimator.SetInteger("Stance", replicatedStance.Value);
         }
 
         private void RefreshVisual()

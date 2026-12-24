@@ -59,7 +59,8 @@ namespace NezlamnyiRubizh.Vehicles
                 float referenceRadius = wheelColliders != null && wheelColliders.Length > 0 &&
                     wheelColliders[0] != null ? wheelColliders[0].radius : 0.48f;
                 if (referenceRadius > 0.01f)
-                    spinAngle += speedMps / referenceRadius * Mathf.Rad2Deg * Time.deltaTime;
+                    spinAngle = Mathf.Repeat(spinAngle +
+                        speedMps / referenceRadius * Mathf.Rad2Deg * Time.deltaTime, 360f);
                 int frontWheelCount = drive.FrontWheels != null ? drive.FrontWheels.Length : 0;
                 for (int i = 0; i < wheelMeshes.Length; i++)
                 {

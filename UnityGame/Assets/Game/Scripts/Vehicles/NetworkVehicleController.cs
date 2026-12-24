@@ -16,6 +16,7 @@ namespace NezlamnyiRubizh.Vehicles
         [SerializeField, Min(1f)] private float enterRadius = 3.5f;
         [SerializeField, Range(5f, 30f)] private float inputSendRate = 15f;
         [SerializeField, Min(0.1f)] private float maximumInputMagnitude = 1.05f;
+        [SerializeField, Min(0.1f)] private float driverInputTimeout = 0.5f;
         [SerializeField] private VehicleAudio vehicleAudio;
         [SerializeField] private Transform driverSeat;
         [SerializeField] private Transform exitPoint;
@@ -31,6 +32,8 @@ namespace NezlamnyiRubizh.Vehicles
         private float nextInputAt;
         private float nextServerInputAt;
         private float nextServerHornAt;
+        private float lastServerInputAt;
+        private bool driverInputTimedOut;
 
         public bool IsOccupied => driverClientId.Value != ulong.MaxValue;
         public ulong DriverClientId => driverClientId.Value;
@@ -95,8 +98,18 @@ namespace NezlamnyiRubizh.Vehicles
 
         private void FixedUpdate()
         {
-            if (IsServer && drive != null && IsOccupied)
-                drive.SetControls(throttle, steering, brake, handbrake);
+            if (!IsServer || drive == null || !IsOccupied) return;
+
+            if (!driverInputTimedOut &&
+                Time.unscaledTime - lastServerInputAt > driverInputTimeout)
+            {
+                throttle = steering = 0f;
+                brake = 1f;
+                handbrake = true;
+                driverInputTimedOut = true;
+            }
+
+            drive.SetControls(throttle, steering, brake, handbrake);
         }
 
         [Rpc(SendTo.Server, RequireOwnership = false)]
@@ -122,6 +135,8 @@ namespace NezlamnyiRubizh.Vehicles
             }
 
             driverClientId.Value = sender;
+            lastServerInputAt = Time.unscaledTime;
+            driverInputTimedOut = false;
             client.PlayerObject.transform.SetPositionAndRotation(driverSeat.position, driverSeat.rotation);
             ThirdPersonMotor motor = client.PlayerObject.GetComponent<ThirdPersonMotor>();
             if (motor != null) motor.enabled = false;
@@ -176,6 +191,8 @@ namespace NezlamnyiRubizh.Vehicles
             steering = movement.y;
             brake = Mathf.Clamp01(brakeInput);
             handbrake = parkingBrake;
+            lastServerInputAt = Time.unscaledTime;
+            driverInputTimedOut = false;
         }
 
         [Rpc(SendTo.Server, RequireOwnership = false)]
@@ -205,10 +222,28 @@ namespace NezlamnyiRubizh.Vehicles
         private void HandleClientDisconnected(ulong clientId)
         {
             if (!IsServer || driverClientId.Value != clientId) return;
+
+            // A disconnect can happen while the player is parented to this vehicle.
+            // Detach and restore local movement components if the player object still exists.
+            if (NetworkManager.ConnectedClients.TryGetValue(clientId, out NetworkClient client) &&
+                client.PlayerObject != null)
+            {
+                NetworkObject player = client.PlayerObject;
+                player.TryRemoveParent(true);
+                player.transform.SetPositionAndRotation(
+                    exitPoint != null ? exitPoint.position : transform.position + transform.right * 2.5f + Vector3.up * 0.5f,
+                    exitPoint != null ? exitPoint.rotation : Quaternion.LookRotation(transform.forward, Vector3.up));
+                ThirdPersonMotor motor = player.GetComponent<ThirdPersonMotor>();
+                if (motor != null) motor.enabled = true;
+                CharacterController controller = player.GetComponent<CharacterController>();
+                if (controller != null) controller.enabled = true;
+            }
+
             driverClientId.Value = ulong.MaxValue;
             throttle = steering = 0f;
             brake = 1f;
             handbrake = true;
+            driverInputTimedOut = true;
             if (drive != null) drive.SetControls(0f, 0f, 1f, true);
         }
 

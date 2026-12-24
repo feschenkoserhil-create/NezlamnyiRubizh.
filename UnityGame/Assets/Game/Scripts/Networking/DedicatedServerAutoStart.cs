@@ -17,6 +17,7 @@ namespace NezlamnyiRubizh.Networking
             string[] args = Environment.GetCommandLineArgs();
             bool serverMode = false;
             ushort port = defaultPort;
+            int maxPlayers = 100;
             foreach (string arg in args)
             {
                 if (string.Equals(arg, "--server", StringComparison.OrdinalIgnoreCase))
@@ -24,6 +25,9 @@ namespace NezlamnyiRubizh.Networking
                 else if (arg.StartsWith("--port=", StringComparison.OrdinalIgnoreCase) &&
                     ushort.TryParse(arg.Substring("--port=".Length), out ushort parsed) && parsed > 0)
                     port = parsed;
+                else if (arg.StartsWith("--max-clients=", StringComparison.OrdinalIgnoreCase) &&
+                    int.TryParse(arg.Substring("--max-clients=".Length), out int parsedMax))
+                    maxPlayers = Mathf.Clamp(parsedMax, 2, 100);
             }
 
             if (!serverMode) return;
@@ -36,6 +40,8 @@ namespace NezlamnyiRubizh.Networking
             }
 
             session.SetServerAddress("127.0.0.1", port);
+            session.SetMaxPlayers(maxPlayers);
+            Debug.Log("[Nezlamnyi Rubizh] Dedicated server admission limit: " + maxPlayers + " clients.");
             if (!session.StartDedicatedServer())
             {
                 Debug.LogError("Dedicated server failed to start on UDP port " + port + ".");

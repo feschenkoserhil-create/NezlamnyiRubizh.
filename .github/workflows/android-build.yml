@@ -75,9 +75,9 @@ jobs:
               p = re.sub(r'(?m)^' + re.escape(key) + r'=.*$', key + "=true", p)
           else:
               if "[rendering]" in p:
-                  p = p.replace("[rendering]", "[rendering]\\n\\n" + key + "=true", 1)
+                  p = p.replace("[rendering]", "[rendering]\n\n" + key + "=true", 1)
               else:
-                  p += "\\n[rendering]\\n\\n" + key + "=true\\n"
+                  p += "\n[rendering]\n\n" + key + "=true\n"
           project.write_text(p)
           if not re.search(r'(?m)^' + re.escape(key) + r'=true$', project.read_text()):
               raise SystemExit("Godot ETC2/ASTC setting was not enabled")

@@ -73,6 +73,55 @@ namespace NezlamnyiRubizh.Player
             }
         }
 
+
+        private void DrawMinimap(float x, float y, float size)
+        {
+            Rect map = new Rect(x, y, size, size);
+            Color oldColor = GUI.color;
+            GUI.color = new Color(0.055f, 0.075f, 0.065f, 0.92f);
+            GUI.DrawTexture(map, Texture2D.whiteTexture);
+            GUI.color = new Color(0.36f, 0.43f, 0.35f, 0.8f);
+            GUI.DrawTexture(new Rect(x + size * 0.5f - 0.5f, y + 4f, 1f, size - 8f), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x + 4f, y + size * 0.5f - 0.5f, size - 8f, 1f), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            GUI.Box(map, "МІНІМАПА  •  N", GUI.skin.box);
+
+            const float visibleRadius = 900f;
+            Vector2 center = new Vector2(map.center.x, map.center.y + 5f);
+            FactionIdentity[] players = FindObjectsByType<FactionIdentity>(FindObjectsSortMode.None);
+            foreach (FactionIdentity player in players)
+            {
+                if (player == null || !player.IsSpawned) continue;
+                Vector3 delta = player.transform.position - transform.position;
+                if (Mathf.Abs(delta.x) > visibleRadius || Mathf.Abs(delta.z) > visibleRadius) continue;
+                float px = center.x + delta.x / visibleRadius * (size * 0.46f);
+                float py = center.y - delta.z / visibleRadius * (size * 0.46f);
+                GUI.color = player == identity ? new Color(0.25f, 0.8f, 1f, 1f) :
+                    (identity != null && player.IsFriendlyTo(identity)
+                        ? new Color(0.25f, 0.9f, 0.4f, 1f)
+                        : new Color(0.95f, 0.28f, 0.22f, 1f));
+                GUI.DrawTexture(new Rect(px - 3f, py - 3f, 6f, 6f), Texture2D.whiteTexture);
+            }
+
+            SectorCapturePoint[] sectors = FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None);
+            foreach (SectorCapturePoint sector in sectors)
+            {
+                if (sector == null || !sector.IsSpawned) continue;
+                Vector3 delta = sector.transform.position - transform.position;
+                if (Mathf.Abs(delta.x) > visibleRadius || Mathf.Abs(delta.z) > visibleRadius) continue;
+                float px = center.x + delta.x / visibleRadius * (size * 0.46f);
+                float py = center.y - delta.z / visibleRadius * (size * 0.46f);
+                GUI.color = sector.Controller == (byte)CombatFaction.ZSU
+                    ? new Color(0.35f, 0.62f, 1f, 1f)
+                    : new Color(1f, 0.5f, 0.2f, 1f);
+                GUI.DrawTexture(new Rect(px - 2f, py - 2f, 4f, 4f), Texture2D.whiteTexture);
+            }
+
+            GUI.color = Color.yellow;
+            GUI.DrawTexture(new Rect(center.x - 3f, center.y - 3f, 6f, 6f), Texture2D.whiteTexture);
+            GUI.color = oldColor;
+        }
+
         private void EnsureStyles()
         {
             if (panelStyle != null) return;
@@ -105,7 +154,8 @@ namespace NezlamnyiRubizh.Player
             Matrix4x4 oldMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
 
-            float x = 12f;
+            DrawMinimap(12f, 12f, 166f);
+            float x = 190f;
             float y = 12f;
             float width = panelWidth;
             float height = panelHeight;

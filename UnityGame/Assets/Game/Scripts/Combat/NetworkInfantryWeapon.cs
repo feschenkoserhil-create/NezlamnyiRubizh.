@@ -54,6 +54,7 @@ namespace NezlamnyiRubizh.Combat
 
         private float nextAllowedShot;
         private float nextClientRequestAt;
+        private Coroutine reloadRoutine;
         private FactionIdentity faction;
         private CombatHealth ownerHealth;
 
@@ -100,6 +101,11 @@ namespace NezlamnyiRubizh.Combat
                 (ownerHealth != null && ownerHealth.IsDead)) return;
             InfantryWeaponClass weaponClass = (InfantryWeaponClass)requestedClass;
             if (selectedClass.Value == requestedClass) return;
+            if (reloadRoutine != null)
+            {
+                StopCoroutine(reloadRoutine);
+                reloadRoutine = null;
+            }
             selectedClass.Value = requestedClass;
             magazine.Value = GetMagazineCapacity(weaponClass);
             reserve.Value = GetStartingReserve(weaponClass);
@@ -165,7 +171,7 @@ namespace NezlamnyiRubizh.Combat
                 magazine.Value >= GetMagazineCapacity(weaponClass) || reserve.Value <= 0 ||
                 rpcParams.Receive.SenderClientId != OwnerClientId ||
                 (ownerHealth != null && ownerHealth.IsDead)) return;
-            StartCoroutine(ServerReloadRoutine());
+            reloadRoutine = StartCoroutine(ServerReloadRoutine());
         }
 
         private void ApplyServerRay(Vector3 origin, Vector3 direction, float range, float damage)

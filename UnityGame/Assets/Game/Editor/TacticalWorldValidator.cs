@@ -50,6 +50,38 @@ namespace NezlamnyiRubizh.EditorTools
                 errors.Add("Expected exactly one TacticalWorldGenerator.");
             if (Object.FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None).Length != 16)
                 errors.Add("Expected exactly 16 networked sector capture points.");
+
+            TacticalRegionCatalog catalog = AssetDatabase.LoadAssetAtPath<TacticalRegionCatalog>(
+                "Assets/Game/Regions/TacticalRegionCatalog.asset");
+            if (catalog == null)
+                errors.Add("TacticalRegionCatalog asset is missing.");
+            else
+            {
+                if (catalog.Regions == null || catalog.Regions.Length != 16)
+                    errors.Add("Region catalog must contain exactly 16 region definitions.");
+                else
+                {
+                    int fictionalOccupierRegions = 0;
+                    foreach (TacticalRegionDefinition region in catalog.Regions)
+                    {
+                        if (region.sector >= TacticalSector.OccupierRegionOne &&
+                            region.sector <= TacticalSector.OccupierRegionFour)
+                            fictionalOccupierRegions++;
+                    }
+                    if (fictionalOccupierRegions != 4)
+                        errors.Add("Region catalog must contain exactly four fictional occupier regions.");
+                }
+            }
+
+            string[] requiredDistricts =
+            {
+                "DISTRICT_КИЇВ", "DISTRICT_ЗАПОРІЖЖЯ", "DISTRICT_ХАРКІВ",
+                "DISTRICT_ДНІПРО", "DISTRICT_ЛЬВІВ", "DISTRICT_ГУЛЯЙПОЛЕ",
+                "DISTRICT_БЕРДЯНСЬК", "DISTRICT_ДОНЕЦЬК", "DISTRICT_ЛУГАНСЬК"
+            };
+            foreach (string district in requiredDistricts)
+                if (GameObject.Find(district) == null)
+                    errors.Add("Playable city district geometry is missing: " + district);
             if (Object.FindFirstObjectByType<NetworkSquadRoster>() == null)
                 errors.Add("NetworkSquadRoster scene object is missing.");
             if (Object.FindFirstObjectByType<NetworkMatchDirector>() == null)

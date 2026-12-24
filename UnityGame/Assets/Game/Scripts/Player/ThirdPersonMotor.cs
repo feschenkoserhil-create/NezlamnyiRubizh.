@@ -24,6 +24,7 @@ namespace NezlamnyiRubizh.Player
         private int lookFinger = -1;
         private float serverCameraYaw;
         private bool hasServerCameraYaw;
+        private bool externalNetworkInput;
 
         private void Awake()
         {
@@ -33,13 +34,14 @@ namespace NezlamnyiRubizh.Player
 
         private void Update()
         {
-            ReadDesktopInput();
+            if (!externalNetworkInput) ReadDesktopInput();
             Move(Time.deltaTime);
         }
 
         public Vector2 CurrentMoveInput => moveInput;
         public bool CurrentSprintInput => sprintHeld;
         public void SetServerCameraYaw(float yaw) { serverCameraYaw = yaw; hasServerCameraYaw = true; }
+        public void SetExternalNetworkInputMode(bool enabled) { externalNetworkInput = enabled; }
         public void SetMoveInput(Vector2 value) => moveInput = Vector2.ClampMagnitude(value, 1f);
         public void SetLookInput(Vector2 value) => lookInput = Vector2.ClampMagnitude(value, 1f);
         public void SetSprint(bool value) => sprintHeld = value;

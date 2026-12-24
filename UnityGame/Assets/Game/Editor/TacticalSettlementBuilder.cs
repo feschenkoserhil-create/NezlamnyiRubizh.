@@ -87,15 +87,64 @@ namespace NezlamnyiRubizh.EditorTools
         private static void AddRoad(Transform root, TacticalWorldGenerator terrain,
             Material asphalt, Material shoulder, Vector2 a, Vector2 b, float width)
         {
-            Vector2 d = b - a;
-            float length = d.magnitude;
-            float yaw = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
-            Vector2 mid = (a + b) * 0.5f;
-            float y = terrain.SampleHeight(mid.x, mid.y) + 0.10f;
-            MakeBox(root, "ROAD_SHOULDER", new Vector3(mid.x, y - 0.06f, mid.y),
-                new Vector3(width + 3.5f, 0.18f, length), yaw, shoulder, false);
-            MakeBox(root, "ROAD_ASPHALT", new Vector3(mid.x, y + 0.04f, mid.y),
-                new Vector3(width, 0.16f, length), yaw, asphalt, false);
+            // Conform both asphalt and gravel shoulder to the terrain instead of
+            // placing one long flat box at the road midpoint (which floated over hills).
+            AddRoadStrip(root, terrain, "ROAD_SHOULDER", shoulder, a, b, width + 3.5f, -0.015f);
+            AddRoadStrip(root, terrain, "ROAD_ASPHALT", asphalt, a, b, width, 0.035f);
+        }
+
+        private static void AddRoadStrip(Transform parent, TacticalWorldGenerator terrain,
+            string objectName, Material material, Vector2 start, Vector2 end,
+            float roadWidth, float heightOffset)
+        {
+            const int segments = 48;
+            Vector2 direction = (end - start).normalized;
+            Vector2 side = new Vector2(-direction.y, direction.x) * (roadWidth * 0.5f);
+            var vertices = new Vector3[(segments + 1) * 2];
+            var uv = new Vector2[vertices.Length];
+            var triangles = new int[segments * 6];
+
+            for (int i = 0; i <= segments; i++)
+            {
+                float t = (float)i / segments;
+                Vector2 center = Vector2.Lerp(start, end, t);
+                Vector2 left = center + side;
+                Vector2 right = center - side;
+                int index = i * 2;
+                vertices[index] = new Vector3(left.x,
+                    terrain.SampleHeight(left.x, left.y) + heightOffset, left.y);
+                vertices[index + 1] = new Vector3(right.x,
+                    terrain.SampleHeight(right.x, right.y) + heightOffset, right.y);
+                uv[index] = new Vector2(0f, t * 12f);
+                uv[index + 1] = new Vector2(1f, t * 12f);
+            }
+
+            int triangle = 0;
+            for (int i = 0; i < segments; i++)
+            {
+                int a = i * 2;
+                int b = a + 1;
+                int c = a + 2;
+                int d = a + 3;
+                triangles[triangle++] = a;
+                triangles[triangle++] = c;
+                triangles[triangle++] = b;
+                triangles[triangle++] = b;
+                triangles[triangle++] = c;
+                triangles[triangle++] = d;
+            }
+
+            var mesh = new Mesh { name = objectName + "_" + meshAssetSequence };
+            mesh.vertices = vertices;
+            mesh.uv = uv;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mesh = SaveMeshAsset(mesh, objectName + "_" + meshAssetSequence++);
+            var road = new GameObject(objectName);
+            road.transform.SetParent(parent, false);
+            road.AddComponent<MeshFilter>().sharedMesh = mesh;
+            road.AddComponent<MeshRenderer>().sharedMaterial = material;
         }
 
         private static void District(Transform root, TacticalWorldGenerator terrain,

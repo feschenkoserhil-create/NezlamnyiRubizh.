@@ -34,6 +34,7 @@ namespace NezlamnyiRubizh.Combat
         private float nextAllowedShot;
         private float nextClientRequestAt;
         private FactionIdentity faction;
+        private CombatHealth ownerHealth;
 
         public int Magazine => magazine.Value;
         public int ReserveAmmo => reserve.Value;
@@ -42,6 +43,7 @@ namespace NezlamnyiRubizh.Combat
         public override void OnNetworkSpawn()
         {
             faction = GetComponentInParent<FactionIdentity>();
+            ownerHealth = GetComponentInParent<CombatHealth>();
             if (IsServer)
             {
                 magazine.Value = Mathf.Max(1, magazineCapacity);
@@ -68,7 +70,7 @@ namespace NezlamnyiRubizh.Combat
         {
             if (!IsServer || reloading.Value || magazine.Value <= 0) return;
             if (rpcParams.Receive.SenderClientId != OwnerClientId) return;
-            if (faction != null && faction.IsDead) return;
+            if (ownerHealth != null && ownerHealth.IsDead) return;
 
             float interval = 60f / Mathf.Max(1f, roundsPerMinute);
             if (Time.time < nextAllowedShot) return;

@@ -135,13 +135,13 @@ jobs:
 
       - name: Build Android APK
         run: |
-          mkdir -p build
-          godot --headless --path "$PROJECT_DIR" --export-debug "Android" build/NezlamnyiRubizh.apk
-          test -s build/NezlamnyiRubizh.apk
+          mkdir -p "$PROJECT_DIR/build"
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/NezlamnyiRubizh.apk"
+          test -s "$PROJECT_DIR/build/NezlamnyiRubizh.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: NezlamnyiRubizh-APK
-          path: build/NezlamnyiRubizh.apk
+          path: game/Nezlamnyi_Rubizh_Godot_4_7_2_v70/build/NezlamnyiRubizh.apk
           if-no-files-found: error

@@ -152,6 +152,7 @@ namespace NezlamnyiRubizh.EditorTools
             networkData.FindProperty("exitPoint").objectReferenceValue = exit.transform;
             networkData.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<VehicleInputBridge>();
+            root.AddComponent<NetworkVehicleWheelVisualSync>();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             Object.DestroyImmediate(root);
@@ -277,6 +278,7 @@ namespace NezlamnyiRubizh.EditorTools
             networkData.FindProperty("exitPoint").objectReferenceValue = exit.transform;
             networkData.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<VehicleInputBridge>();
+            root.AddComponent<NetworkVehicleWheelVisualSync>();
 
             string prefabPath = PrefabFolder + "/" + prefabName + ".prefab";
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);

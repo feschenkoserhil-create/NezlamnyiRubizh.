@@ -64,8 +64,9 @@ namespace NezlamnyiRubizh.EditorTools
                     int fictionalOccupierRegions = 0;
                     foreach (TacticalRegionDefinition region in catalog.Regions)
                     {
-                        if (region.sector >= TacticalSector.OccupierRegionOne &&
-                            region.sector <= TacticalSector.OccupierRegionFour)
+                        byte sectorValue = (byte)region.sector;
+                        if (sectorValue >= (byte)TacticalSector.OccupierRegionOne &&
+                            sectorValue <= (byte)TacticalSector.OccupierRegionFour)
                             fictionalOccupierRegions++;
                     }
                     if (fictionalOccupierRegions != 4)

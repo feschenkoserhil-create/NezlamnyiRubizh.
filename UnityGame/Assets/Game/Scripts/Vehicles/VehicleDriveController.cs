@@ -37,8 +37,9 @@ namespace NezlamnyiRubizh.Vehicles
             body = GetComponent<Rigidbody>();
             body.centerOfMass += Vector3.down * 0.35f;
             body.interpolation = RigidbodyInterpolation.Interpolate;
-            wheelMeshRotationOffsets = new Quaternion[wheelMeshes.Length];
-            for (int i = 0; i < wheelMeshes.Length; i++)
+            int visualCount = wheelMeshes != null ? wheelMeshes.Length : 0;
+            wheelMeshRotationOffsets = new Quaternion[visualCount];
+            for (int i = 0; i < visualCount; i++)
                 wheelMeshRotationOffsets[i] = wheelMeshes[i] != null
                     ? Quaternion.Inverse(transform.rotation) * wheelMeshes[i].rotation
                     : Quaternion.identity;
@@ -77,6 +78,7 @@ namespace NezlamnyiRubizh.Vehicles
 
         private void UpdateWheelVisuals()
         {
+            if (wheelMeshes == null) return;
             int count = Mathf.Min(wheelMeshes.Length, frontWheels.Length + rearWheels.Length);
             for (int i = 0; i < count; i++)
             {

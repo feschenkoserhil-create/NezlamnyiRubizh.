@@ -16,6 +16,7 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private float maximumAcceptedInputMagnitude = 1.05f;
         private float nextSendAt;
         private bool jumpPending;
+        private Transform localCamera;
 
         private void Awake()
         {
@@ -31,6 +32,7 @@ namespace NezlamnyiRubizh.Player
                 return;
             }
             motor.enabled = IsServer;
+            if (IsOwner && Camera.main != null) localCamera = Camera.main.transform;
         }
 
         private void Update()
@@ -41,7 +43,8 @@ namespace NezlamnyiRubizh.Player
             bool sprint = motor.CurrentSprintInput;
             bool jump = jumpPending;
             jumpPending = false;
-            SubmitInputRpc(move, sprint, jump);
+            float yaw = localCamera != null ? localCamera.eulerAngles.y : transform.eulerAngles.y;
+            SubmitInputRpc(move, sprint, jump, yaw);
         }
 
         public void QueueNetworkJump()
@@ -50,7 +53,7 @@ namespace NezlamnyiRubizh.Player
         }
 
         [Rpc(SendTo.Server, RequireOwnership = true)]
-        private void SubmitInputRpc(Vector2 move, bool sprint, bool jump, RpcParams rpcParams = default)
+        private void SubmitInputRpc(Vector2 move, bool sprint, bool jump, float cameraYaw, RpcParams rpcParams = default)
         {
             if (!IsServer || motor == null || rpcParams.Receive.SenderClientId != OwnerClientId)
                 return;
@@ -58,6 +61,7 @@ namespace NezlamnyiRubizh.Player
                 move = Vector2.ClampMagnitude(move, 1f);
             motor.SetMoveInput(move);
             motor.SetSprint(sprint);
+            motor.SetServerCameraYaw(cameraYaw);
             if (jump) motor.QueueJump();
         }
 

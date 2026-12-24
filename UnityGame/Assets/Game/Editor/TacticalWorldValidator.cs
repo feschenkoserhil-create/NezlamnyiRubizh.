@@ -104,6 +104,8 @@ namespace NezlamnyiRubizh.EditorTools
                             errors.Add("Soldier model has no Animator: " + slot);
                         if (!HasRightHandBone(model))
                             errors.Add("Soldier model has no compatible Hand_R/right-hand bone for weapon attachment: " + slot);
+                        if (!HasLeftUpperArmBone(model))
+                            errors.Add("Soldier model has no left upper-arm bone for faction tape: " + slot);
                     }
                     if (so.FindProperty("soldierAnimatorController").objectReferenceValue == null)
                         errors.Add("Soldier locomotion Animator Controller is missing (Idle/Walk/Run clips required).");
@@ -208,6 +210,19 @@ namespace NezlamnyiRubizh.EditorTools
                 report, "OK");
         }
 
+
+
+        private static bool HasLeftUpperArmBone(GameObject model)
+        {
+            foreach (Transform bone in model.GetComponentsInChildren<Transform>(true))
+            {
+                string name = bone.name.Replace(" ", "").ToLowerInvariant();
+                if (name == "upperarm_l" || name == "leftarm" ||
+                    name.Contains("mixamorig:upperarm_l") || name.Contains("mixamorig:leftarm"))
+                    return true;
+            }
+            return false;
+        }
 
         private static bool HasRightHandBone(GameObject model)
         {

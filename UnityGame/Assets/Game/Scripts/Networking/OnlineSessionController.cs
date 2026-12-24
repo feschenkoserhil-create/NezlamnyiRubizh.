@@ -57,10 +57,13 @@ namespace NezlamnyiRubizh.Networking
         private void ApproveConnection(NetworkManager.ConnectionApprovalRequest request,
             NetworkManager.ConnectionApprovalResponse response)
         {
-            int connected = NetworkManager.Singleton != null
-                ? NetworkManager.Singleton.ConnectedClientsIds.Count : maxPlayers;
+            NetworkManager manager = NetworkManager.Singleton;
+            int connected = manager != null ? manager.ConnectedClientsIds.Count : maxPlayers;
+            int pending = manager != null ? manager.PendingClients.Count : 0;
 
-            response.Approved = connected < maxPlayers;
+            // PendingClients includes connections accepted by the transport but not
+            // yet synchronized, preventing simultaneous approvals from overshooting.
+            response.Approved = connected + pending <= maxPlayers;
             response.CreatePlayerObject = response.Approved;
             response.Pending = false;
             if (!response.Approved)

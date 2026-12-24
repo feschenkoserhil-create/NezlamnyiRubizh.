@@ -100,7 +100,7 @@ namespace NezlamnyiRubizh.Combat
         {
             if (!IsServer || reloading.Value || magazine.Value >= magazineCapacity ||
                 reserve.Value <= 0 || rpcParams.Receive.SenderClientId != OwnerClientId ||
-                (faction != null && faction.IsDead)) return;
+                (ownerHealth != null && ownerHealth.IsDead)) return;
             StartCoroutine(ServerReloadRoutine());
         }
 

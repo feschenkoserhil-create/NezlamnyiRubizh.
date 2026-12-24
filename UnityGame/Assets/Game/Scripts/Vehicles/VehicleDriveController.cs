@@ -19,6 +19,7 @@ namespace NezlamnyiRubizh.Vehicles
         [SerializeField] private bool allWheelDrive = true;
 
         private Rigidbody body;
+        private Quaternion[] wheelMeshRotationOffsets;
         private float throttle;
         private float steering;
         private float brake;
@@ -36,6 +37,11 @@ namespace NezlamnyiRubizh.Vehicles
             body = GetComponent<Rigidbody>();
             body.centerOfMass += Vector3.down * 0.35f;
             body.interpolation = RigidbodyInterpolation.Interpolate;
+            wheelMeshRotationOffsets = new Quaternion[wheelMeshes.Length];
+            for (int i = 0; i < wheelMeshes.Length; i++)
+                wheelMeshRotationOffsets[i] = wheelMeshes[i] != null
+                    ? Quaternion.Inverse(transform.rotation) * wheelMeshes[i].rotation
+                    : Quaternion.identity;
         }
 
         public void SetControls(float drive, float turn, float braking, bool parkingBrake)
@@ -79,7 +85,10 @@ namespace NezlamnyiRubizh.Vehicles
                 if (wheel != null && visual != null)
                 {
                     wheel.GetWorldPose(out Vector3 pos, out Quaternion rot);
-                    visual.SetPositionAndRotation(pos, rot);
+                    Quaternion visualRotation = wheelMeshRotationOffsets != null &&
+                        i < wheelMeshRotationOffsets.Length
+                        ? rot * wheelMeshRotationOffsets[i] : rot;
+                    visual.SetPositionAndRotation(pos, visualRotation);
                 }
             }
         }

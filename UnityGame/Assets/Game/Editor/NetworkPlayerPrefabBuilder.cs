@@ -1,8 +1,10 @@
 #if UNITY_EDITOR
 using UnityEditor;
 using UnityEngine;
+using System.Linq;
 using Unity.Netcode;
 using Unity.Netcode.Components;
+using UnityEditor.Animations;
 using NezlamnyiRubizh.Player;
 using NezlamnyiRubizh.Combat;
 
@@ -25,6 +27,12 @@ namespace NezlamnyiRubizh.EditorTools
                 AssetDatabase.CreateFolder("Assets/Game", "Prefabs");
 
             GameObject existingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Path);
+            GameObject zsuMaleModel = LoadModel("InfantrySoldier.glb");
+            GameObject zsuFemaleModel = LoadModel("CombatMedic.glb");
+            GameObject occupierMaleModel = LoadModel("DesertSoldier.glb");
+            GameObject occupierFemaleModel = LoadModel("WinterSoldier.glb");
+            RuntimeAnimatorController animatorController =
+                BuildSoldierAnimatorController("InfantrySoldier.glb");
             var root = new GameObject("NetworkSoldierPlayer");
             root.AddComponent<NetworkObject>();
             root.AddComponent<NetworkTransform>();
@@ -48,17 +56,28 @@ namespace NezlamnyiRubizh.EditorTools
 
             NetworkSoldierVisuals visuals = root.AddComponent<NetworkSoldierVisuals>();
             SetObject(visuals, "visualRoot", modelRoot.transform);
-            // Preserve imported/licensed model references when the scene generator is rerun.
+            SetObject(visuals, "zsuMale", zsuMaleModel);
+            SetObject(visuals, "zsuFemale", zsuFemaleModel);
+            SetObject(visuals, "occupierMale", occupierMaleModel);
+            SetObject(visuals, "occupierFemale", occupierFemaleModel);
+            SetObject(visuals, "soldierAnimatorController", animatorController);
+
+            // Preserve user-assigned models and offsets when the scene generator is rerun.
             if (existingPrefab != null)
             {
                 NetworkSoldierVisuals oldVisuals = existingPrefab.GetComponent<NetworkSoldierVisuals>();
                 if (oldVisuals != null)
                 {
                     var oldSerialized = new SerializedObject(oldVisuals);
-                    foreach (string slot in new[] { "zsuMale", "zsuFemale", "occupierMale", "occupierFemale" })
-                        SetObject(visuals, slot, oldSerialized.FindProperty(slot).objectReferenceValue);
-                    SetObject(visuals, "visualRoot", modelRoot.transform);
                     var newSerialized = new SerializedObject(visuals);
+                    foreach (string slot in new[] { "zsuMale", "zsuFemale", "occupierMale", "occupierFemale" })
+                    {
+                        Object oldModel = oldSerialized.FindProperty(slot).objectReferenceValue;
+                        if (oldModel != null) newSerialized.FindProperty(slot).objectReferenceValue = oldModel;
+                    }
+                    Object oldController = oldSerialized.FindProperty("soldierAnimatorController").objectReferenceValue;
+                    if (oldController != null)
+                        newSerialized.FindProperty("soldierAnimatorController").objectReferenceValue = oldController;
                     newSerialized.FindProperty("localPosition").vector3Value =
                         oldSerialized.FindProperty("localPosition").vector3Value;
                     newSerialized.FindProperty("localEulerAngles").vector3Value =
@@ -114,6 +133,69 @@ namespace NezlamnyiRubizh.EditorTools
 
             Debug.Log("[Nezlamnyi Rubizh] Network player prefab created. Add four licensed soldier models to NetworkSoldierVisuals before expecting visible character meshes.");
             return prefab;
+        }
+
+
+        private static GameObject LoadModel(string fileName)
+        {
+            string path = "Assets/Game/Models/Soldiers/" + fileName;
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (model == null)
+                Debug.LogWarning("Rigged soldier GLB not imported as a GameObject: " + path);
+            return model;
+        }
+
+        private static RuntimeAnimatorController BuildSoldierAnimatorController(string modelFile)
+        {
+            string modelPath = "Assets/Game/Models/Soldiers/" + modelFile;
+            if (!System.IO.File.Exists(modelPath)) return null;
+
+            AnimationClip[] clips = AssetDatabase.LoadAllAssetsAtPath(modelPath)
+                .OfType<AnimationClip>()
+                .Where(clip => clip != null && !clip.name.StartsWith("__preview__"))
+                .ToArray();
+            AnimationClip idle = clips.FirstOrDefault(clip => clip.name.ToLowerInvariant().Contains("idle"));
+            AnimationClip walk = clips.FirstOrDefault(clip => clip.name.ToLowerInvariant().Contains("walk"));
+            AnimationClip run = clips.FirstOrDefault(clip => clip.name.ToLowerInvariant().Contains("run"));
+            if (idle == null || walk == null || run == null)
+            {
+                Debug.LogWarning("Soldier GLB needs Idle, Walk and Run clips. Found: " +
+                    string.Join(", ", clips.Select(clip => clip.name)));
+                return null;
+            }
+
+            const string folder = "Assets/Game/Animations";
+            if (!AssetDatabase.IsValidFolder(folder))
+                AssetDatabase.CreateFolder("Assets/Game", "Animations");
+            const string controllerPath = folder + "/SoldierLocomotion.controller";
+            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath) != null)
+                AssetDatabase.DeleteAsset(controllerPath);
+
+            AnimatorController controller =
+                AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
+            controller.AddParameter("MoveSpeed", AnimatorControllerParameterType.Float);
+            controller.AddParameter("Grounded", AnimatorControllerParameterType.Bool);
+
+            var blend = new BlendTree
+            {
+                name = "Soldier_Locomotion",
+                blendType = BlendTreeType.Simple1D,
+                blendParameter = "MoveSpeed",
+                useAutomaticThresholds = false
+            };
+            blend.AddChild(idle, 0f);
+            blend.AddChild(walk, 1f);
+            blend.AddChild(run, 1.5f);
+            AssetDatabase.AddObjectToAsset(blend, controllerPath);
+
+            AnimatorStateMachine stateMachine = controller.layers[0].stateMachine;
+            AnimatorState state = stateMachine.AddState("Locomotion");
+            state.motion = blend;
+            stateMachine.defaultState = state;
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            return controller;
         }
 
         private static void SetObject(Object target, string property, Object value)

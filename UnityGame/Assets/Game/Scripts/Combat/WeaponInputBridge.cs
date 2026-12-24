@@ -11,6 +11,8 @@ namespace NezlamnyiRubizh.Combat
         [SerializeField] private NetworkInfantryWeapon networkWeapon;
         [SerializeField] private InfantryWeapon localWeapon;
         private bool fireHeld;
+        public bool IsLocalOwner => networkWeapon != null &&
+            networkWeapon.IsSpawned && networkWeapon.IsOwner;
 
         private void Awake()
         {
@@ -20,7 +22,7 @@ namespace NezlamnyiRubizh.Combat
 
         private void Update()
         {
-            if (fireHeld && networkWeapon != null)
+            if (fireHeld && IsLocalOwner)
                 networkWeapon.RequestFire();
         }
 

@@ -1,0 +1,37 @@
+# Verified free asset candidates for the first real art pass
+
+Checked on 2026-12-25. These are candidate sources, not yet imported into the Unity project. No download or paid service is required to access the listed files. Do not represent any candidate as an in-game asset until it has actually been downloaded, inspected, imported, configured and tested.
+
+## Rigged infantry candidates
+
+### Vinish.Dev — 12 rigged soldier models
+- Page: https://vinish.dev/free-3d-models/soldiers
+- Pack download: https://vinish-models.pages.dev/downloads/soldiers.zip
+- License: CC BY 4.0; attribution must be included in game credits.
+- Page states 12 rigged models, 15,108–17,740 triangles, 976 KB–1.5 MB each, GLB, shared 17-bone humanoid skeleton and Idle/Walk/Run clips.
+- Useful candidates: Infantry Soldier, Winter Soldier, Combat Medic, Radio Operator, Paratrooper, Combat Engineer.
+- Limitations: models are generic fictional uniforms, not Ukrainian Pixel/Multicam; no weapons, flags or real unit patches. Inspect the ZIP's own credits and model files before integration.
+- Unity import path documented by source: use glTFast (com.unity.cloud.gltfast) to import GLB. Confirm package version compatibility with Unity 6 before adding it.
+
+## Vehicle candidate
+
+### tevy — Military Utility Vehicle
+- Page: https://tevy.dev/models/military-utility-vehicle
+- Pinned GLB download: https://tevy.dev/models/military-utility-vehicle/v1/lod0.glb
+- LOD1: https://tevy.dev/models/military-utility-vehicle/v1/lod1.glb
+- LOD2: https://tevy.dev/models/military-utility-vehicle/v1/lod2.glb
+- License: CC0 1.0.
+- Source lists 47,458 triangles / 2.0 MB for LOD0, 21,011 triangles / 1.0 MB for LOD1, and 5,844 triangles / 242 KB for LOD2; three LODs; 4.9 m-class utility vehicle with interior and separately named wheel/steering/door parts.
+- This is a generic desert-tan armored 4x4, not a finished ZSU vehicle. Repaint/material work, collider setup, wheel collider alignment, interior interaction, audio and network authority still required.
+
+## Integration gate
+
+Before committing any binary asset:
+1. Download the exact source and inspect the archive/model structure.
+2. Verify the license text inside the downloaded asset as well as the source page.
+3. Inspect mesh scale, orientation, skeleton, animation clip names, material maps and texture resolution.
+4. Configure Unity import settings, humanoid avatar mapping, LODs and mobile texture compression.
+5. Add source attribution to the in-game credits for CC BY assets.
+6. Test on Android hardware for frame time, memory and draw calls.
+
+The current repository still contains no imported model binaries. These sources are selected for the next asset-integration pass, not counted toward the game's 1GB+ content target yet.

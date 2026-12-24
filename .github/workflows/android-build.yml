@@ -139,9 +139,54 @@ jobs:
           godot --headless --path "$PROJECT_DIR" --export-debug "Android" "build/NezlamnyiRubizh.apk"
           test -s "$PROJECT_DIR/build/NezlamnyiRubizh.apk"
 
-      - name: Upload APK
+      - name: Package patched Godot project
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, zipfile
+          root = Path(os.environ["PROJECT_DIR"]).resolve()
+          workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          notes = """# Незламний рубіж — Android CI snapshot
+
+          This archive is the patched Godot project extracted from the repository's
+          Nezlamnyi_Rubizh_Godot_4_7_2_v70_fixed.zip source archive.
+
+          CI-only fixes applied before export:
+          - audio constants changed to variables where runtime mutation occurs;
+          - WAV resources loaded at runtime to avoid first-import preload failures;
+          - HamletLane road line indentation corrected;
+          - HUD variable types made explicit;
+          - Android ETC2/ASTC import enabled in the [rendering] section.
+
+          This is an importable source snapshot of the v70_fixed base, not a claim
+          that later v71-v107 work has been merged. Online multiplayer, server
+          deployment, 100-player capacity, and full device gameplay are not
+          certified by a successful APK export. The APK is a debug export.
+          """
+          (root / "BUILD_NOTES.md").write_text(notes, encoding="utf-8")
+          out = workspace / "NezlamnyiRubizh-Godot-Project-v70-patched.zip"
+          with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+              for p in root.rglob("*"):
+                  if not p.is_file():
+                      continue
+                  rel = p.relative_to(root)
+                  if ".godot" in rel.parts or "build" in rel.parts:
+                      continue
+                  z.write(p, Path(root.name) / rel)
+          with zipfile.ZipFile(out) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"Corrupt source archive member: {bad}")
+          print(f"Source archive: {out} ({out.stat().st_size} bytes)")
+          PY
+
+      - name: Upload APK and source snapshot
         uses: actions/upload-artifact@v4
         with:
-          name: NezlamnyiRubizh-APK
-          path: game/Nezlamnyi_Rubizh_Godot_4_7_2_v70/build/NezlamnyiRubizh.apk
+          name: NezlamnyiRubizh-Android-and-Source
+          path: |
+            game/Nezlamnyi_Rubizh_Godot_4_7_2_v70/build/NezlamnyiRubizh.apk
+            NezlamnyiRubizh-Godot-Project-v70-patched.zip
           if-no-files-found: error

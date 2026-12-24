@@ -187,8 +187,10 @@ namespace NezlamnyiRubizh.EditorTools
             }
 
             AnimationClip kneel = FindClip(clips, "kneel", "kneeling");
-            AnimationClip crouch = FindClip(clips, "crouch", "crouching");
-            AnimationClip prone = FindClip(clips, "prone", "lying idle", "lie idle");
+            AnimationClip crouchIdle = FindClip(clips, "idle_crouching", "crouch_idle");
+            AnimationClip crouchWalk = FindClip(clips, "walk_crouched_forwards", "crouch_walk");
+            AnimationClip crouch = crouchIdle != null ? crouchIdle : FindClip(clips, "crouch", "crouching");
+            AnimationClip prone = FindClip(clips, "prone_idle", "lying_idle", "lie_idle");
             const string folder = "Assets/Game/Animations";
             if (!AssetDatabase.IsValidFolder(folder))
                 AssetDatabase.CreateFolder("Assets/Game", "Animations");
@@ -220,11 +222,27 @@ namespace NezlamnyiRubizh.EditorTools
             stateMachine.defaultState = locomotion;
 
             AddStanceState(stateMachine, locomotion, "Kneeling", kneel, (int)SoldierStance.Kneeling);
-            AddStanceState(stateMachine, locomotion, "Crouching", crouch, (int)SoldierStance.Crouching);
+            Motion crouchMotion = crouch;
+            if (crouchIdle != null && crouchWalk != null)
+            {
+                var crouchBlend = new BlendTree
+                {
+                    name = "Soldier_Crouch_Locomotion",
+                    blendType = BlendTreeType.Simple1D,
+                    blendParameter = "MoveSpeed",
+                    useAutomaticThresholds = false
+                };
+                crouchBlend.AddChild(crouchIdle, 0f);
+                crouchBlend.AddChild(crouchWalk, 0.6f);
+                AssetDatabase.AddObjectToAsset(crouchBlend, controllerPath);
+                crouchMotion = crouchBlend;
+            }
+            AddStanceState(stateMachine, locomotion, "Crouching", crouchMotion, (int)SoldierStance.Crouching);
             AddStanceState(stateMachine, locomotion, "Prone", prone, (int)SoldierStance.Prone);
 
             Debug.Log("[Nezlamnyi Rubizh] Stance animation clips: kneel=" + (kneel != null) +
-                ", crouch=" + (crouch != null) + ", prone=" + (prone != null) +
+                ", crouchIdle=" + (crouchIdle != null) + ", crouchWalk=" + (crouchWalk != null) +
+                ", proneIdle=" + (prone != null) +
                 ". Missing clips are not replaced with fake poses.");
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
@@ -261,15 +279,15 @@ namespace NezlamnyiRubizh.EditorTools
         }
 
         private static void AddStanceState(AnimatorStateMachine machine, AnimatorState locomotion,
-            string stateName, AnimationClip clip, int stanceValue)
+            string stateName, Motion motion, int stanceValue)
         {
-            if (clip == null)
+            if (motion == null)
             {
                 Debug.LogWarning("No licensed animation clip found for stance: " + stateName);
                 return;
             }
             AnimatorState state = machine.AddState(stateName);
-            state.motion = clip;
+            state.motion = motion;
             AnimatorStateTransition enter = machine.AddAnyStateTransition(state);
             enter.hasExitTime = false;
             enter.duration = 0.16f;

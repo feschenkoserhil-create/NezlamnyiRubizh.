@@ -1,5 +1,6 @@
 using Unity.Netcode;
 using UnityEngine;
+using NezlamnyiRubizh.Player;
 
 namespace NezlamnyiRubizh.Vehicles
 {
@@ -22,6 +23,7 @@ namespace NezlamnyiRubizh.Vehicles
         private readonly NetworkVariable<ulong> driverClientId = new NetworkVariable<ulong>(
             ulong.MaxValue, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private VehicleDriveController drive;
+        private Rigidbody body;
         private float throttle;
         private float steering;
         private float brake;
@@ -37,6 +39,7 @@ namespace NezlamnyiRubizh.Vehicles
         private void Awake()
         {
             drive = GetComponent<VehicleDriveController>();
+            body = GetComponent<Rigidbody>();
             if (vehicleAudio == null) vehicleAudio = GetComponentInChildren<VehicleAudio>();
         }
 

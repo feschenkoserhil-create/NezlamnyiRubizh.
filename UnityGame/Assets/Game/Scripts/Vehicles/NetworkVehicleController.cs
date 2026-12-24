@@ -1,6 +1,7 @@
 using Unity.Netcode;
 using UnityEngine;
 using NezlamnyiRubizh.Player;
+using NezlamnyiRubizh.Combat;
 
 namespace NezlamnyiRubizh.Vehicles
 {
@@ -121,6 +122,9 @@ namespace NezlamnyiRubizh.Vehicles
                 client.PlayerObject == null || !client.PlayerObject.IsSpawned)
                 return;
 
+            CombatHealth playerHealth = client.PlayerObject.GetComponent<CombatHealth>();
+            if (playerHealth != null && playerHealth.IsDead) return;
+
             float distance = Vector3.Distance(client.PlayerObject.transform.position, transform.position);
             if (distance > enterRadius) return;
             if (driverSeat == null)
@@ -198,12 +202,18 @@ namespace NezlamnyiRubizh.Vehicles
         [Rpc(SendTo.Server, RequireOwnership = false)]
         private void RequestHornRpc(RpcParams rpcParams = default)
         {
-            if (IsServer && rpcParams.Receive.SenderClientId == driverClientId.Value &&
-                Time.unscaledTime >= nextServerHornAt)
+            if (!IsServer || rpcParams.Receive.SenderClientId != driverClientId.Value ||
+                Time.unscaledTime < nextServerHornAt) return;
+
+            if (NetworkManager.ConnectedClients.TryGetValue(driverClientId.Value, out NetworkClient client) &&
+                client.PlayerObject != null)
             {
-                nextServerHornAt = Time.unscaledTime + 1f;
-                PlayHornRpc();
+                CombatHealth playerHealth = client.PlayerObject.GetComponent<CombatHealth>();
+                if (playerHealth != null && playerHealth.IsDead) return;
             }
+
+            nextServerHornAt = Time.unscaledTime + 1f;
+            PlayHornRpc();
         }
 
         [Rpc(SendTo.ClientsAndHost)]

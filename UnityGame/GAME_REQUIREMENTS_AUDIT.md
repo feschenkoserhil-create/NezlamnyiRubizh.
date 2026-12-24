@@ -105,3 +105,10 @@
 - Shotgun still applies its individual pellet rays and uses the first pellet endpoint for the visible tracer.
 - This is basic visible feedback only: no authored muzzle-flash, impact particles, weapon audio, recoil animation, or per-weapon tracer styling has been validated yet.
 - Static source structure checks passed for the modified combat script. Unity compilation, host/client runtime testing and Android testing remain outstanding.
+
+
+## Third-person camera collision correction (2026-12-25)
+- Replaced the single-hit camera sphere cast with a reusable non-allocating hit buffer.
+- Camera obstruction hits are ordered by distance and colliders belonging to the controlled soldier hierarchy are ignored, so the camera does not collide with the player's own body.
+- Triggers remain excluded; camera distance is clamped before the nearest external obstruction.
+- Source-level structure check passed. Actual in-editor camera behaviour, mobile frame-time and wall/vehicle edge cases still require Unity runtime validation.

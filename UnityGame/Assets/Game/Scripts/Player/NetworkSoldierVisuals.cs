@@ -18,6 +18,7 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private GameObject zsuFemale;
         [SerializeField] private GameObject occupierMale;
         [SerializeField] private GameObject occupierFemale;
+        [SerializeField] private RuntimeAnimatorController soldierAnimatorController;
         [Header("Presentation")]
         [SerializeField] private Transform visualRoot;
         [SerializeField] private Vector3 localPosition;
@@ -139,6 +140,8 @@ namespace NezlamnyiRubizh.Player
             activeVisual.transform.localRotation = Quaternion.Euler(localEulerAngles);
             activeVisual.transform.localScale = localScale;
             activeAnimator = activeVisual.GetComponentInChildren<Animator>(true);
+            if (activeAnimator != null && soldierAnimatorController != null)
+                activeAnimator.runtimeAnimatorController = soldierAnimatorController;
 
             ThirdPersonMotor motor = GetComponent<ThirdPersonMotor>();
             if (motor != null) motor.SetAnimator(activeAnimator);

@@ -5,20 +5,31 @@ using Unity.Netcode.Transports.UTP;
 namespace NezlamnyiRubizh.Networking
 {
     /// <summary>
-    /// Small session entry point. A configured NetworkManager and player prefab are
-    /// required in the eventual game scene; this script deliberately does not fake
-    /// multiplayer or claim that internet hosting is already deployed.
+    /// Session entry point for listen-host, dedicated server and client.
+    /// A configured NetworkManager and registered player prefab are still required.
+    /// The admission limit is a hard ceiling, not a promise of tested server capacity.
     /// </summary>
     public sealed class OnlineSessionController : MonoBehaviour
     {
         [SerializeField] private string address = "127.0.0.1";
         [SerializeField] private ushort port = 7777;
+        [SerializeField, Range(2, 100)] private int maxPlayers = 100;
 
         public bool StartHost()
         {
             if (!TryGetNetwork(out var manager, out var transport)) return false;
+            ConfigureServer(manager);
             transport.SetConnectionData(address, port);
             return manager.StartHost();
+        }
+
+        /// <summary>Starts a headless-capable dedicated server process without a local player.</summary>
+        public bool StartDedicatedServer()
+        {
+            if (!TryGetNetwork(out var manager, out var transport)) return false;
+            ConfigureServer(manager);
+            transport.SetConnectionData(address, port);
+            return manager.StartServer();
         }
 
         public bool StartClient()
@@ -34,6 +45,26 @@ namespace NezlamnyiRubizh.Networking
             port = serverPort;
         }
 
+        private void ConfigureServer(NetworkManager manager)
+        {
+            manager.NetworkConfig.ConnectionApproval = true;
+            manager.ConnectionApprovalCallback -= ApproveConnection;
+            manager.ConnectionApprovalCallback += ApproveConnection;
+        }
+
+        private void ApproveConnection(NetworkManager.ConnectionApprovalRequest request,
+            NetworkManager.ConnectionApprovalResponse response)
+        {
+            int connected = NetworkManager.Singleton != null
+                ? NetworkManager.Singleton.ConnectedClientsIds.Count : maxPlayers;
+
+            response.Approved = connected < maxPlayers;
+            response.CreatePlayerObject = response.Approved;
+            response.Pending = false;
+            if (!response.Approved)
+                response.Reason = "Сервер заповнений. Спробуйте іншу кімнату.";
+        }
+
         private static bool TryGetNetwork(out NetworkManager manager, out UnityTransport transport)
         {
             manager = NetworkManager.Singleton;
@@ -41,6 +72,13 @@ namespace NezlamnyiRubizh.Networking
             if (manager != null && transport != null) return true;
             Debug.LogError("Online session is not configured: add NetworkManager + UnityTransport and a network player prefab to the game scene.");
             return false;
+        }
+
+        private void OnDestroy()
+        {
+            NetworkManager manager = NetworkManager.Singleton;
+            if (manager != null)
+                manager.ConnectionApprovalCallback -= ApproveConnection;
         }
     }
 }

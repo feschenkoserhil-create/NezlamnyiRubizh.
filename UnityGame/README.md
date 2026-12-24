@@ -9,11 +9,12 @@ Separate Unity 6 project line. The old Godot prototype is preserved and is not t
 - Third-person CharacterController motor with keyboard-axis fallback, sprint, jump and animator parameters.
 - Reusable Android UI components: virtual joystick, sprint/jump touch actions and drag-to-look camera area (must be wired into a Canvas/EventSystem in the game scene).
 - Third-person follow camera with shoulder offset and obstruction sphere-cast.
-- ZSU/occupier faction identity and friendly-faction check.
+- Server-replicated ZSU/occupier faction identity and callsign; configure the faction on the server before spawning the player NetworkObject.
+- Weapon input bridge routes fire/reload to the server-authoritative network weapon when present; the older local weapon remains only as an offline prototype.
 - Server-authoritative network infantry weapon component: server-controlled fire cadence, magazine/reserve ammunition, reload completion, server raycast and faction-aware damage. Attach it to the owned player NetworkObject and call RequestFire/RequestReload from the input layer.
 
 ## Honest status — not a playable game or APK yet
-This branch is a source-code foundation, not a playable build. No authored realistic soldier, vehicle or building models; no rigged animation assets; no finished Ukrainian settlement/map; no completed scene/prefabs or mobile HUD; no deployed public dedicated server; no two-phone test; no verified Android APK. The terrain is procedural and is only a technical foundation, not a finished realistic world. Unity compilation and runtime behavior have not been verified in this environment. The older InfantryWeapon component is a local prototype; use NetworkInfantryWeapon for networked damage.
+This branch is a source-code foundation, not a playable build. No authored realistic soldier, vehicle or building models; no rigged animation assets; no finished Ukrainian settlement/map; no completed scene/prefabs or mobile HUD; no deployed public dedicated server; no two-phone test; no verified Android APK. The terrain is procedural and is only a technical foundation, not a finished realistic world. Unity compilation and runtime behavior have not been verified in this environment; the network scripts still require an in-editor compile and two-client runtime test. The older InfantryWeapon component is a local prototype; use NetworkInfantryWeapon for networked damage.
 
 ## Next build order
 1. Compile/import in Unity and create a playable scene with configured NetworkManager, transport and registered player prefab.

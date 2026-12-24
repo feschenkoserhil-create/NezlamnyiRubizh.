@@ -171,12 +171,11 @@ jobs:
           test -n "$SERVER_BIN" || { echo "::error::Dedicated Linux server executable was not produced"; exit 1; }
           test -d "$SERVER_DIR/NezlamnyiRubizhServer_Data" || { echo "::error::Dedicated server data folder is missing"; exit 1; }
           chmod +x "$SERVER_BIN"
-          SERVER_NAME="$(basename "$SERVER_BIN")"
-          cat > "$SERVER_DIR/run-server.sh" <<EOF
+          cat > "$SERVER_DIR/run-server.sh" <<'EOF'
           #!/usr/bin/env bash
           set -euo pipefail
           cd "$(dirname "$0")"
-          exec "./$SERVER_NAME" --server "--port=${1:-7777}"
+          exec ./NezlamnyiRubizhServer.x86_64 --server "--port=${1:-7777}"
           EOF
           chmod +x "$SERVER_DIR/run-server.sh"
           cat > "$SERVER_DIR/README-SERVER.txt" <<'EOF'

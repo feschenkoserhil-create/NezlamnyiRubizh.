@@ -38,6 +38,7 @@ namespace NezlamnyiRubizh.Player
             Move(Time.deltaTime);
         }
 
+        public void SetAnimator(Animator value) => animator = value;
         public Vector2 CurrentMoveInput => moveInput;
         public bool CurrentSprintInput => sprintHeld;
         public void SetServerCameraYaw(float yaw) { serverCameraYaw = yaw; hasServerCameraYaw = true; }

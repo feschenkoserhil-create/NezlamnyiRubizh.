@@ -71,7 +71,7 @@ jobs:
           p = project.read_text()
           import re
           key = "textures/vram_compression/import_etc2_astc"
-          p = re.sub(r"(?m)^rendering/textures/vram_compression/import_etc2_astc=.*\\n?", "", p)
+          p = re.sub(r"(?m)^rendering/textures/vram_compression/import_etc2_astc=.*$", "", p)
           if re.search(r'(?m)^' + re.escape(key) + r'=', p):
               p = re.sub(r'(?m)^' + re.escape(key) + r'=.*$', key + "=true", p)
           elif "[rendering]" in p:
@@ -90,7 +90,7 @@ jobs:
           terrain.write_text(s.replace(bad, good, 1))
           hud = root / "scripts/hud.gd"
           s = hud.read_text()
-          bad_keyboard = "\\tserver_port_input.keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER\\n"
+          bad_keyboard = "\tserver_port_input.keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER\n"
           if bad_keyboard not in s:
               raise SystemExit("Expected invalid LineEdit keyboard_type assignment not found")
           s = s.replace(bad_keyboard, "", 1)

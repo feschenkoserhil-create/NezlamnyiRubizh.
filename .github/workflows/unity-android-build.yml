@@ -48,7 +48,7 @@ jobs:
           targetPlatform: Android
           buildName: NezlamnyiRubizh
           buildsPath: build
-          androidAppBundle: false
+          androidExportType: androidPackage
 
       - name: Verify APK output
         shell: bash

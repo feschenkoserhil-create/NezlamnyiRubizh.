@@ -12,8 +12,8 @@ namespace NezlamnyiRubizh.Player
         [SerializeField, Min(0.5f)] private float aimDistance = 2.15f;
         [SerializeField] private Vector3 aimShoulderOffset = new Vector3(0.28f, 1.5f, 0f);
         [SerializeField, Range(35f, 80f)] private float aimFieldOfView = 58f;
-        [SerializeField] private float sensitivity = 2.2f;
-        [SerializeField] private float minPitch = -28f;
+        [SerializeField, Range(0.03f, 0.5f)] private float sensitivity = 0.12f;
+        [SerializeField] private float minPitch = -45f;
         [SerializeField] private float maxPitch = 68f;
         [SerializeField] private float followSharpness = 16f;
         [SerializeField] private float aimSharpness = 12f;

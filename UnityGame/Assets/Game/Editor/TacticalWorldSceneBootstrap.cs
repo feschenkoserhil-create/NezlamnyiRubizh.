@@ -35,6 +35,7 @@ namespace NezlamnyiRubizh.EditorTools
             if (!AssetDatabase.IsValidFolder(SceneFolder))
                 AssetDatabase.CreateFolder("Assets/Game", "Scenes");
 
+            TacticalRegion[] regions = BuildRegionAssets();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var world = new GameObject("TACTICAL WORLD - 2 KM");
@@ -52,6 +53,7 @@ namespace NezlamnyiRubizh.EditorTools
             CreateSpawn("OCCUPIER_SPAWN_02", new Vector3(780f, 0f, 760f), 215f, terrain);
             CreateSpawn("OCCUPIER_SPAWN_03", new Vector3(740f, 0f, 760f), 215f, terrain);
             Transform fallback = CreateSpawn("FALLBACK_SPAWN", new Vector3(0f, 0f, 0f), 0f, terrain);
+            BuildSectorObjects(regions, terrain);
 
             var session = new GameObject("ONLINE SESSION");
             session.AddComponent<OnlineSessionController>();
@@ -115,10 +117,131 @@ namespace NezlamnyiRubizh.EditorTools
             Selection.activeGameObject = world;
             EditorUtility.DisplayDialog(
                 "Scene created",
-                "TacticalWorld.unity was created and added to Build Settings. IMPORTANT: no playable soldier prefab or character models are included yet. Assign a real NetworkObject player prefab in NetworkManager before attempting an online session.",
+                "TacticalWorld.unity was created with 16 networked strategic sectors, terrain, lighting and faction spawn points. IMPORTANT: no playable soldier prefab or character models are included yet. Assign a real NetworkObject player prefab in NetworkManager before attempting an online session.",
                 "OK");
             Debug.Log("[Nezlamnyi Rubizh] TacticalWorld scene created: " + ScenePath +
-                ". Terrain, lighting, spawn points and NGO transport are authored. Player prefab remains an explicit blocker.");
+                ". Terrain, 16 sector points, lighting, spawn points, squad roster and NGO transport are authored. Player prefab remains an explicit blocker.");
+        }
+
+
+        private static TacticalRegion[] BuildRegionAssets()
+        {
+            const string folder = "Assets/Game/Regions";
+            if (!AssetDatabase.IsValidFolder(folder))
+                AssetDatabase.CreateFolder("Assets/Game", "Regions");
+
+            TacticalSector[] sectors = {
+                TacticalSector.Kyiv, TacticalSector.Zaporizhzhia, TacticalSector.Kharkiv,
+                TacticalSector.Dnipro, TacticalSector.Lviv, TacticalSector.Huliaipole,
+                TacticalSector.Berdiansk, TacticalSector.Donetsk, TacticalSector.Luhansk,
+                TacticalSector.BorderNorth, TacticalSector.BorderEast, TacticalSector.BorderSouth,
+                TacticalSector.OccupierRegionOne, TacticalSector.OccupierRegionTwo,
+                TacticalSector.OccupierRegionThree, TacticalSector.OccupierRegionFour
+            };
+            string[] names = {
+                "Київ", "Запоріжжя", "Харків", "Дніпро", "Львів", "Гуляйполе",
+                "Бердянськ", "Донецьк", "Луганськ", "Північний кордон",
+                "Східний кордон", "Південний кордон", "Північний сектор окупантів",
+                "Східний сектор окупантів", "Південно-східний сектор окупантів",
+                "Південний сектор окупантів"
+            };
+            Vector2[] coordinates = {
+                new Vector2(-520f, 420f), new Vector2(420f, -160f),
+                new Vector2(650f, 520f), new Vector2(260f, 120f),
+                new Vector2(-820f, 520f), new Vector2(540f, -390f),
+                new Vector2(820f, -690f), new Vector2(780f, 130f),
+                new Vector2(900f, 360f), new Vector2(-80f, 900f),
+                new Vector2(900f, 40f), new Vector2(-80f, -900f),
+                new Vector2(480f, 820f), new Vector2(850f, 650f),
+                new Vector2(900f, -420f), new Vector2(520f, -840f)
+            };
+            bool[] ukrainianStart = {
+                true, true, true, true, true, true, true, false, false,
+                true, false, true, false, false, false, false
+            };
+
+            var result = new TacticalRegion[sectors.Length];
+            for (int i = 0; i < sectors.Length; i++)
+            {
+                string path = folder + "/" + sectors[i] + ".asset";
+                TacticalRegion asset = AssetDatabase.LoadAssetAtPath<TacticalRegion>(path);
+                if (asset == null)
+                {
+                    asset = ScriptableObject.CreateInstance<TacticalRegion>();
+                    AssetDatabase.CreateAsset(asset, path);
+                }
+
+                var serialized = new SerializedObject(asset);
+                serialized.FindProperty("sector").enumValueIndex = (int)sectors[i];
+                serialized.FindProperty("displayName").stringValue = names[i];
+                serialized.FindProperty("description").stringValue =
+                    "Тактичний сектор на умовній українській карті. Координати задані в ігрових метрах.";
+                serialized.FindProperty("mapCoordinates").vector2Value = coordinates[i];
+                serialized.FindProperty("captureRadius").floatValue = i < 9 ? 48f : 64f;
+                serialized.FindProperty("isUkrainianControlledAtStart").boolValue = ukrainianStart[i];
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(asset);
+                result[i] = asset;
+            }
+
+            const string catalogPath = folder + "/TacticalRegionCatalog.asset";
+            TacticalRegionCatalog catalog = AssetDatabase.LoadAssetAtPath<TacticalRegionCatalog>(catalogPath);
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<TacticalRegionCatalog>();
+                AssetDatabase.CreateAsset(catalog, catalogPath);
+            }
+            var catalogSerialized = new SerializedObject(catalog);
+            var array = catalogSerialized.FindProperty("regions");
+            array.arraySize = result.Length;
+            for (int i = 0; i < result.Length; i++)
+                array.GetArrayElementAtIndex(i).objectReferenceValue = result[i];
+            catalogSerialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
+            return result;
+        }
+
+        private static void BuildSectorObjects(TacticalRegion[] regions, TacticalWorldGenerator terrain)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            Material zsuMaterial = new Material(shader) { name = "SectorMarker_ZSU" };
+            zsuMaterial.color = new Color(0.12f, 0.38f, 0.72f);
+            Material occupierMaterial = new Material(shader) { name = "SectorMarker_Occupier" };
+            occupierMaterial.color = new Color(0.62f, 0.16f, 0.13f);
+
+            foreach (TacticalRegion region in regions)
+            {
+                Vector2 coordinate = region.MapCoordinates;
+                float y = terrain.SampleHeight(coordinate.x, coordinate.y);
+                var marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                marker.name = "SECTOR_" + region.Sector + "_" + region.DisplayName;
+                marker.transform.position = new Vector3(coordinate.x, y + 0.9f, coordinate.y);
+                marker.transform.localScale = new Vector3(7f, 0.9f, 7f);
+                Collider markerCollider = marker.GetComponent<Collider>();
+                if (markerCollider != null) UnityEngine.Object.DestroyImmediate(markerCollider);
+                marker.GetComponent<Renderer>().sharedMaterial =
+                    region.IsUkrainianControlledAtStart ? zsuMaterial : occupierMaterial;
+                marker.AddComponent<NetworkObject>();
+                SectorCapturePoint capture = marker.AddComponent<SectorCapturePoint>();
+                var serialized = new SerializedObject(capture);
+                serialized.FindProperty("region").objectReferenceValue = region;
+                serialized.FindProperty("radius").floatValue = region.CaptureRadius;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                var labelObject = new GameObject("LABEL_" + region.Sector);
+                labelObject.transform.SetParent(marker.transform, false);
+                labelObject.transform.localPosition = new Vector3(0f, 1.9f, 0f);
+                labelObject.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                var label = labelObject.AddComponent<TextMesh>();
+                label.text = region.DisplayName;
+                label.anchor = TextAnchor.MiddleCenter;
+                label.alignment = TextAlignment.Center;
+                label.fontSize = 48;
+                label.characterSize = 0.12f;
+                label.color = Color.white;
+            }
         }
 
         private static Transform CreateSpawn(string objectName, Vector3 position, float yaw, TacticalWorldGenerator terrain)

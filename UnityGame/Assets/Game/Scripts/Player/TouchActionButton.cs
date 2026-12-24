@@ -20,21 +20,38 @@ namespace NezlamnyiRubizh.Player
                     if (relay.IsOwner) { networkRelay = relay; break; }
             }
             if (motor == null && networkRelay != null) motor = networkRelay.GetComponent<ThirdPersonMotor>();
-            if (motor == null) motor = FindFirstObjectByType<ThirdPersonMotor>();
+            if (motor == null && networkRelay != null) motor = networkRelay.GetComponent<ThirdPersonMotor>();
+        }
+
+        private void ResolveOwnedPlayer()
+        {
+            if (networkRelay != null && networkRelay.IsOwner) return;
+            NetworkThirdPersonInputRelay[] relays = FindObjectsByType<NetworkThirdPersonInputRelay>(FindObjectsSortMode.None);
+            foreach (NetworkThirdPersonInputRelay relay in relays)
+            {
+                if (!relay.IsOwner) continue;
+                networkRelay = relay;
+                motor = relay.GetComponent<ThirdPersonMotor>();
+                return;
+            }
+            if (networkRelay == null && motor == null) motor = FindFirstObjectByType<ThirdPersonMotor>();
         }
 
         public void OnPointerDown(PointerEventData eventData)
         {
+            ResolveOwnedPlayer();
             if (motor != null && action == TouchAction.Sprint) motor.SetSprint(true);
         }
 
         public void OnPointerUp(PointerEventData eventData)
         {
+            ResolveOwnedPlayer();
             if (motor != null && action == TouchAction.Sprint) motor.SetSprint(false);
         }
 
         public void OnPointerClick(PointerEventData eventData)
         {
+            ResolveOwnedPlayer();
             if (networkRelay != null && networkRelay.IsOwner) networkRelay.QueueNetworkJump();
             else if (motor != null) motor.QueueJump();
         }

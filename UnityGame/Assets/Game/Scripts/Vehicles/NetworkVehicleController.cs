@@ -1,0 +1,141 @@
+using Unity.Netcode;
+using UnityEngine;
+
+namespace NezlamnyiRubizh.Vehicles
+{
+    /// <summary>
+    /// Server-authoritative vehicle seat and driving input.
+    /// Add NetworkObject + server-authoritative NetworkTransform, VehicleDriveController,
+    /// Rigidbody/WheelColliders and this component to the vehicle prefab.
+    /// </summary>
+    [RequireComponent(typeof(NetworkObject))]
+    [RequireComponent(typeof(VehicleDriveController))]
+    public sealed class NetworkVehicleController : NetworkBehaviour
+    {
+        [SerializeField, Min(1f)] private float enterRadius = 3.5f;
+        [SerializeField, Range(5f, 30f)] private float inputSendRate = 15f;
+        [SerializeField, Min(0.1f)] private float maximumInputMagnitude = 1.05f;
+        [SerializeField] private VehicleAudio vehicleAudio;
+
+        private readonly NetworkVariable<ulong> driverClientId = new NetworkVariable<ulong>(
+            ulong.MaxValue, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private VehicleDriveController drive;
+        private float throttle;
+        private float steering;
+        private float brake;
+        private bool handbrake;
+        private float nextInputAt;
+        private bool hornQueued;
+
+        public bool IsOccupied => driverClientId.Value != ulong.MaxValue;
+        public ulong DriverClientId => driverClientId.Value;
+        public bool IsLocalDriver => IsSpawned && IsOccupied && driverClientId.Value == NetworkManager.LocalClientId;
+
+        private void Awake()
+        {
+            drive = GetComponent<VehicleDriveController>();
+            if (vehicleAudio == null) vehicleAudio = GetComponentInChildren<VehicleAudio>();
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            if (drive == null) drive = GetComponent<VehicleDriveController>();
+            if (drive != null) drive.enabled = IsServer;
+        }
+
+        public void RequestEnter()
+        {
+            if (IsSpawned && IsClient && !IsOccupied) RequestEnterRpc();
+        }
+
+        public void RequestExit()
+        {
+            if (IsLocalDriver) RequestExitRpc();
+        }
+
+        public void SetLocalControls(float driveInput, float steerInput, float brakeInput, bool parkingBrake)
+        {
+            if (!IsLocalDriver) return;
+            throttle = Mathf.Clamp(driveInput, -1f, 1f);
+            steering = Mathf.Clamp(steerInput, -1f, 1f);
+            brake = Mathf.Clamp01(brakeInput);
+            handbrake = parkingBrake;
+        }
+
+        public void RequestHorn()
+        {
+            if (IsLocalDriver) RequestHornRpc();
+        }
+
+        private void Update()
+        {
+            if (!IsLocalDriver || Time.unscaledTime < nextInputAt) return;
+            nextInputAt = Time.unscaledTime + 1f / inputSendRate;
+            SubmitDriveInputRpc(throttle, steering, brake, handbrake);
+        }
+
+        private void FixedUpdate()
+        {
+            if (IsServer && drive != null && IsOccupied)
+                drive.SetControls(throttle, steering, brake, handbrake);
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = false)]
+        private void RequestEnterRpc(RpcParams rpcParams = default)
+        {
+            ulong sender = rpcParams.Receive.SenderClientId;
+            if (!IsServer || IsOccupied ||
+                !NetworkManager.ConnectedClients.TryGetValue(sender, out NetworkClient client) ||
+                client.PlayerObject == null || !client.PlayerObject.IsSpawned)
+                return;
+
+            float distance = Vector3.Distance(client.PlayerObject.transform.position, transform.position);
+            if (distance > enterRadius) return;
+            driverClientId.Value = sender;
+            throttle = steering = brake = 0f;
+            handbrake = true;
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = false)]
+        private void RequestExitRpc(RpcParams rpcParams = default)
+        {
+            if (!IsServer || rpcParams.Receive.SenderClientId != driverClientId.Value) return;
+            driverClientId.Value = ulong.MaxValue;
+            throttle = steering = brake = 0f;
+            handbrake = true;
+            if (drive != null) drive.SetControls(0f, 0f, 1f, true);
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = false)]
+        private void SubmitDriveInputRpc(float driveInput, float steerInput, float brakeInput,
+            bool parkingBrake, RpcParams rpcParams = default)
+        {
+            if (!IsServer || rpcParams.Receive.SenderClientId != driverClientId.Value) return;
+            Vector2 movement = new Vector2(driveInput, steerInput);
+            if (movement.sqrMagnitude > maximumInputMagnitude * maximumInputMagnitude)
+                movement = Vector2.ClampMagnitude(movement, 1f);
+            throttle = movement.x;
+            steering = movement.y;
+            brake = Mathf.Clamp01(brakeInput);
+            handbrake = parkingBrake;
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = false)]
+        private void RequestHornRpc(RpcParams rpcParams = default)
+        {
+            if (IsServer && rpcParams.Receive.SenderClientId == driverClientId.Value)
+                PlayHornRpc();
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void PlayHornRpc()
+        {
+            if (vehicleAudio != null) vehicleAudio.Honk();
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (drive != null) drive.enabled = true;
+        }
+    }
+}

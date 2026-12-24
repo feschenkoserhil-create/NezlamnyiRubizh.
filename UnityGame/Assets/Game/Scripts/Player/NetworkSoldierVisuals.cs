@@ -74,7 +74,6 @@ namespace NezlamnyiRubizh.Player
             if (weapon != null) weapon.WeaponClassChanged += OnWeaponClassChanged;
             replicatedMoveSpeed.OnValueChanged += OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged += OnReplicatedGroundedChanged;
-            replicatedLean.OnValueChanged += OnReplicatedLeanChanged;
             factionIdentity.OnFactionChanged += OnFactionChanged;
             RefreshVisual();
         }
@@ -85,7 +84,6 @@ namespace NezlamnyiRubizh.Player
             if (weapon != null) weapon.WeaponClassChanged -= OnWeaponClassChanged;
             replicatedMoveSpeed.OnValueChanged -= OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged -= OnReplicatedGroundedChanged;
-            replicatedLean.OnValueChanged -= OnReplicatedLeanChanged;
             if (factionIdentity != null) factionIdentity.OnFactionChanged -= OnFactionChanged;
         }
 
@@ -111,7 +109,6 @@ namespace NezlamnyiRubizh.Player
         private void OnFactionChanged(CombatFaction previous, CombatFaction current) => RefreshVisual();
         private void OnReplicatedAnimationChanged(float previous, float current) => ApplyReplicatedAnimation();
         private void OnReplicatedGroundedChanged(bool previous, bool current) => ApplyReplicatedAnimation();
-        private void OnReplicatedLeanChanged(float previous, float current) { }
 
         private void Update()
         {

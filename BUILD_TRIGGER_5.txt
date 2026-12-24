@@ -1,1 +1,1 @@
-Trigger Android build with dedicated ENet server and APK signature smoke tests.
+Trigger final CI smoke tests for server and APK signature.

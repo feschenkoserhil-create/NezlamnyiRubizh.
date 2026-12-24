@@ -25,4 +25,4 @@ Coordinates are local metres on the current 2 km procedural terrain foundation. 
 
 This is strategic region data, not finished 3D settlement art. It does not create buildings, roads, terrain textures, landmarks, vegetation, destructible environments, spawn transforms, capture-point scene objects or a playable scene. Those require real licensed models and scene/prefab integration. No generated placeholder buildings or primitive soldiers are presented as finished content.
 
-The current squad roster default has been raised to 16 squads per faction, four members each. That provides room for 64 roster entries per faction in the data model, but it is not evidence of 100-player server performance. Network load testing remains mandatory.
+The current squad roster default has been raised to 25 squads per faction, four members each. That provides room for 100 roster entries per faction in the data model, but it is not evidence of 100-player server performance. Network load testing remains mandatory.

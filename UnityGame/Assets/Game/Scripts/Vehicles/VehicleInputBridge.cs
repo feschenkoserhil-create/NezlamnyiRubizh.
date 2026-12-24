@@ -17,6 +17,8 @@ namespace NezlamnyiRubizh.Vehicles
             if (networkVehicle == null) networkVehicle = GetComponentInParent<NetworkVehicleController>();
         }
 
+        public bool IsLocalDriver => networkVehicle != null && networkVehicle.IsLocalDriver;
+
         public void SetDrive(float value) => drive = Mathf.Clamp(value, -1f, 1f);
         public void SetSteer(float value) => steer = Mathf.Clamp(value, -1f, 1f);
         public void SetBrake(float value) => brake = Mathf.Clamp01(value);

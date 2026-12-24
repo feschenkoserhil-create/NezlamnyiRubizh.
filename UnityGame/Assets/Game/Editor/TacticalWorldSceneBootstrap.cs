@@ -57,6 +57,9 @@ namespace NezlamnyiRubizh.EditorTools
 
             TacticalRegion[] regions = BuildRegionAssets();
             GameObject playerPrefab = NetworkPlayerPrefabBuilder.BuildOrUpdate();
+            GameObject vehiclePrefab = NetworkVehiclePrefabBuilder.BuildOrUpdate();
+            if (vehiclePrefab == null)
+                throw new System.InvalidOperationException("Free CC0 military utility vehicle model is required; refusing to create a world without a usable vehicle prefab.");
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var world = new GameObject("TACTICAL WORLD - 2 KM");
@@ -76,6 +79,9 @@ namespace NezlamnyiRubizh.EditorTools
             Transform fallback = CreateSpawn("FALLBACK_SPAWN", new Vector3(0f, 0f, 0f), 0f, terrain);
             BuildSectorObjects(regions, terrain);
             TacticalSettlementBuilder.Build(terrain);
+            PlaceVehicle(vehiclePrefab, scene, "ZSU_UTILITY_4X4", new Vector2(-640f, -620f), 32f, terrain);
+            PlaceVehicle(vehiclePrefab, scene, "CENTRAL_UTILITY_4X4", new Vector2(440f, -220f), 145f, terrain);
+            PlaceVehicle(vehiclePrefab, scene, "OCCUPIER_UTILITY_4X4", new Vector2(760f, 680f), 215f, terrain);
             MobileHudBuilder.Build();
 
             var session = new GameObject("ONLINE SESSION");
@@ -147,12 +153,23 @@ namespace NezlamnyiRubizh.EditorTools
             if (!Application.isBatchMode)
                 EditorUtility.DisplayDialog(
                     "Scene created",
-                    "TacticalWorld.unity and a configured NetworkSoldierPlayer network prefab were created. The player prefab is registered with NetworkManager and includes movement, camera, health, combat, faction, respawn, radio state and HUD scripts. Android touch controls were also created. IMPORTANT: the four real soldier model slots remain empty until licensed rigged assets are imported.",
+                    "TacticalWorld.unity, a network soldier prefab and three placed 4x4 vehicles were created. The scene includes online session/match systems, mobile touch controls, faction spawns and 16 sectors. Soldier models are assigned from the free rigged GLB assets downloaded by CI.",
                     "OK");
             Debug.Log("[Nezlamnyi Rubizh] TacticalWorld scene created: " + ScenePath +
-                ". Terrain, roads, settlement districts, 16 sector points, lighting, faction spawns, squad roster, NGO transport, registered network player prefab and Android touch UI are authored. Real soldier meshes remain an asset blocker.");
+                ". Terrain, roads, settlement districts, 16 sector points, lighting, faction spawns, squad roster, match director, registered player prefab, three networked 4x4s and Android touch UI are authored. Runtime tests remain required.");
         }
 
+
+
+        private static void PlaceVehicle(GameObject prefab, Scene scene, string objectName,
+            Vector2 position, float yaw, TacticalWorldGenerator terrain)
+        {
+            GameObject vehicle = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+            vehicle.name = objectName;
+            vehicle.transform.position = new Vector3(position.x,
+                terrain.SampleHeight(position.x, position.y) + 0.18f, position.y);
+            vehicle.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        }
 
         private static TacticalRegion[] BuildRegionAssets()
         {

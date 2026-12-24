@@ -24,10 +24,15 @@ namespace NezlamnyiRubizh.Player
             if (IsSpawned && IsOwner) RequestFactionRpc((byte)CombatFaction.ZSU);
         }
 
+        public void SelectSbu()
+        {
+            if (IsSpawned && IsOwner) RequestFactionRpc((byte)UnitBranch.SBU);
+        }
+
         public void SelectOccupier()
         {
             if (IsSpawned && IsOwner && allowOccupierSelection)
-                RequestFactionRpc((byte)CombatFaction.Occupier);
+                RequestFactionRpc((byte)UnitBranch.Occupier);
         }
 
         [Rpc(SendTo.Server, RequireOwnership = true)]
@@ -37,14 +42,22 @@ namespace NezlamnyiRubizh.Player
                 rpcParams.Receive.SenderClientId != OwnerClientId) return;
 
             bool accepted = false;
-            if (requestedFaction == (byte)CombatFaction.ZSU)
+            if (requestedFaction == (byte)UnitBranch.ZSU)
             {
                 identity.Configure(CombatFaction.ZSU, identity.Callsign);
+                identity.ConfigureBranch(UnitBranch.ZSU);
                 accepted = true;
             }
-            else if (requestedFaction == (byte)CombatFaction.Occupier && allowOccupierSelection)
+            else if (requestedFaction == (byte)UnitBranch.SBU)
+            {
+                identity.Configure(CombatFaction.ZSU, identity.Callsign);
+                identity.ConfigureBranch(UnitBranch.SBU);
+                accepted = true;
+            }
+            else if (requestedFaction == (byte)UnitBranch.Occupier && allowOccupierSelection)
             {
                 identity.Configure(CombatFaction.Occupier, identity.Callsign);
+                identity.ConfigureBranch(UnitBranch.Occupier);
                 accepted = true;
             }
 

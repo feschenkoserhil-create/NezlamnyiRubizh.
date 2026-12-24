@@ -98,6 +98,14 @@ namespace NezlamnyiRubizh.Networking
                 point.position + Vector3.up * spawnLift, point.rotation);
         }
 
+        public void RefreshPlayerSpawn(ulong clientId)
+        {
+            if (manager == null || !manager.IsServer) return;
+            if (manager.ConnectedClients.TryGetValue(clientId, out NetworkClient client) &&
+                client.PlayerObject != null && client.PlayerObject.IsSpawned)
+                PlacePlayer(client.PlayerObject);
+        }
+
         private Transform PickSpawn(CombatFaction faction)
         {
             Transform[] points = faction == CombatFaction.ZSU

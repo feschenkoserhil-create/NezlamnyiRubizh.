@@ -20,17 +20,23 @@ namespace NezlamnyiRubizh.Player
 
         private readonly NetworkVariable<bool> transmitting = new NetworkVariable<bool>(
             false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private bool localTransmitRequested;
+        private CombatHealth ownerHealth;
 
         public bool IsTransmitting => transmitting.Value;
 
         public override void OnNetworkSpawn()
         {
             transmitting.OnValueChanged += OnTransmitStateChanged;
+            localTransmitRequested = transmitting.Value;
+            ownerHealth = GetComponentInParent<CombatHealth>();
+            if (ownerHealth != null) ownerHealth.Died += OnOwnerDied;
         }
 
         public override void OnNetworkDespawn()
         {
             transmitting.OnValueChanged -= OnTransmitStateChanged;
+            if (ownerHealth != null) ownerHealth.Died -= OnOwnerDied;
             // A client can disconnect while transmitting. Clear the replicated
             // channel state on the server so the squad radio cannot remain stuck open.
             if (IsServer && transmitting.Value)
@@ -39,14 +45,25 @@ namespace NezlamnyiRubizh.Player
 
         public void Toggle()
         {
-            if (!IsSpawned || !IsOwner) return;
-            RequestTransmitStateRpc(!transmitting.Value);
+            if (!IsSpawned || !IsOwner || (ownerHealth != null && ownerHealth.IsDead)) return;
+            // Use the locally requested state, not the last replicated server value.
+            // This makes two quick taps reliably start and stop despite network latency.
+            localTransmitRequested = !localTransmitRequested;
+            RequestTransmitStateRpc(localTransmitRequested);
         }
 
         public void StopTransmit()
         {
-            if (!IsSpawned || !IsOwner || !transmitting.Value) return;
+            if (!IsSpawned || !IsOwner || !localTransmitRequested) return;
+            localTransmitRequested = false;
             RequestTransmitStateRpc(false);
+        }
+
+        private void OnOwnerDied()
+        {
+            localTransmitRequested = false;
+            if (IsServer) transmitting.Value = false;
+            else if (IsOwner && IsSpawned) RequestTransmitStateRpc(false);
         }
 
         [Rpc(SendTo.Server, RequireOwnership = true)]
@@ -58,6 +75,7 @@ namespace NezlamnyiRubizh.Player
 
         private void OnTransmitStateChanged(bool previous, bool current)
         {
+            localTransmitRequested = current;
             AudioClip clip = current ? startClick : stopClick;
             if (radioClick != null && clip != null) radioClick.PlayOneShot(clip);
             if (current) onTransmitStarted?.Invoke();

@@ -13,6 +13,7 @@ using NezlamnyiRubizh.Networking;
 using NezlamnyiRubizh.Player;
 using NezlamnyiRubizh.World;
 using NezlamnyiRubizh.UI;
+using NezlamnyiRubizh.Vehicles;
 
 namespace NezlamnyiRubizh.EditorTools
 {
@@ -100,6 +101,37 @@ namespace NezlamnyiRubizh.EditorTools
                 }
             }
 
+            const string vehiclePath = "Assets/Game/Prefabs/NetworkMilitaryUtilityVehicle.prefab";
+            GameObject vehiclePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(vehiclePath);
+            if (vehiclePrefab == null)
+                errors.Add("NetworkMilitaryUtilityVehicle prefab is missing.");
+            else
+            {
+                CheckVehicle<NetworkObject>(vehiclePrefab, errors);
+                CheckVehicle<NetworkTransform>(vehiclePrefab, errors);
+                CheckVehicle<Rigidbody>(vehiclePrefab, errors);
+                CheckVehicle<VehicleDriveController>(vehiclePrefab, errors);
+                CheckVehicle<NetworkVehicleController>(vehiclePrefab, errors);
+                if (vehiclePrefab.GetComponentsInChildren<WheelCollider>(true).Length < 4)
+                    errors.Add("Vehicle prefab must have four WheelColliders.");
+            }
+
+            if (Object.FindObjectsByType<NetworkVehicleController>(FindObjectsSortMode.None).Length < 3)
+                errors.Add("Expected at least three placed network utility vehicles.");
+            GameObject environment = GameObject.Find("TACTICAL FORESTS AND COVER");
+            if (environment == null)
+                errors.Add("Procedural forest and sector cover environment is missing.");
+            else
+            {
+                int trees = 0;
+                foreach (Transform child in environment.transform)
+                    if (child.name.StartsWith("PINE_TREE_")) trees++;
+                if (trees < 200)
+                    errors.Add("Expected at least 200 forest trees; found " + trees + ".");
+                if (environment.GetComponentsInChildren<BoxCollider>(true).Length < 100)
+                    errors.Add("Expected defensive cover colliders around capture sectors.");
+            }
+
             string[] spawns = {
                 "ZSU_SPAWN_01", "ZSU_SPAWN_02", "ZSU_SPAWN_03",
                 "OCCUPIER_SPAWN_01", "OCCUPIER_SPAWN_02", "OCCUPIER_SPAWN_03"
@@ -121,6 +153,12 @@ namespace NezlamnyiRubizh.EditorTools
             }
             EditorUtility.DisplayDialog(errors.Count == 0 ? "Validation passed" : "Validation found blockers",
                 report, "OK");
+        }
+
+        private static void CheckVehicle<T>(GameObject prefab, List<string> errors) where T : Component
+        {
+            if (prefab.GetComponent<T>() == null)
+                errors.Add("Vehicle prefab missing component: " + typeof(T).Name);
         }
 
         private static void Check<T>(GameObject prefab, List<string> errors) where T : Component

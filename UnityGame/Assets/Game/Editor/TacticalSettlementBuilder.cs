@@ -27,6 +27,8 @@ namespace NezlamnyiRubizh.EditorTools
             if (root != null) UnityEngine.Object.DestroyImmediate(root);
             root = new GameObject("UKRAINE SETTLEMENTS AND ROADS");
 
+            EnsureFolder("Assets/Game/GeneratedMaterials");
+            EnsureFolder("Assets/Game/GeneratedMeshes");
             Material road = MakeMaterial("Road_Asphalt", Asphalt);
             Material edge = MakeMaterial("Road_GravelShoulder", RoadEdge);
             Material concrete = MakeMaterial("Building_Concrete", Concrete);
@@ -57,14 +59,24 @@ namespace NezlamnyiRubizh.EditorTools
             Hamlet(root.transform, terrain, concrete, brick, roof, glass, "СЕЛО_ПІВНІЧ", -80, 760, 1);
             Hamlet(root.transform, terrain, concrete, brick, roof, glass, "СЕЛО_ЗАХІД", -720, -250, 2);
             Hamlet(root.transform, terrain, concrete, brick, roof, glass, "СЕЛО_ПІВДЕНЬ", 120, -820, 3);
+            AssetDatabase.SaveAssets();
         }
 
         private static Material MakeMaterial(string name, Color color)
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
-            var m = new Material(shader) { name = name, color = color };
+            string path = "Assets/Game/GeneratedMaterials/" + name + ".mat";
+            Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m == null)
+            {
+                m = new Material(shader) { name = name };
+                AssetDatabase.CreateAsset(m, path);
+            }
+            m.shader = shader;
+            m.color = color;
             m.enableInstancing = true;
+            EditorUtility.SetDirty(m);
             return m;
         }
 
@@ -153,6 +165,7 @@ namespace NezlamnyiRubizh.EditorTools
                 3,0,4, 3,4,7
             };
             walls.RecalculateNormals();
+            walls = SaveMeshAsset(walls, name + "_Walls");
             var wallObject = new GameObject("WALLS");
             wallObject.transform.SetParent(house.transform, false);
             wallObject.AddComponent<MeshFilter>().sharedMesh = walls;
@@ -170,6 +183,7 @@ namespace NezlamnyiRubizh.EditorTools
             };
             roof.triangles = new[] { 0,1,2, 2,1,3, 1,4,3, 3,4,5 };
             roof.RecalculateNormals();
+            roof = SaveMeshAsset(roof, name + "_Roof");
             var roofObject = new GameObject("GABLED_ROOF");
             roofObject.transform.SetParent(house.transform, false);
             roofObject.AddComponent<MeshFilter>().sharedMesh = roof;
@@ -190,6 +204,33 @@ namespace NezlamnyiRubizh.EditorTools
                 window.GetComponent<Renderer>().sharedMaterial = glassMaterial;
                 UnityEngine.Object.DestroyImmediate(window.GetComponent<Collider>());
             }
+        }
+
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            string parent = PathParent(path);
+            string leaf = path.Substring(parent.Length + 1);
+            if (!AssetDatabase.IsValidFolder(parent))
+                EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, leaf);
+        }
+
+        private static string PathParent(string path)
+        {
+            int slash = path.LastIndexOf('/');
+            return slash > 0 ? path.Substring(0, slash) : "Assets";
+        }
+
+        private static Mesh SaveMeshAsset(Mesh mesh, string name)
+        {
+            string safe = name.Replace("/", "_").Replace("\\\\", "_").Replace(" ", "_");
+            string path = "Assets/Game/GeneratedMeshes/" + safe + ".asset";
+            Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (existing != null) AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(mesh, path);
+            return AssetDatabase.LoadAssetAtPath<Mesh>(path);
         }
 
         private static void MakeBox(Transform parent, string name, Vector3 position,

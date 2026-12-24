@@ -288,11 +288,22 @@ namespace NezlamnyiRubizh.Combat
             InfantryWeaponClass weaponClass = SelectedWeapon;
             reloading.Value = true;
             yield return new WaitForSeconds(GetReloadSeconds(weaponClass));
+
+            // Death during a reload must not grant ammunition after the player is down.
+            // Keep the partially used magazine/reserve exactly as they were.
+            if (ownerHealth != null && ownerHealth.IsDead)
+            {
+                reloading.Value = false;
+                reloadRoutine = null;
+                yield break;
+            }
+
             int amount = Mathf.Min(GetMagazineCapacity(weaponClass) - magazine.Value, reserve.Value);
             magazine.Value += amount;
             reserve.Value -= amount;
             SaveAmmoForClass(weaponClass);
             reloading.Value = false;
+            reloadRoutine = null;
         }
 
         private void SaveAmmoForClass(InfantryWeaponClass type)

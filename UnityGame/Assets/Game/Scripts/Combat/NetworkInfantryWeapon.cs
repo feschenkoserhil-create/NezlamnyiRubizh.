@@ -51,6 +51,18 @@ namespace NezlamnyiRubizh.Combat
         private readonly NetworkVariable<byte> selectedClass = new NetworkVariable<byte>(
             (byte)InfantryWeaponClass.AssaultRifle,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<Vector3> replicatedShotStart = new NetworkVariable<Vector3>(
+            Vector3.zero, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<Vector3> replicatedShotEnd = new NetworkVariable<Vector3>(
+            Vector3.zero, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<int> replicatedShotSequence = new NetworkVariable<int>(
+            0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        [Header("Shot presentation")]
+        [SerializeField, Min(0.01f)] private float tracerDuration = 0.075f;
+        [SerializeField, Min(0.001f)] private float tracerWidth = 0.012f;
+        [SerializeField] private Color tracerColor = new Color(1f, 0.78f, 0.35f, 0.9f);
+        private LineRenderer activeTracer;
+        private Coroutine tracerRoutine;
 
         private float nextAllowedShot;
         private float nextClientRequestAt;
@@ -69,6 +81,7 @@ namespace NezlamnyiRubizh.Combat
             faction = GetComponentInParent<FactionIdentity>();
             ownerHealth = GetComponentInParent<CombatHealth>();
             selectedClass.OnValueChanged += OnSelectedClassChanged;
+            replicatedShotSequence.OnValueChanged += OnReplicatedShot;
             if (IsServer)
             {
                 selectedClass.Value = (byte)InfantryWeaponClass.AssaultRifle;
@@ -80,6 +93,9 @@ namespace NezlamnyiRubizh.Combat
         public override void OnNetworkDespawn()
         {
             selectedClass.OnValueChanged -= OnSelectedClassChanged;
+            replicatedShotSequence.OnValueChanged -= OnReplicatedShot;
+            if (tracerRoutine != null) StopCoroutine(tracerRoutine);
+            if (activeTracer != null) Destroy(activeTracer.gameObject);
         }
 
         private void OnSelectedClassChanged(byte previous, byte current)
@@ -147,6 +163,8 @@ namespace NezlamnyiRubizh.Combat
             Vector3 direction = requestedDirection.normalized;
             magazine.Value--;
 
+            float shotRange = GetRange(weaponClass);
+            Vector3 shotEnd = origin + direction * shotRange;
             if (weaponClass == InfantryWeaponClass.Shotgun)
             {
                 Quaternion aimRotation = Quaternion.LookRotation(direction);
@@ -155,13 +173,17 @@ namespace NezlamnyiRubizh.Combat
                     Vector2 spread = UnityEngine.Random.insideUnitCircle * shotgunSpread;
                     Vector3 pelletDirection = (aimRotation *
                         new Vector3(spread.x, spread.y, 1f)).normalized;
-                    ApplyServerRay(origin, pelletDirection, shotgunRange, shotgunPelletDamage);
+                    Vector3 pelletEnd = ApplyServerRay(origin, pelletDirection, shotgunRange, shotgunPelletDamage);
+                    if (i == 0) shotEnd = pelletEnd;
                 }
             }
             else
             {
-                ApplyServerRay(origin, direction, GetRange(weaponClass), GetDamage(weaponClass));
+                shotEnd = ApplyServerRay(origin, direction, shotRange, GetDamage(weaponClass));
             }
+            replicatedShotStart.Value = origin;
+            replicatedShotEnd.Value = shotEnd;
+            replicatedShotSequence.Value++;
         }
 
         [Rpc(SendTo.Server, RequireOwnership = true)]
@@ -175,15 +197,53 @@ namespace NezlamnyiRubizh.Combat
             reloadRoutine = StartCoroutine(ServerReloadRoutine());
         }
 
-        private void ApplyServerRay(Vector3 origin, Vector3 direction, float range, float damage)
+        private Vector3 ApplyServerRay(Vector3 origin, Vector3 direction, float range, float damage)
         {
             if (!Physics.Raycast(origin, direction, out RaycastHit hit, range, hitMask,
-                    QueryTriggerInteraction.Ignore)) return;
+                    QueryTriggerInteraction.Ignore)) return origin + direction * range;
             CombatHealth target = hit.collider.GetComponentInParent<CombatHealth>();
             FactionIdentity targetFaction = hit.collider.GetComponentInParent<FactionIdentity>();
             if (target != null && !target.IsDead &&
                 (faction == null || targetFaction == null || !faction.IsFriendlyTo(targetFaction)))
                 target.ApplyServerDamage(damage);
+            return hit.point;
+        }
+
+        private void OnReplicatedShot(int previous, int current)
+        {
+            if (IsServer && IsHost) return;
+            ShowTracer(replicatedShotStart.Value, replicatedShotEnd.Value);
+        }
+
+        private void ShowTracer(Vector3 start, Vector3 end)
+        {
+            if (activeTracer == null)
+            {
+                GameObject tracerObject = new GameObject("ReplicatedShotTracer");
+                activeTracer = tracerObject.AddComponent<LineRenderer>();
+                activeTracer.positionCount = 2;
+                activeTracer.useWorldSpace = true;
+                activeTracer.numCapVertices = 2;
+                activeTracer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                activeTracer.receiveShadows = false;
+                activeTracer.material = new Material(Shader.Find("Sprites/Default"));
+                activeTracer.startColor = tracerColor;
+                activeTracer.endColor = tracerColor;
+                activeTracer.startWidth = tracerWidth;
+                activeTracer.endWidth = tracerWidth * 0.35f;
+            }
+            activeTracer.enabled = true;
+            activeTracer.SetPosition(0, start);
+            activeTracer.SetPosition(1, end);
+            if (tracerRoutine != null) StopCoroutine(tracerRoutine);
+            tracerRoutine = StartCoroutine(HideTracerAfterDelay());
+        }
+
+        private IEnumerator HideTracerAfterDelay()
+        {
+            yield return new WaitForSeconds(tracerDuration);
+            if (activeTracer != null) activeTracer.enabled = false;
+            tracerRoutine = null;
         }
 
         private IEnumerator ServerReloadRoutine()

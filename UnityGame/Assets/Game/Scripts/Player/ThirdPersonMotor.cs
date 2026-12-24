@@ -33,6 +33,8 @@ namespace NezlamnyiRubizh.Player
         private bool sprintHeld;
         private bool jumpQueued;
         private float leanInput;
+        private bool leanLeftHeld;
+        private bool leanRightHeld;
         private int lookFinger = -1;
         private float serverCameraYaw;
         private bool hasServerCameraYaw;
@@ -64,7 +66,18 @@ namespace NezlamnyiRubizh.Player
         public bool CurrentSprintInput => sprintHeld && stance == SoldierStance.Standing;
         public float CurrentLeanInput => leanInput;
         public SoldierStance CurrentStance => stance;
-        public void SetLeanInput(float value) => leanInput = stance == SoldierStance.Prone ? 0f : Mathf.Clamp(value, -1f, 1f);
+        public void SetLeanInput(float value)
+        {
+            leanInput = stance == SoldierStance.Prone ? 0f : Mathf.Clamp(value, -1f, 1f);
+        }
+
+        public void SetLeanButton(bool left, bool held)
+        {
+            if (left) leanLeftHeld = held;
+            else leanRightHeld = held;
+            if (stance == SoldierStance.Prone) { leanInput = 0f; return; }
+            leanInput = leanLeftHeld == leanRightHeld ? 0f : (leanLeftHeld ? -1f : 1f);
+        }
         public void SetServerCameraYaw(float yaw) { serverCameraYaw = yaw; hasServerCameraYaw = true; }
         public void SetExternalNetworkInputMode(bool enabled) { externalNetworkInput = enabled; }
         public void SetMoveInput(Vector2 value) => moveInput = Vector2.ClampMagnitude(value, 1f);
@@ -77,7 +90,12 @@ namespace NezlamnyiRubizh.Player
             if ((byte)value > (byte)SoldierStance.Prone) return;
             stance = value;
             sprintHeld = false;
-            if (stance == SoldierStance.Prone) leanInput = 0f;
+            if (stance == SoldierStance.Prone)
+            {
+                leanInput = 0f;
+                leanLeftHeld = false;
+                leanRightHeld = false;
+            }
             switch (stance)
             {
                 case SoldierStance.Kneeling: targetHeight = kneelingHeight; break;

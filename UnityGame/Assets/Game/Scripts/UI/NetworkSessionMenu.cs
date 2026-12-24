@@ -26,8 +26,29 @@ namespace NezlamnyiRubizh.UI
                 Rect status = new Rect(12f, Screen.height - 58f, 360f, 44f);
                 GUI.Box(status, manager.IsHost ? "Ви — HOST" :
                     manager.IsServer ? "Виділений сервер" : "ПІДКЛЮЧЕНО ДО СЕРВЕРА");
-                if (GUI.Button(new Rect(Screen.width - 112f, Screen.height - 58f, 100f, 44f), "ВІДКЛЮЧИТИСЬ"))
+                if (GUI.Button(new Rect(Screen.width - 152f, Screen.height - 58f, 140f, 44f), "ВІДКЛЮЧИТИСЬ"))
                     manager.Shutdown();
+
+                NetworkObject player = manager.LocalClient != null ? manager.LocalClient.PlayerObject : null;
+                if (player != null && player.IsSpawned)
+                {
+                    NetworkFactionSelection faction = player.GetComponent<NetworkFactionSelection>();
+                    NetworkSoldierVisuals visuals = player.GetComponent<NetworkSoldierVisuals>();
+                    Rect selection = new Rect(12f, 72f, 300f, 158f);
+                    GUI.Box(selection, "ВИБІР БІЙЦЯ");
+                    if (faction != null)
+                    {
+                        if (GUI.Button(new Rect(24f, 104f, 132f, 42f), "ЗСУ")) faction.SelectZsu();
+                        if (GUI.Button(new Rect(168f, 104f, 132f, 42f), "ОКУПАНТИ")) faction.SelectOccupier();
+                    }
+                    if (visuals != null)
+                    {
+                        if (GUI.Button(new Rect(24f, 158f, 132f, 42f), "ЧОЛОВІК"))
+                            visuals.RequestBodyType(SoldierBodyType.Male);
+                        if (GUI.Button(new Rect(168f, 158f, 132f, 42f), "ЖІНКА"))
+                            visuals.RequestBodyType(SoldierBodyType.Female);
+                    }
+                }
                 return;
             }
 

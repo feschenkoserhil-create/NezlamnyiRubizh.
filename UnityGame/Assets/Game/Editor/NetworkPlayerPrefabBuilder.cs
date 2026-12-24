@@ -29,8 +29,8 @@ namespace NezlamnyiRubizh.EditorTools
             GameObject existingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Path);
             GameObject zsuMaleModel = LoadModel("InfantrySoldier.glb");
             GameObject zsuFemaleModel = LoadModel("CombatMedic.glb");
-            GameObject occupierMaleModel = LoadModel("DesertSoldier.glb");
-            GameObject occupierFemaleModel = LoadModel("WinterSoldier.glb");
+            GameObject occupierMaleModel = LoadModel("RadioOperator.glb");
+            GameObject occupierFemaleModel = LoadModel("JungleScout.glb");
             RuntimeAnimatorController animatorController =
                 BuildSoldierAnimatorController("InfantrySoldier.glb");
             var root = new GameObject("NetworkSoldierPlayer");

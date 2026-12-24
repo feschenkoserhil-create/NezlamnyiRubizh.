@@ -202,15 +202,15 @@ namespace NezlamnyiRubizh.Combat
                 requestedDirection.sqrMagnitude > 1.5f) return;
 
             ThirdPersonMotor stanceMotor = GetComponentInParent<ThirdPersonMotor>();
-            // The client may request a shot direction, but the server constrains its
-            // horizontal yaw to the last camera orientation accepted from that owner.
-            // This blocks arbitrary backwards/sideways aim vectors from forged RPCs.
+            // Validate the complete 3D aim vector against the latest server-accepted
+            // camera yaw AND pitch. Checking yaw alone allowed forged shots straight
+            // above/below the crosshair while keeping a valid horizontal direction.
             if (stanceMotor != null && stanceMotor.HasServerCameraYaw)
             {
-                Vector3 requestedFlat = Vector3.ProjectOnPlane(requestedDirection, Vector3.up);
-                Vector3 expectedFlat = Quaternion.Euler(0f, stanceMotor.ServerCameraYaw, 0f) * Vector3.forward;
-                if (requestedFlat.sqrMagnitude < 0.0001f ||
-                    Vector3.Angle(requestedFlat, expectedFlat) > 12f) return;
+                Vector3 expectedDirection = Quaternion.Euler(
+                    stanceMotor.ServerCameraPitch, stanceMotor.ServerCameraYaw, 0f) * Vector3.forward;
+                if (Vector3.Angle(requestedDirection.normalized, expectedDirection) > 12f)
+                    return;
             }
 
             nextAllowedShot = Time.time + interval;

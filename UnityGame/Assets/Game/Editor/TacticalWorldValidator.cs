@@ -103,6 +103,11 @@ namespace NezlamnyiRubizh.EditorTools
                 "\n\n" + (errors.Count > 0 ? string.Join("\n", errors) : "No blocking scene/prefab errors.") +
                 (warnings.Count > 0 ? "\n\nWarnings:\n" + string.Join("\n", warnings) : "");
             Debug.Log("[Nezlamnyi Rubizh] Validation report\n" + report);
+            if (Application.isBatchMode)
+            {
+                EditorApplication.Exit(errors.Count == 0 ? 0 : 1);
+                return;
+            }
             EditorUtility.DisplayDialog(errors.Count == 0 ? "Validation passed" : "Validation found blockers",
                 report, "OK");
         }

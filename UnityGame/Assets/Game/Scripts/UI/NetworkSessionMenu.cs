@@ -2,6 +2,7 @@ using Unity.Netcode;
 using UnityEngine;
 using NezlamnyiRubizh.Networking;
 using NezlamnyiRubizh.Player;
+using NezlamnyiRubizh.Combat;
 
 namespace NezlamnyiRubizh.UI
 {
@@ -49,6 +50,19 @@ namespace NezlamnyiRubizh.UI
                             visuals.RequestBodyType(SoldierBodyType.Male);
                         if (GUI.Button(new Rect(162f, 158f, 136f, 42f), "ЖІНКА"))
                             visuals.RequestBodyType(SoldierBodyType.Female);
+                    }
+
+                    NetworkInfantryWeapon loadout = player.GetComponent<NetworkInfantryWeapon>();
+                    Rect weaponsPanel = new Rect(12f, 240f, 300f, 112f);
+                    GUI.Box(weaponsPanel, "ВИБІР ЗБРОЇ");
+                    if (loadout != null)
+                    {
+                        if (GUI.Button(new Rect(22f, 276f, 88f, 42f), "АВТОМАТ"))
+                            loadout.RequestWeaponClass(InfantryWeaponClass.AssaultRifle);
+                        if (GUI.Button(new Rect(116f, 276f, 88f, 42f), "DMR"))
+                            loadout.RequestWeaponClass(InfantryWeaponClass.Marksman);
+                        if (GUI.Button(new Rect(210f, 276f, 88f, 42f), "ДРОБОВИК"))
+                            loadout.RequestWeaponClass(InfantryWeaponClass.Shotgun);
                     }
                 }
                 return;

@@ -51,6 +51,20 @@ namespace NezlamnyiRubizh.Combat
         private readonly NetworkVariable<byte> selectedClass = new NetworkVariable<byte>(
             (byte)InfantryWeaponClass.AssaultRifle,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        // Each weapon keeps its own server-authoritative ammunition. Switching loadout
+        // must not silently refill a weapon or duplicate reserve ammunition.
+        private readonly NetworkVariable<int> rifleMagazineState = new NetworkVariable<int>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<int> rifleReserveState = new NetworkVariable<int>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<int> marksmanMagazineState = new NetworkVariable<int>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<int> marksmanReserveState = new NetworkVariable<int>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<int> shotgunMagazineState = new NetworkVariable<int>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<int> shotgunReserveState = new NetworkVariable<int>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<Vector3> replicatedShotStart = new NetworkVariable<Vector3>(
             Vector3.zero, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<Vector3> replicatedShotEnd = new NetworkVariable<Vector3>(
@@ -85,8 +99,13 @@ namespace NezlamnyiRubizh.Combat
             if (IsServer)
             {
                 selectedClass.Value = (byte)InfantryWeaponClass.AssaultRifle;
-                magazine.Value = GetMagazineCapacity(InfantryWeaponClass.AssaultRifle);
-                reserve.Value = GetStartingReserve(InfantryWeaponClass.AssaultRifle);
+                rifleMagazineState.Value = GetMagazineCapacity(InfantryWeaponClass.AssaultRifle);
+                rifleReserveState.Value = GetStartingReserve(InfantryWeaponClass.AssaultRifle);
+                marksmanMagazineState.Value = GetMagazineCapacity(InfantryWeaponClass.Marksman);
+                marksmanReserveState.Value = GetStartingReserve(InfantryWeaponClass.Marksman);
+                shotgunMagazineState.Value = GetMagazineCapacity(InfantryWeaponClass.Shotgun);
+                shotgunReserveState.Value = GetStartingReserve(InfantryWeaponClass.Shotgun);
+                LoadAmmoForClass(InfantryWeaponClass.AssaultRifle);
             }
         }
 
@@ -122,9 +141,9 @@ namespace NezlamnyiRubizh.Combat
                 StopCoroutine(reloadRoutine);
                 reloadRoutine = null;
             }
+            SaveAmmoForClass(SelectedWeapon);
             selectedClass.Value = requestedClass;
-            magazine.Value = GetMagazineCapacity(weaponClass);
-            reserve.Value = GetStartingReserve(weaponClass);
+            LoadAmmoForClass(weaponClass);
             reloading.Value = false;
             nextAllowedShot = 0f;
         }
@@ -162,6 +181,7 @@ namespace NezlamnyiRubizh.Combat
             Vector3 origin = originTransform.position + (stanceMotor != null ? stanceMotor.GetShotOriginOffset() : Vector3.zero);
             Vector3 direction = requestedDirection.normalized;
             magazine.Value--;
+            SaveAmmoForClass(weaponClass);
 
             float shotRange = GetRange(weaponClass);
             Vector3 shotEnd = origin + direction * shotRange;
@@ -260,7 +280,46 @@ namespace NezlamnyiRubizh.Combat
             int amount = Mathf.Min(GetMagazineCapacity(weaponClass) - magazine.Value, reserve.Value);
             magazine.Value += amount;
             reserve.Value -= amount;
+            SaveAmmoForClass(weaponClass);
             reloading.Value = false;
+        }
+
+        private void SaveAmmoForClass(InfantryWeaponClass type)
+        {
+            switch (type)
+            {
+                case InfantryWeaponClass.AssaultRifle:
+                    rifleMagazineState.Value = magazine.Value;
+                    rifleReserveState.Value = reserve.Value;
+                    break;
+                case InfantryWeaponClass.Marksman:
+                    marksmanMagazineState.Value = magazine.Value;
+                    marksmanReserveState.Value = reserve.Value;
+                    break;
+                case InfantryWeaponClass.Shotgun:
+                    shotgunMagazineState.Value = magazine.Value;
+                    shotgunReserveState.Value = reserve.Value;
+                    break;
+            }
+        }
+
+        private void LoadAmmoForClass(InfantryWeaponClass type)
+        {
+            switch (type)
+            {
+                case InfantryWeaponClass.AssaultRifle:
+                    magazine.Value = rifleMagazineState.Value;
+                    reserve.Value = rifleReserveState.Value;
+                    break;
+                case InfantryWeaponClass.Marksman:
+                    magazine.Value = marksmanMagazineState.Value;
+                    reserve.Value = marksmanReserveState.Value;
+                    break;
+                case InfantryWeaponClass.Shotgun:
+                    magazine.Value = shotgunMagazineState.Value;
+                    reserve.Value = shotgunReserveState.Value;
+                    break;
+            }
         }
 
         private float GetDamage(InfantryWeaponClass type) =>

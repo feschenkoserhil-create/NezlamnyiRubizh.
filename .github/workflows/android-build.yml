@@ -64,6 +64,14 @@ jobs:
           nl -ba "$PROJECT_DIR/scripts/hud.gd" | sed -n '1,180p'
           echo '--- audio files ---'
           find "$PROJECT_DIR/assets/audio" -maxdepth 1 -type f -print -exec file {} ;
+          echo '--- terrain_builder.gd around failing line ---'
+          nl -ba "$PROJECT_DIR/scripts/terrain_builder.gd" | sed -n '250,315p'
+          echo '--- hud.gd failing ranges ---'
+          nl -ba "$PROJECT_DIR/scripts/hud.gd" | sed -n '145,215p;405,435p;660,690p'
+          echo '--- audio files (file type and size) ---'
+          find "$PROJECT_DIR/assets/audio" -maxdepth 1 -type f -print0 | while IFS= read -r -d '' f; do file "$f"; wc -c "$f"; done
+          echo '--- Android export preset texture flags ---'
+          grep -n -E 'texture|etc2|astc|vram' "$PROJECT_DIR/export_presets.cfg"
           echo '--- project settings rendering ---'
           grep -n -E 'texture|compression|renderer' "$PROJECT_DIR/project.godot"
 

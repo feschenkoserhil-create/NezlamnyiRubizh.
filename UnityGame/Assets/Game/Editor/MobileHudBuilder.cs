@@ -62,6 +62,38 @@ namespace NezlamnyiRubizh.EditorTools
             AddRadio(canvas.transform, "РАЦІЯ",
                 new Vector2(1f, 1f), new Vector2(-145f, -145f));
 
+            GameObject vehicleGroup = new GameObject("VEHICLE_CONTROLS",
+                typeof(RectTransform), typeof(CanvasGroup));
+            vehicleGroup.transform.SetParent(canvas.transform, false);
+            RectTransform vehicleRect = vehicleGroup.GetComponent<RectTransform>();
+            vehicleRect.anchorMin = Vector2.zero;
+            vehicleRect.anchorMax = Vector2.one;
+            vehicleRect.offsetMin = Vector2.zero;
+            vehicleRect.offsetMax = Vector2.zero;
+            CanvasGroup vehicleCanvasGroup = vehicleGroup.GetComponent<CanvasGroup>();
+            vehicleCanvasGroup.alpha = 0f;
+            vehicleCanvasGroup.interactable = false;
+            vehicleCanvasGroup.blocksRaycasts = false;
+
+            AddVehicle(vehicleGroup.transform, "ГАЗ", VehicleTouchAction.Accelerate,
+                new Vector2(1f, 0f), new Vector2(-155f, 165f));
+            AddVehicle(vehicleGroup.transform, "ЗАДНІЙ ХІД", VehicleTouchAction.Reverse,
+                new Vector2(1f, 0f), new Vector2(-315f, 165f));
+            AddVehicle(vehicleGroup.transform, "ЛІВО", VehicleTouchAction.SteerLeft,
+                new Vector2(1f, 0f), new Vector2(-315f, 310f));
+            AddVehicle(vehicleGroup.transform, "ПРАВО", VehicleTouchAction.SteerRight,
+                new Vector2(1f, 0f), new Vector2(-155f, 310f));
+            AddVehicle(vehicleGroup.transform, "ГАЛЬМО", VehicleTouchAction.Brake,
+                new Vector2(1f, 0f), new Vector2(-475f, 165f));
+            AddVehicle(vehicleGroup.transform, "РУЧНИК", VehicleTouchAction.Handbrake,
+                new Vector2(1f, 0f), new Vector2(-475f, 310f));
+            AddVehicle(vehicleGroup.transform, "СИГНАЛ", VehicleTouchAction.Horn,
+                new Vector2(1f, 0f), new Vector2(-155f, 455f));
+            AddVehicle(vehicleGroup.transform, "СІСТИ / ВИЙТИ", VehicleTouchAction.EnterOrExit,
+                new Vector2(1f, 0f), new Vector2(-315f, 455f));
+
+            NetworkVehicleTouchHud visibility = canvasObject.AddComponent<NetworkVehicleTouchHud>();
+            SetObject(visibility, "controls", vehicleCanvasGroup);
             EditorUtility.SetDirty(canvasObject);
         }
 
@@ -85,6 +117,19 @@ namespace NezlamnyiRubizh.EditorTools
                     ? new Color(0.45f, 0.12f, 0.10f, 0.68f)
                     : new Color(0.12f, 0.16f, 0.18f, 0.68f));
             TouchWeaponButton button = go.AddComponent<TouchWeaponButton>();
+            var so = new SerializedObject(button);
+            so.FindProperty("action").enumValueIndex = (int)action;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AddLabel(go.transform, label);
+        }
+
+
+        private static void AddVehicle(Transform parent, string label, VehicleTouchAction action,
+            Vector2 anchor, Vector2 position)
+        {
+            GameObject go = MakeImage(label, parent, anchor, anchor, position,
+                new Vector2(116f, 104f), new Color(0.16f, 0.20f, 0.22f, 0.76f));
+            VehicleTouchButton button = go.AddComponent<VehicleTouchButton>();
             var so = new SerializedObject(button);
             so.FindProperty("action").enumValueIndex = (int)action;
             so.ApplyModifiedPropertiesWithoutUndo();

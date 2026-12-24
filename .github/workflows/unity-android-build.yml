@@ -94,7 +94,13 @@ jobs:
           test -s asset-bundle/NezlamnyiRubizh-FreeAssets.tar.gz
           tar -xzf asset-bundle/NezlamnyiRubizh-FreeAssets.tar.gz -C UnityGame/Assets
           test -s UnityGame/Assets/Game/Models/Soldiers/InfantrySoldier.glb
+          test -s UnityGame/Assets/Game/Models/Weapons/AssaultRifle.glb
+          test -s UnityGame/Assets/Game/Models/Weapons/DesignatedMarksmanRifle.glb
+          test -s UnityGame/Assets/Game/Models/Weapons/PumpShotgun.glb
           test -s UnityGame/Assets/Game/Models/Vehicles/MilitaryUtilityVehicle.glb
+          test -s UnityGame/Assets/Game/Models/Vehicles/QuadBike.glb
+          test -s UnityGame/Assets/Game/Models/Vehicles/DuneBuggy.glb
+          test -s UnityGame/Assets/Game/Models/Vehicles/SportMotorcycle.glb
 
       - name: Verify project and required Unity license secret
         shell: bash

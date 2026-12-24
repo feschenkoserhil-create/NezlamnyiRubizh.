@@ -1,0 +1,209 @@
+#if UNITY_EDITOR
+using System;
+using UnityEditor;
+using UnityEngine;
+using NezlamnyiRubizh.World;
+
+namespace NezlamnyiRubizh.EditorTools
+{
+    /// <summary>
+    /// Deterministic editor-time environment pass for the compact tactical map.
+    /// Produces roads, district layouts and simple authored building meshes; it is
+    /// a greybox-to-art foundation, not a claim of photoreal city assets.
+    /// </summary>
+    public static class TacticalSettlementBuilder
+    {
+        private static readonly Color Asphalt = new Color(0.105f, 0.115f, 0.11f);
+        private static readonly Color RoadEdge = new Color(0.24f, 0.25f, 0.22f);
+        private static readonly Color Concrete = new Color(0.43f, 0.42f, 0.37f);
+        private static readonly Color Brick = new Color(0.39f, 0.25f, 0.19f);
+        private static readonly Color Roof = new Color(0.19f, 0.20f, 0.19f);
+        private static readonly Color Window = new Color(0.12f, 0.19f, 0.21f);
+        private static readonly Color Glass = new Color(0.20f, 0.34f, 0.38f);
+
+        public static void Build(TacticalWorldGenerator terrain)
+        {
+            GameObject root = GameObject.Find("UKRAINE SETTLEMENTS AND ROADS");
+            if (root != null) UnityEngine.Object.DestroyImmediate(root);
+            root = new GameObject("UKRAINE SETTLEMENTS AND ROADS");
+
+            Material road = MakeMaterial("Road_Asphalt", Asphalt);
+            Material edge = MakeMaterial("Road_GravelShoulder", RoadEdge);
+            Material concrete = MakeMaterial("Building_Concrete", Concrete);
+            Material brick = MakeMaterial("Building_Brick", Brick);
+            Material roof = MakeMaterial("Building_Roof", Roof);
+            Material glass = MakeMaterial("Window_Glass", Glass);
+
+            // Main arterial roads connect the map's major strategic regions.
+            AddRoad(root.transform, terrain, road, edge, new Vector2(-930, -720), new Vector2(920, 700), 15f);
+            AddRoad(root.transform, terrain, road, edge, new Vector2(-900, 520), new Vector2(880, 420), 11f);
+            AddRoad(root.transform, terrain, road, edge, new Vector2(-820, -650), new Vector2(820, -700), 10f);
+            AddRoad(root.transform, terrain, road, edge, new Vector2(-520, 900), new Vector2(-520, -900), 9f);
+            AddRoad(root.transform, terrain, road, edge, new Vector2(520, 900), new Vector2(520, -900), 9f);
+
+            // Each settlement is a playable visual landmark. Coordinates are local
+            // game-world metres, intentionally not real-world GPS positions.
+            District(root.transform, terrain, concrete, brick, roof, glass, "КИЇВ", -520, 420, 13, 1.0f, 0);
+            District(root.transform, terrain, concrete, brick, roof, glass, "ЗАПОРІЖЖЯ", 420, -160, 12, 0.95f, 1);
+            District(root.transform, terrain, concrete, brick, roof, glass, "ХАРКІВ", 650, 520, 12, 0.95f, 2);
+            District(root.transform, terrain, concrete, brick, roof, glass, "ДНІПРО", 260, 120, 12, 0.95f, 3);
+            District(root.transform, terrain, concrete, brick, roof, glass, "ЛЬВІВ", -820, 520, 10, 0.9f, 4);
+            District(root.transform, terrain, concrete, brick, roof, glass, "ГУЛЯЙПОЛЕ", 540, -390, 9, 0.85f, 5);
+            District(root.transform, terrain, concrete, brick, roof, glass, "БЕРДЯНСЬК", 820, -690, 8, 0.85f, 6);
+            District(root.transform, terrain, concrete, brick, roof, glass, "ДОНЕЦЬК", 780, 130, 9, 0.9f, 7);
+            District(root.transform, terrain, concrete, brick, roof, glass, "ЛУГАНСЬК", 900, 360, 8, 0.9f, 8);
+
+            // A few rural clusters between city hubs stop the terrain from reading as empty.
+            Hamlet(root.transform, terrain, concrete, brick, roof, glass, "СЕЛО_ПІВНІЧ", -80, 760, 1);
+            Hamlet(root.transform, terrain, concrete, brick, roof, glass, "СЕЛО_ЗАХІД", -720, -250, 2);
+            Hamlet(root.transform, terrain, concrete, brick, roof, glass, "СЕЛО_ПІВДЕНЬ", 120, -820, 3);
+        }
+
+        private static Material MakeMaterial(string name, Color color)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            var m = new Material(shader) { name = name, color = color };
+            m.enableInstancing = true;
+            return m;
+        }
+
+        private static void AddRoad(Transform root, TacticalWorldGenerator terrain,
+            Material asphalt, Material shoulder, Vector2 a, Vector2 b, float width)
+        {
+            Vector2 d = b - a;
+            float length = d.magnitude;
+            float yaw = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg;
+            Vector2 mid = (a + b) * 0.5f;
+            float y = terrain.SampleHeight(mid.x, mid.y) + 0.10f;
+            MakeBox(root, "ROAD_SHOULDER", new Vector3(mid.x, y - 0.06f, mid.y),
+                new Vector3(width + 3.5f, 0.18f, length), yaw, shoulder, false);
+            MakeBox(root, "ROAD_ASPHALT", new Vector3(mid.x, y + 0.04f, mid.y),
+                new Vector3(width, 0.16f, length), yaw, asphalt, false);
+        }
+
+        private static void District(Transform root, TacticalWorldGenerator terrain,
+            Material concrete, Material brick, Material roof, Material glass,
+            string name, float cx, float cz, int count, float scale, int seed)
+        {
+            var district = new GameObject("DISTRICT_" + name);
+            district.transform.SetParent(root, false);
+            district.transform.position = new Vector3(cx, terrain.SampleHeight(cx, cz), cz);
+            var rng = new System.Random(24122026 + seed * 137);
+            for (int i = 0; i < count; i++)
+            {
+                float angle = i * 2.39996f + (float)rng.NextDouble() * 0.35f;
+                float radius = 28f + (float)rng.NextDouble() * 75f;
+                float x = cx + Mathf.Cos(angle) * radius;
+                float z = cz + Mathf.Sin(angle) * radius;
+                float w = (8f + (float)rng.NextDouble() * 8f) * scale;
+                float depth = (7f + (float)rng.NextDouble() * 9f) * scale;
+                float h = (4.5f + (float)rng.NextDouble() * 8.5f) * scale;
+                float yaw = Mathf.Round((float)rng.NextDouble() * 3f) * 90f;
+                Vector3 pos = new Vector3(x, terrain.SampleHeight(x, z), z);
+                BuildHouse(district.transform, "BUILDING_" + i, pos, w, depth, h, yaw,
+                    (i % 3 == 0 ? brick : concrete), roof, glass, i % 4 == 0);
+            }
+            AddRoad(district.transform, terrain, MakeMaterial("LocalRoad_" + name, Asphalt),
+                MakeMaterial("LocalShoulder_" + name, RoadEdge),
+                new Vector2(cx - 110f, cz), new Vector2(cx + 110f, cz), 5.5f);
+        }
+
+        private static void Hamlet(Transform root, TacticalWorldGenerator terrain,
+            Material concrete, Material brick, Material roof, Material glass,
+            string name, float cx, float cz, int seed)
+        {
+            var group = new GameObject(name);
+            group.transform.SetParent(root, false);
+            var rng = new System.Random(seed * 909 + 88);
+            for (int i = 0; i < 6; i++)
+            {
+                float x = cx + (float)(rng.NextDouble() - 0.5) * 105f;
+                float z = cz + (float)(rng.NextDouble() - 0.5) * 105f;
+                Vector3 pos = new Vector3(x, terrain.SampleHeight(x, z), z);
+                BuildHouse(group.transform, "HOUSE_" + i, pos, 8f, 7f, 4.2f,
+                    rng.Next(0, 4) * 90f, i % 2 == 0 ? brick : concrete, roof, glass, true);
+            }
+        }
+
+        private static void BuildHouse(Transform parent, string name, Vector3 position,
+            float width, float depth, float height, float yaw,
+            Material wallMaterial, Material roofMaterial, Material glassMaterial, bool rural)
+        {
+            var house = new GameObject(name);
+            house.transform.SetParent(parent, false);
+            house.transform.position = position;
+            house.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+
+            // Wall body, roof gable and roof planes are real mesh geometry, not visible capsules.
+            float halfW = width * 0.5f, halfD = depth * 0.5f;
+            float wallH = height * 0.78f, ridgeH = height;
+            Mesh walls = new Mesh { name = name + "_Walls" };
+            walls.vertices = new[] {
+                new Vector3(-halfW,0,-halfD), new Vector3(halfW,0,-halfD),
+                new Vector3(halfW,wallH,-halfD), new Vector3(-halfW,wallH,-halfD),
+                new Vector3(-halfW,0,halfD), new Vector3(halfW,0,halfD),
+                new Vector3(halfW,wallH,halfD), new Vector3(-halfW,wallH,halfD),
+                new Vector3(0,ridgeH,-halfD), new Vector3(0,ridgeH,halfD)
+            };
+            walls.triangles = new[] {
+                0,2,1, 0,3,2, 4,5,6, 4,6,7,
+                0,1,5, 0,5,4, 1,2,6, 1,6,5,
+                2,3,8, 2,8,6, 6,8,9, 6,9,7,
+                3,0,4, 3,4,7
+            };
+            walls.RecalculateNormals();
+            var wallObject = new GameObject("WALLS");
+            wallObject.transform.SetParent(house.transform, false);
+            wallObject.AddComponent<MeshFilter>().sharedMesh = walls;
+            wallObject.AddComponent<MeshRenderer>().sharedMaterial = wallMaterial;
+            wallObject.AddComponent<MeshCollider>().sharedMesh = walls;
+
+            Mesh roof = new Mesh { name = name + "_Roof" };
+            roof.vertices = new[] {
+                new Vector3(-halfW-0.45f,wallH,-halfD-0.45f),
+                new Vector3(0,ridgeH+0.2f,-halfD-0.45f),
+                new Vector3(-halfW-0.45f,wallH,halfD+0.45f),
+                new Vector3(0,ridgeH+0.2f,halfD+0.45f),
+                new Vector3(halfW+0.45f,wallH,-halfD-0.45f),
+                new Vector3(halfW+0.45f,wallH,halfD+0.45f)
+            };
+            roof.triangles = new[] { 0,1,2, 2,1,3, 1,4,3, 3,4,5 };
+            roof.RecalculateNormals();
+            var roofObject = new GameObject("GABLED_ROOF");
+            roofObject.transform.SetParent(house.transform, false);
+            roofObject.AddComponent<MeshFilter>().sharedMesh = roof;
+            roofObject.AddComponent<MeshRenderer>().sharedMaterial = roofMaterial;
+
+            // Simple dark window apertures on front/back facades; collision stays on wall mesh.
+            int windowCount = rural ? 2 : 3;
+            for (int side = -1; side <= 1; side += 2)
+            for (int i = 0; i < windowCount; i++)
+            {
+                float wx = (i - (windowCount - 1) * 0.5f) * width * 0.26f;
+                var window = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                window.name = "WINDOW";
+                window.transform.SetParent(house.transform, false);
+                window.transform.localPosition = new Vector3(wx, wallH * 0.56f, side * (halfD + 0.012f));
+                window.transform.localRotation = Quaternion.Euler(0f, side == 1 ? 180f : 0f, 0f);
+                window.transform.localScale = new Vector3(width * 0.12f, height * 0.18f, 1f);
+                window.GetComponent<Renderer>().sharedMaterial = glassMaterial;
+                UnityEngine.Object.DestroyImmediate(window.GetComponent<Collider>());
+            }
+        }
+
+        private static void MakeBox(Transform parent, string name, Vector3 position,
+            Vector3 scale, float yaw, Material material, bool collider)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.position = position;
+            go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            go.transform.localScale = scale;
+            go.GetComponent<Renderer>().sharedMaterial = material;
+            if (!collider) UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
+        }
+    }
+}
+#endif

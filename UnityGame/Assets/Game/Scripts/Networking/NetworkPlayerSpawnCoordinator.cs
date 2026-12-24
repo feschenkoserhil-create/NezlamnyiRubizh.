@@ -19,6 +19,7 @@ namespace NezlamnyiRubizh.Networking
         [SerializeField, Min(0f)] private float spawnLift = 0.15f;
 
         private NetworkManager manager;
+        private bool spawnConfigurationWarningLogged;
 
         private void Start()
         {
@@ -90,12 +91,17 @@ namespace NezlamnyiRubizh.Networking
 
             if (point == null)
             {
-                Debug.LogError("No spawn point configured. Player was not repositioned.");
+                if (!spawnConfigurationWarningLogged)
+                {
+                    Debug.LogError("No spawn point configured. Player was not repositioned; respawn will retry.");
+                    spawnConfigurationWarningLogged = true;
+                }
                 return false;
             }
 
             player.transform.SetPositionAndRotation(
                 point.position + Vector3.up * spawnLift, point.rotation);
+            spawnConfigurationWarningLogged = false;
             return true;
         }
 

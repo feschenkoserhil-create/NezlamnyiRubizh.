@@ -78,6 +78,8 @@ namespace NezlamnyiRubizh.Player
             if (stance == SoldierStance.Prone) { leanInput = 0f; return; }
             leanInput = leanLeftHeld == leanRightHeld ? 0f : (leanLeftHeld ? -1f : 1f);
         }
+        public float ServerCameraYaw => serverCameraYaw;
+        public bool HasServerCameraYaw => hasServerCameraYaw;
         public void SetServerCameraYaw(float yaw) { serverCameraYaw = yaw; hasServerCameraYaw = true; }
         public void SetExternalNetworkInputMode(bool enabled) { externalNetworkInput = enabled; }
         public void SetMoveInput(Vector2 value) => moveInput = Vector2.ClampMagnitude(value, 1f);

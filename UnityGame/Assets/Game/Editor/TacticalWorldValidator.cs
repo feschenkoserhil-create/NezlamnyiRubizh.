@@ -132,6 +132,7 @@ namespace NezlamnyiRubizh.EditorTools
                 CheckVehicle<Rigidbody>(vehiclePrefab, errors);
                 CheckVehicle<VehicleDriveController>(vehiclePrefab, errors);
                 CheckVehicle<NetworkVehicleController>(vehiclePrefab, errors);
+                CheckVehicle<NetworkVehicleWheelVisualSync>(vehiclePrefab, errors);
                 if (vehiclePrefab.GetComponentsInChildren<WheelCollider>(true).Length < 4)
                     errors.Add("Vehicle prefab must have four WheelColliders.");
             }
@@ -152,6 +153,7 @@ namespace NezlamnyiRubizh.EditorTools
                 CheckVehicle<NetworkTransform>(lightVehicle, errors);
                 CheckVehicle<VehicleDriveController>(lightVehicle, errors);
                 CheckVehicle<NetworkVehicleController>(lightVehicle, errors);
+                CheckVehicle<NetworkVehicleWheelVisualSync>(lightVehicle, errors);
                 if (lightVehicle.GetComponentsInChildren<WheelCollider>(true).Length < 4)
                     errors.Add("Light vehicle needs four WheelColliders: " + lightVehiclePath);
             }
@@ -166,6 +168,7 @@ namespace NezlamnyiRubizh.EditorTools
                 CheckVehicle<NetworkTransform>(motorcycle, errors);
                 CheckVehicle<VehicleDriveController>(motorcycle, errors);
                 CheckVehicle<NetworkVehicleController>(motorcycle, errors);
+                CheckVehicle<NetworkVehicleWheelVisualSync>(motorcycle, errors);
                 CheckVehicle<MotorcycleUprightStabilizer>(motorcycle, errors);
                 if (motorcycle.GetComponentsInChildren<WheelCollider>(true).Length < 3)
                     errors.Add("Motorcycle/sidecar prefab must have three WheelColliders.");

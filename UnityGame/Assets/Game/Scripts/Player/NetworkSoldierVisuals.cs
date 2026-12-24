@@ -1,0 +1,99 @@
+using Unity.Netcode;
+using UnityEngine;
+
+namespace NezlamnyiRubizh.Player
+{
+    public enum SoldierBodyType : byte { Male = 0, Female = 1 }
+
+    /// <summary>
+    /// Spawns the authored faction/body-type soldier model as a local visual child.
+    /// Assign real rigged model prefabs in the player prefab; intentionally creates no primitive fallback.
+    /// All four model prefabs must use compatible humanoid rigs and include an Animator.
+    /// </summary>
+    [RequireComponent(typeof(NetworkObject), typeof(FactionIdentity))]
+    public sealed class NetworkSoldierVisuals : NetworkBehaviour
+    {
+        [Header("Authored model prefabs (rigged GLB/FBX imported into Unity)")]
+        [SerializeField] private GameObject zsuMale;
+        [SerializeField] private GameObject zsuFemale;
+        [SerializeField] private GameObject occupierMale;
+        [SerializeField] private GameObject occupierFemale;
+        [Header("Presentation")]
+        [SerializeField] private Transform visualRoot;
+        [SerializeField] private Vector3 localPosition;
+        [SerializeField] private Vector3 localEulerAngles;
+        [SerializeField] private Vector3 localScale = Vector3.one;
+
+        private readonly NetworkVariable<byte> bodyType = new NetworkVariable<byte>(
+            (byte)SoldierBodyType.Male, NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+        private FactionIdentity factionIdentity;
+        private GameObject activeVisual;
+        private Animator activeAnimator;
+
+        public SoldierBodyType BodyType => (SoldierBodyType)bodyType.Value;
+
+        private void Awake()
+        {
+            factionIdentity = GetComponent<FactionIdentity>();
+            if (visualRoot == null) visualRoot = transform;
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            if (factionIdentity == null) factionIdentity = GetComponent<FactionIdentity>();
+            bodyType.OnValueChanged += OnBodyTypeChanged;
+            factionIdentity.OnFactionChanged += OnFactionChanged;
+            RefreshVisual();
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            bodyType.OnValueChanged -= OnBodyTypeChanged;
+            if (factionIdentity != null) factionIdentity.OnFactionChanged -= OnFactionChanged;
+        }
+
+        /// <summary>Call from a validated server-side character selection flow.</summary>
+        public void SetBodyTypeServer(SoldierBodyType selected)
+        {
+            if (!IsServer || !IsSpawned) return;
+            bodyType.Value = (byte)selected;
+        }
+
+        private void OnBodyTypeChanged(byte previous, byte current) => RefreshVisual();
+        private void OnFactionChanged(CombatFaction previous, CombatFaction current) => RefreshVisual();
+
+        private void RefreshVisual()
+        {
+            if (!IsSpawned || factionIdentity == null) return;
+
+            GameObject prefab = factionIdentity.Faction == CombatFaction.ZSU
+                ? (BodyType == SoldierBodyType.Male ? zsuMale : zsuFemale)
+                : (BodyType == SoldierBodyType.Male ? occupierMale : occupierFemale);
+
+            if (activeVisual != null) Destroy(activeVisual);
+            activeVisual = null;
+            activeAnimator = null;
+
+            if (prefab == null)
+            {
+                Debug.LogWarning("Soldier visual is not assigned for " + factionIdentity.Faction +
+                    " / " + BodyType + ". Import and assign a licensed rigged soldier model; no capsule fallback is used.", this);
+                return;
+            }
+
+            activeVisual = Instantiate(prefab, visualRoot, false);
+            activeVisual.name = "SoldierVisual_" + factionIdentity.Faction + "_" + BodyType;
+            activeVisual.transform.localPosition = localPosition;
+            activeVisual.transform.localRotation = Quaternion.Euler(localEulerAngles);
+            activeVisual.transform.localScale = localScale;
+            activeAnimator = activeVisual.GetComponentInChildren<Animator>(true);
+
+            ThirdPersonMotor motor = GetComponent<ThirdPersonMotor>();
+            if (motor != null) motor.SetAnimator(activeAnimator);
+
+            if (activeAnimator == null)
+                Debug.LogError("Assigned soldier model has no Animator: " + prefab.name, prefab);
+        }
+    }
+}

@@ -10,6 +10,7 @@ namespace NezlamnyiRubizh.Combat
     /// Attach to the same NetworkObject as the owning player. Input calls RequestFire/RequestReload.
     /// Damage, cadence, ammunition and reload completion are decided by the server.
     /// </summary>
+    [RequireComponent(typeof(NetworkObject))]
     public sealed class NetworkInfantryWeapon : NetworkBehaviour
     {
         [Header("Weapon tuning")]
@@ -49,13 +50,13 @@ namespace NezlamnyiRubizh.Combat
 
         public void RequestFire()
         {
-            if (!IsSpawned) return;
+            if (!IsSpawned || !IsOwner) return;
             FireRequestRpc();
         }
 
         public void RequestReload()
         {
-            if (!IsSpawned) return;
+            if (!IsSpawned || !IsOwner) return;
             ReloadRequestRpc();
         }
 

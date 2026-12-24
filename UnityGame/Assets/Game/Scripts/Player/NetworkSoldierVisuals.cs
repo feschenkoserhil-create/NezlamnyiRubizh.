@@ -46,6 +46,8 @@ namespace NezlamnyiRubizh.Player
         private ThirdPersonMotor motor;
         private CharacterController characterController;
         private NetworkInfantryWeapon weapon;
+        private static readonly System.Collections.Generic.Dictionary<string, Material> tapeMaterials =
+            new System.Collections.Generic.Dictionary<string, Material>();
 
         public SoldierBodyType BodyType => (SoldierBodyType)bodyType.Value;
 
@@ -123,6 +125,62 @@ namespace NezlamnyiRubizh.Player
         }
 
 
+
+        private void AttachFactionTape()
+        {
+            if (activeVisual == null || factionIdentity == null) return;
+            Transform upperArm = FindBone(activeVisual.transform, "upperarm_l", "leftarm");
+            Transform lowerArm = FindBone(activeVisual.transform, "lowerarm_l", "leftforearm");
+            if (upperArm == null || lowerArm == null) return;
+
+            Vector3 armEnd = upperArm.InverseTransformPoint(lowerArm.position);
+            if (armEnd.sqrMagnitude < 0.0001f) return;
+            Vector3 axis = armEnd.normalized;
+            Color[] colors = factionIdentity.Faction == CombatFaction.Occupier
+                ? new[] { new Color(0.78f, 0.08f, 0.08f), new Color(0.92f, 0.92f, 0.86f) }
+                : new[] { new Color(0.05f, 0.25f, 0.78f), new Color(0.98f, 0.78f, 0.08f),
+                    new Color(0.12f, 0.48f, 0.20f) };
+
+            for (int i = 0; i < colors.Length; i++)
+            {
+                GameObject band = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                band.name = "FACTION_TAPE_" + i;
+                band.transform.SetParent(upperArm, false);
+                float centered = i - (colors.Length - 1) * 0.5f;
+                band.transform.localPosition = armEnd * 0.48f + axis * (centered * 0.045f);
+                band.transform.localRotation = Quaternion.FromToRotation(Vector3.up, axis);
+                band.transform.localScale = new Vector3(0.105f, 0.012f, 0.105f);
+                Collider bandCollider = band.GetComponent<Collider>();
+                if (bandCollider != null) Destroy(bandCollider);
+                band.GetComponent<Renderer>().sharedMaterial = GetTapeMaterial(colors[i]);
+            }
+        }
+
+        private static Transform FindBone(Transform root, string primary, string fallback)
+        {
+            foreach (Transform bone in root.GetComponentsInChildren<Transform>(true))
+            {
+                string name = bone.name.Replace(" ", "").ToLowerInvariant();
+                if (name == primary || name == fallback ||
+                    name.Contains("mixamorig:" + primary) || name.Contains("mixamorig:" + fallback))
+                    return bone;
+            }
+            return null;
+        }
+
+        private static Material GetTapeMaterial(Color color)
+        {
+            string key = ColorUtility.ToHtmlStringRGB(color);
+            if (!tapeMaterials.TryGetValue(key, out Material material) || material == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (shader == null) shader = Shader.Find("Standard");
+                material = new Material(shader) { name = "FactionTape_" + key, color = color };
+                tapeMaterials[key] = material;
+            }
+            return material;
+        }
+
         private void AttachWeapon()
         {
             if (activeWeapon != null) Destroy(activeWeapon);
@@ -196,6 +254,7 @@ namespace NezlamnyiRubizh.Player
             activeVisual.transform.localRotation = Quaternion.Euler(localEulerAngles);
             activeVisual.transform.localScale = localScale;
             activeAnimator = activeVisual.GetComponentInChildren<Animator>(true);
+            AttachFactionTape();
             AttachWeapon();
             if (activeAnimator != null)
             {

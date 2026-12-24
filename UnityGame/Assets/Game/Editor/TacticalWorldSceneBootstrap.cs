@@ -143,14 +143,8 @@ namespace NezlamnyiRubizh.EditorTools
             RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogDensity = 0.00045f;
 
-            var cameraObject = new GameObject("EDITOR OVERVIEW CAMERA");
-            var camera = cameraObject.AddComponent<Camera>();
-            cameraObject.transform.position = new Vector3(0f, 520f, -680f);
-            cameraObject.transform.rotation = Quaternion.Euler(38f, 0f, 0f);
-            camera.farClipPlane = 2500f;
-            camera.fieldOfView = 55f;
-            camera.tag = "MainCamera";
-            cameraObject.AddComponent<AudioListener>();
+            // Do not author a scene camera: the owner player prefab supplies the MainCamera.
+            // This avoids duplicate camera renders and AudioListeners in multiplayer builds.
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);

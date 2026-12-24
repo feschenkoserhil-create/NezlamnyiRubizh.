@@ -24,6 +24,7 @@ namespace NezlamnyiRubizh.EditorTools
             if (!AssetDatabase.IsValidFolder(Folder))
                 AssetDatabase.CreateFolder("Assets/Game", "Prefabs");
 
+            GameObject existingPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Path);
             var root = new GameObject("NetworkSoldierPlayer");
             root.AddComponent<NetworkObject>();
             root.AddComponent<NetworkTransform>();
@@ -47,6 +48,26 @@ namespace NezlamnyiRubizh.EditorTools
 
             NetworkSoldierVisuals visuals = root.AddComponent<NetworkSoldierVisuals>();
             SetObject(visuals, "visualRoot", modelRoot.transform);
+            // Preserve imported/licensed model references when the scene generator is rerun.
+            if (existingPrefab != null)
+            {
+                NetworkSoldierVisuals oldVisuals = existingPrefab.GetComponent<NetworkSoldierVisuals>();
+                if (oldVisuals != null)
+                {
+                    var oldSerialized = new SerializedObject(oldVisuals);
+                    foreach (string slot in new[] { "zsuMale", "zsuFemale", "occupierMale", "occupierFemale" })
+                        SetObject(visuals, slot, oldSerialized.FindProperty(slot).objectReferenceValue);
+                    SetObject(visuals, "visualRoot", modelRoot.transform);
+                    var newSerialized = new SerializedObject(visuals);
+                    newSerialized.FindProperty("localPosition").vector3Value =
+                        oldSerialized.FindProperty("localPosition").vector3Value;
+                    newSerialized.FindProperty("localEulerAngles").vector3Value =
+                        oldSerialized.FindProperty("localEulerAngles").vector3Value;
+                    newSerialized.FindProperty("localScale").vector3Value =
+                        oldSerialized.FindProperty("localScale").vector3Value;
+                    newSerialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
 
             var muzzle = new GameObject("SERVER_RIFLE_MUZZLE");
             muzzle.transform.SetParent(root.transform, false);

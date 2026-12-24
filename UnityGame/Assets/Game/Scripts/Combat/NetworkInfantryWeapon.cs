@@ -96,6 +96,7 @@ namespace NezlamnyiRubizh.Combat
             ownerHealth = GetComponentInParent<CombatHealth>();
             selectedClass.OnValueChanged += OnSelectedClassChanged;
             replicatedShotSequence.OnValueChanged += OnReplicatedShot;
+            if (ownerHealth != null) ownerHealth.Died += OnOwnerDied;
             if (IsServer)
             {
                 selectedClass.Value = (byte)InfantryWeaponClass.AssaultRifle;
@@ -113,6 +114,7 @@ namespace NezlamnyiRubizh.Combat
         {
             selectedClass.OnValueChanged -= OnSelectedClassChanged;
             replicatedShotSequence.OnValueChanged -= OnReplicatedShot;
+            if (ownerHealth != null) ownerHealth.Died -= OnOwnerDied;
             if (reloadRoutine != null)
             {
                 StopCoroutine(reloadRoutine);
@@ -126,6 +128,19 @@ namespace NezlamnyiRubizh.Combat
             }
             if (activeTracer != null) Destroy(activeTracer.gameObject);
             activeTracer = null;
+        }
+
+        private void OnOwnerDied()
+        {
+            if (!IsServer) return;
+            // Stop the reload immediately when health reaches zero. The coroutine's
+            // post-wait guard remains as a second line of defence against stale state.
+            if (reloadRoutine != null)
+            {
+                StopCoroutine(reloadRoutine);
+                reloadRoutine = null;
+            }
+            reloading.Value = false;
         }
 
         private void OnSelectedClassChanged(byte previous, byte current)

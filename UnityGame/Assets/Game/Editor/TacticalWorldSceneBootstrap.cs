@@ -77,6 +77,11 @@ namespace NezlamnyiRubizh.EditorTools
             so.FindProperty("fallbackSpawn").objectReferenceValue = fallback;
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            // Scene NetworkObject provides one replicated roster shared by all clients.
+            var rosterObject = new GameObject("NETWORK SQUAD ROSTER");
+            rosterObject.AddComponent<NetworkObject>();
+            rosterObject.AddComponent<NetworkSquadRoster>();
+
             var lighting = new GameObject("WORLD LIGHTING");
             var sun = lighting.AddComponent<Light>();
             sun.type = LightType.Directional;

@@ -50,6 +50,10 @@ namespace NezlamnyiRubizh.EditorTools
 
         private static void BuildSceneInternal()
         {
+            // Set the Android player default before the first frame/splash screen;
+            // the runtime bootstrap also locks orientation once the app starts.
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+
             if (!AssetDatabase.IsValidFolder("Assets/Game"))
                 AssetDatabase.CreateFolder("Assets", "Game");
             if (!AssetDatabase.IsValidFolder(SceneFolder))

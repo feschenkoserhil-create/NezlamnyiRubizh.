@@ -57,14 +57,15 @@ namespace NezlamnyiRubizh.Player
             byte stance = (byte)motor.CurrentStance;
             bool jump = jumpPending; jumpPending = false;
             float yaw = localCamera != null ? localCamera.eulerAngles.y : transform.eulerAngles.y;
-            SubmitInputRpc(move, sprint, jump, lean, stance, yaw);
+            float pitch = localCamera != null ? Mathf.DeltaAngle(0f, localCamera.eulerAngles.x) : 0f;
+            SubmitInputRpc(move, sprint, jump, lean, stance, yaw, pitch);
         }
 
         public void SetLocalCamera(Transform cameraTransform) { if (IsOwner) localCamera = cameraTransform; }
         public void QueueNetworkJump() { if (IsOwner) jumpPending = true; }
 
         [Rpc(SendTo.Server, RequireOwnership = true)]
-        private void SubmitInputRpc(Vector2 move, bool sprint, bool jump, float lean, byte stance, float cameraYaw, RpcParams rpcParams = default)
+        private void SubmitInputRpc(Vector2 move, bool sprint, bool jump, float lean, byte stance, float cameraYaw, float cameraPitch, RpcParams rpcParams = default)
         {
             if (!IsServer || motor == null || rpcParams.Receive.SenderClientId != OwnerClientId) return;
             if (health != null && health.IsDead)
@@ -81,6 +82,7 @@ namespace NezlamnyiRubizh.Player
             if (float.IsNaN(move.x) || float.IsInfinity(move.x) ||
                 float.IsNaN(move.y) || float.IsInfinity(move.y) ||
                 float.IsNaN(cameraYaw) || float.IsInfinity(cameraYaw) ||
+                float.IsNaN(cameraPitch) || float.IsInfinity(cameraPitch) ||
                 float.IsNaN(lean) || float.IsInfinity(lean) ||
                 stance > (byte)SoldierStance.Prone) return;
             if (move.sqrMagnitude > maximumAcceptedInputMagnitude * maximumAcceptedInputMagnitude)
@@ -91,7 +93,7 @@ namespace NezlamnyiRubizh.Player
             motor.SetStance((SoldierStance)stance);
             motor.SetMoveInput(move); motor.SetSprint(sprint);
             motor.SetLeanInput(Mathf.Clamp(lean, -1f, 1f));
-            motor.SetServerCameraYaw(cameraYaw);
+            motor.SetServerCameraRotation(cameraYaw, cameraPitch);
             if (jump && stance == (byte)SoldierStance.Standing) motor.QueueJump();
         }
 

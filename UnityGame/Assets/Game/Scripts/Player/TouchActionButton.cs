@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 
 namespace NezlamnyiRubizh.Player
 {
-    public enum TouchAction { Sprint, Jump, LeanLeft, LeanRight }
+    public enum TouchAction { Sprint, Jump, LeanLeft, LeanRight, Kneel, Crouch, Prone }
 
     public sealed class TouchActionButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
     {
@@ -11,28 +11,13 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private ThirdPersonMotor motor;
         [SerializeField] private NetworkThirdPersonInputRelay networkRelay;
 
-        private void Awake()
-        {
-            if (networkRelay == null)
-            {
-                NetworkThirdPersonInputRelay[] relays = FindObjectsByType<NetworkThirdPersonInputRelay>(FindObjectsSortMode.None);
-                foreach (NetworkThirdPersonInputRelay relay in relays)
-                    if (relay.IsOwner) { networkRelay = relay; break; }
-            }
-            if (motor == null && networkRelay != null) motor = networkRelay.GetComponent<ThirdPersonMotor>();
-        }
-
+        private void Awake() { ResolveOwnedPlayer(); }
         private void ResolveOwnedPlayer()
         {
             if (networkRelay != null && networkRelay.IsOwner) return;
             NetworkThirdPersonInputRelay[] relays = FindObjectsByType<NetworkThirdPersonInputRelay>(FindObjectsSortMode.None);
             foreach (NetworkThirdPersonInputRelay relay in relays)
-            {
-                if (!relay.IsOwner) continue;
-                networkRelay = relay;
-                motor = relay.GetComponent<ThirdPersonMotor>();
-                return;
-            }
+                if (relay.IsOwner) { networkRelay = relay; motor = relay.GetComponent<ThirdPersonMotor>(); return; }
             if (networkRelay == null && motor == null) motor = FindFirstObjectByType<ThirdPersonMotor>();
         }
 
@@ -50,23 +35,28 @@ namespace NezlamnyiRubizh.Player
             ResolveOwnedPlayer();
             if (motor == null) return;
             if (action == TouchAction.Sprint) motor.SetSprint(false);
-            else if (action == TouchAction.LeanLeft || action == TouchAction.LeanRight)
-                motor.SetLeanInput(0f);
+            else if (action == TouchAction.LeanLeft || action == TouchAction.LeanRight) motor.SetLeanInput(0f);
         }
 
         private void OnDisable()
         {
             if (motor == null) return;
             if (action == TouchAction.Sprint) motor.SetSprint(false);
-            else if (action == TouchAction.LeanLeft || action == TouchAction.LeanRight)
-                motor.SetLeanInput(0f);
+            else if (action == TouchAction.LeanLeft || action == TouchAction.LeanRight) motor.SetLeanInput(0f);
         }
 
         public void OnPointerClick(PointerEventData eventData)
         {
             ResolveOwnedPlayer();
-            if (networkRelay != null && networkRelay.IsOwner) networkRelay.QueueNetworkJump();
-            else if (motor != null) motor.QueueJump();
+            if (motor == null) return;
+            if (action == TouchAction.Jump)
+            {
+                if (networkRelay != null && networkRelay.IsOwner) networkRelay.QueueNetworkJump();
+                else motor.QueueJump();
+            }
+            else if (action == TouchAction.Kneel) motor.ToggleStance(SoldierStance.Kneeling);
+            else if (action == TouchAction.Crouch) motor.ToggleStance(SoldierStance.Crouching);
+            else if (action == TouchAction.Prone) motor.ToggleStance(SoldierStance.Prone);
         }
     }
 }

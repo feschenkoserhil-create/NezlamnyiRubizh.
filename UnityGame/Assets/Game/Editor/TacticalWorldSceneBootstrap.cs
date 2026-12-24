@@ -58,8 +58,10 @@ namespace NezlamnyiRubizh.EditorTools
             TacticalRegion[] regions = BuildRegionAssets();
             GameObject playerPrefab = NetworkPlayerPrefabBuilder.BuildOrUpdate();
             GameObject vehiclePrefab = NetworkVehiclePrefabBuilder.BuildOrUpdate();
-            if (vehiclePrefab == null)
-                throw new System.InvalidOperationException("Free CC0 military utility vehicle model is required; refusing to create a world without a usable vehicle prefab.");
+            GameObject quadBikePrefab = NetworkLightVehiclePrefabBuilder.BuildQuadBike();
+            GameObject duneBuggyPrefab = NetworkLightVehiclePrefabBuilder.BuildDuneBuggy();
+            if (vehiclePrefab == null || quadBikePrefab == null || duneBuggyPrefab == null)
+                throw new System.InvalidOperationException("Free CC0 4x4, quad-bike and dune-buggy models are required; refusing to create a world without working vehicle prefabs.");
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var world = new GameObject("TACTICAL WORLD - 2 KM");
@@ -83,6 +85,9 @@ namespace NezlamnyiRubizh.EditorTools
             PlaceVehicle(vehiclePrefab, scene, "ZSU_UTILITY_4X4", new Vector2(-640f, -620f), 32f, terrain);
             PlaceVehicle(vehiclePrefab, scene, "CENTRAL_UTILITY_4X4", new Vector2(440f, -220f), 145f, terrain);
             PlaceVehicle(vehiclePrefab, scene, "OCCUPIER_UTILITY_4X4", new Vector2(760f, 680f), 215f, terrain);
+            PlaceVehicle(quadBikePrefab, scene, "ZSU_QUAD_BIKE", new Vector2(-590f, -610f), 18f, terrain);
+            PlaceVehicle(quadBikePrefab, scene, "OCCUPIER_QUAD_BIKE", new Vector2(690f, 620f), 205f, terrain);
+            PlaceVehicle(duneBuggyPrefab, scene, "CENTRAL_DUNE_BUGGY", new Vector2(470f, -230f), 145f, terrain);
             MobileHudBuilder.Build();
 
             var session = new GameObject("ONLINE SESSION");
@@ -155,7 +160,7 @@ namespace NezlamnyiRubizh.EditorTools
             if (!Application.isBatchMode)
                 EditorUtility.DisplayDialog(
                     "Scene created",
-                    "TacticalWorld.unity, a network soldier prefab and three placed 4x4 vehicles were created. The scene includes online session/match systems, mobile touch controls, faction spawns and 16 sectors. Soldier models are assigned from the free rigged GLB assets downloaded by CI.",
+                    "TacticalWorld.unity, a network soldier prefab, three 4x4 vehicles, two quad bikes and a dune buggy were created. The scene includes online session/match systems, mobile touch controls, faction spawns and 16 sectors. Soldier models are assigned from the free rigged GLB assets downloaded by CI.",
                     "OK");
             Debug.Log("[Nezlamnyi Rubizh] TacticalWorld scene created: " + ScenePath +
                 ". Terrain, roads, settlement districts, 16 sector points, lighting, faction spawns, squad roster, match director, registered player prefab, three networked 4x4s and Android touch UI are authored. Runtime tests remain required.");

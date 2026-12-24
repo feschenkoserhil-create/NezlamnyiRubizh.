@@ -27,6 +27,8 @@ namespace NezlamnyiRubizh.Vehicles
         private float brake;
         private bool handbrake;
         private float nextInputAt;
+        private float nextServerInputAt;
+        private float nextServerHornAt;
         private bool hornQueued;
 
         public bool IsOccupied => driverClientId.Value != ulong.MaxValue;
@@ -43,6 +45,8 @@ namespace NezlamnyiRubizh.Vehicles
         {
             if (drive == null) drive = GetComponent<VehicleDriveController>();
             if (drive != null) drive.enabled = IsServer;
+            if (IsServer && NetworkManager != null)
+                NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
         }
 
         public void RequestEnter()
@@ -139,6 +143,8 @@ namespace NezlamnyiRubizh.Vehicles
             bool parkingBrake, RpcParams rpcParams = default)
         {
             if (!IsServer || rpcParams.Receive.SenderClientId != driverClientId.Value) return;
+            if (Time.unscaledTime < nextServerInputAt) return;
+            nextServerInputAt = Time.unscaledTime + 1f / inputSendRate;
             Vector2 movement = new Vector2(driveInput, steerInput);
             if (movement.sqrMagnitude > maximumInputMagnitude * maximumInputMagnitude)
                 movement = Vector2.ClampMagnitude(movement, 1f);
@@ -151,8 +157,12 @@ namespace NezlamnyiRubizh.Vehicles
         [Rpc(SendTo.Server, RequireOwnership = false)]
         private void RequestHornRpc(RpcParams rpcParams = default)
         {
-            if (IsServer && rpcParams.Receive.SenderClientId == driverClientId.Value)
+            if (IsServer && rpcParams.Receive.SenderClientId == driverClientId.Value &&
+                Time.unscaledTime >= nextServerHornAt)
+            {
+                nextServerHornAt = Time.unscaledTime + 1f;
                 PlayHornRpc();
+            }
         }
 
         [Rpc(SendTo.ClientsAndHost)]
@@ -161,8 +171,20 @@ namespace NezlamnyiRubizh.Vehicles
             if (vehicleAudio != null) vehicleAudio.Honk();
         }
 
+        private void HandleClientDisconnected(ulong clientId)
+        {
+            if (!IsServer || driverClientId.Value != clientId) return;
+            driverClientId.Value = ulong.MaxValue;
+            throttle = steering = 0f;
+            brake = 1f;
+            handbrake = true;
+            if (drive != null) drive.SetControls(0f, 0f, 1f, true);
+        }
+
         public override void OnNetworkDespawn()
         {
+            if (IsServer && NetworkManager != null)
+                NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
             if (drive != null) drive.enabled = true;
         }
     }

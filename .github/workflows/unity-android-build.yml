@@ -27,6 +27,8 @@ jobs:
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/radio-operator.glb" -o "$SOLDIERS/RadioOperator.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/jungle-scout.glb" -o "$SOLDIERS/JungleScout.glb"
           curl -fL --retry 3 "https://tevy.dev/models/assault-rifle/v1/lod0.glb" -o "$WEAPONS/AssaultRifle.glb"
+          curl -fL --retry 3 "https://cdn.3dassets.dev/assets/19435/v1/model.glb" -o "$WEAPONS/DesignatedMarksmanRifle.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/pump-shotgun/v1/lod0.glb" -o "$WEAPONS/PumpShotgun.glb"
           curl -fL --retry 3 "https://tevy.dev/models/military-utility-vehicle/v1/lod0.glb" -o "$VEHICLES/MilitaryUtilityVehicle.glb"
           curl -fL --retry 3 "https://tevy.dev/models/tracked-infantry-fighting-vehicle/v1/lod0.glb" -o "$VEHICLES/TrackedInfantryFightingVehicle.glb"
           curl -fL --retry 3 "https://tevy.dev/models/quad-bike/v1/lod0.glb" -o "$VEHICLES/QuadBike.glb"
@@ -51,6 +53,11 @@ jobs:
           CC0. Source: https://tevy.dev/models/
           Additional vehicles: Quad Bike, Dune Buggy, Sport Motorcycle by tevy.dev, CC0 1.0.
           Source: https://tevy.dev/models/
+
+          WEAPON VARIANTS
+          Designated Marksman Rifle (3DAssets.dev) and Pump Shotgun (tevy.dev), CC0 1.0.
+          DMR source: https://3dassets.dev/assets/fps-weapon-set-and-firing-range-dmr-1075e574
+          Shotgun source: https://tevy.dev/models/pump-shotgun
           EOF
           mkdir -p release
           tar -czf release/NezlamnyiRubizh-FreeAssets.tar.gz -C UnityGame/Assets Game/Models StreamingAssets/THIRD_PARTY_NOTICES.txt

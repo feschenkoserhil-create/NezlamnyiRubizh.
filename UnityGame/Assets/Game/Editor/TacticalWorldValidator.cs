@@ -79,6 +79,13 @@ namespace NezlamnyiRubizh.EditorTools
                 Check<NetworkPlayerRespawn>(prefab, errors);
                 Check<NetworkSoldierVisuals>(prefab, errors);
                 Check<NetworkTacticalHud>(prefab, errors);
+                Camera playerCamera = prefab.GetComponentInChildren<Camera>(true);
+                if (playerCamera == null)
+                    errors.Add("Player prefab camera is missing.");
+                else if (playerCamera.tag != "MainCamera")
+                    errors.Add("Owner player camera must be tagged MainCamera for camera-relative aiming.");
+                if (prefab.GetComponentInChildren<AudioListener>(true) == null)
+                    errors.Add("Player prefab AudioListener is missing.");
                 NetworkSoldierVisuals visuals = prefab.GetComponent<NetworkSoldierVisuals>();
                 if (visuals != null)
                 {

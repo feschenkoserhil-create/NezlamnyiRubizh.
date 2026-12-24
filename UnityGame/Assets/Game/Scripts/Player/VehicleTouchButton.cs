@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using Unity.Netcode;
+using NezlamnyiRubizh.Player;
 using NezlamnyiRubizh.Vehicles;
 
 namespace NezlamnyiRubizh.Player
@@ -71,6 +73,10 @@ namespace NezlamnyiRubizh.Player
                 if (bridge != null && bridge.IsLocalDriver) bridge.ExitVehicle();
                 else
                 {
+                    NetworkObject localPlayer = NetworkManager.Singleton != null &&
+                        NetworkManager.Singleton.LocalClient != null
+                            ? NetworkManager.Singleton.LocalClient.PlayerObject : null;
+                    if (localPlayer == null) return;
                     NetworkVehicleController[] vehicles =
                         FindObjectsByType<NetworkVehicleController>(FindObjectsSortMode.None);
                     NetworkVehicleController nearest = null;
@@ -78,7 +84,7 @@ namespace NezlamnyiRubizh.Player
                     foreach (NetworkVehicleController vehicle in vehicles)
                     {
                         if (vehicle == null || !vehicle.IsSpawned || vehicle.IsOccupied) continue;
-                        float distance = Vector3.Distance(transform.position, vehicle.transform.position);
+                        float distance = Vector3.Distance(localPlayer.transform.position, vehicle.transform.position);
                         if (distance < best) { best = distance; nearest = vehicle; }
                     }
                     nearest?.RequestEnter();

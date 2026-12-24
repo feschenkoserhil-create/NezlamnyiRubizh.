@@ -28,6 +28,9 @@ namespace NezlamnyiRubizh.Player
         private GUIStyle headingStyle;
         private GUIStyle lineStyle;
         private float nextRosterLookup;
+        private float nextMinimapRefresh;
+        private FactionIdentity[] minimapPlayers;
+        private SectorCapturePoint[] minimapSectors;
 
         private void Awake()
         {
@@ -90,8 +93,14 @@ namespace NezlamnyiRubizh.Player
 
             const float visibleRadius = 900f;
             Vector2 center = new Vector2(map.center.x, map.center.y + 5f);
-            FactionIdentity[] players = FindObjectsByType<FactionIdentity>(FindObjectsSortMode.None);
-            foreach (FactionIdentity player in players)
+            if (Time.unscaledTime >= nextMinimapRefresh ||
+                minimapPlayers == null || minimapSectors == null)
+            {
+                nextMinimapRefresh = Time.unscaledTime + 0.35f;
+                minimapPlayers = FindObjectsByType<FactionIdentity>(FindObjectsSortMode.None);
+                minimapSectors = FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None);
+            }
+            foreach (FactionIdentity player in minimapPlayers)
             {
                 if (player == null || !player.IsSpawned) continue;
                 Vector3 delta = player.transform.position - transform.position;
@@ -105,8 +114,7 @@ namespace NezlamnyiRubizh.Player
                 GUI.DrawTexture(new Rect(px - 3f, py - 3f, 6f, 6f), Texture2D.whiteTexture);
             }
 
-            SectorCapturePoint[] sectors = FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None);
-            foreach (SectorCapturePoint sector in sectors)
+            foreach (SectorCapturePoint sector in minimapSectors)
             {
                 if (sector == null || !sector.IsSpawned) continue;
                 Vector3 delta = sector.transform.position - transform.position;

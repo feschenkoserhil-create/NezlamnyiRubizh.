@@ -54,6 +54,14 @@ namespace NezlamnyiRubizh.Player
                 motor.SetLeanInput(0f);
         }
 
+        private void OnDisable()
+        {
+            if (motor == null) return;
+            if (action == TouchAction.Sprint) motor.SetSprint(false);
+            else if (action == TouchAction.LeanLeft || action == TouchAction.LeanRight)
+                motor.SetLeanInput(0f);
+        }
+
         public void OnPointerClick(PointerEventData eventData)
         {
             ResolveOwnedPlayer();

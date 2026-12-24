@@ -1,1 +1,1 @@
-Trigger final CI smoke tests for server and APK signature.
+Trigger Android build after fixing LineEdit runtime startup error.

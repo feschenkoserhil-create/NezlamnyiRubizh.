@@ -12,7 +12,8 @@ namespace NezlamnyiRubizh.EditorTools
 {
     /// <summary>
     /// Creates a complete network player prefab wiring the existing gameplay scripts.
-    /// Soldier mesh slots are deliberately left empty until licensed rigged assets are imported.
+    /// Imports the four free rigged GLB variants supplied by the CI asset step and assigns them to the visual slots.
+    /// The prefab generator fails validation later if any model or locomotion clips are unavailable.
     /// </summary>
     public static class NetworkPlayerPrefabBuilder
     {
@@ -131,7 +132,10 @@ namespace NezlamnyiRubizh.EditorTools
             if (prefab == null)
                 throw new System.InvalidOperationException("Could not save NetworkSoldierPlayer prefab.");
 
-            Debug.Log("[Nezlamnyi Rubizh] Network player prefab created. Add four licensed soldier models to NetworkSoldierVisuals before expecting visible character meshes.");
+            Debug.Log("[Nezlamnyi Rubizh] Network player prefab generated. Model slots populated: " +
+                (zsuMaleModel != null) + ", " + (zsuFemaleModel != null) + ", " +
+                (occupierMaleModel != null) + ", " + (occupierFemaleModel != null) +
+                ". Animator controller: " + (animatorController != null) + ".");
             return prefab;
         }
 

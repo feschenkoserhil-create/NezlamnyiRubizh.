@@ -90,6 +90,10 @@ namespace NezlamnyiRubizh.EditorTools
             rosterObject.AddComponent<NetworkObject>();
             rosterObject.AddComponent<NetworkSquadRoster>();
 
+            var matchObject = new GameObject("NETWORK MATCH DIRECTOR");
+            matchObject.AddComponent<NetworkObject>();
+            matchObject.AddComponent<NetworkMatchDirector>();
+
             var lighting = new GameObject("WORLD LIGHTING");
             var sun = lighting.AddComponent<Light>();
             sun.type = LightType.Directional;

@@ -102,6 +102,8 @@ namespace NezlamnyiRubizh.EditorTools
                         Animator animator = model.GetComponentInChildren<Animator>(true);
                         if (animator == null)
                             errors.Add("Soldier model has no Animator: " + slot);
+                        if (!HasRightHandBone(model))
+                            errors.Add("Soldier model has no compatible Hand_R/right-hand bone for weapon attachment: " + slot);
                     }
                     if (so.FindProperty("soldierAnimatorController").objectReferenceValue == null)
                         errors.Add("Soldier locomotion Animator Controller is missing (Idle/Walk/Run clips required).");
@@ -204,6 +206,19 @@ namespace NezlamnyiRubizh.EditorTools
             }
             EditorUtility.DisplayDialog(errors.Count == 0 ? "Validation passed" : "Validation found blockers",
                 report, "OK");
+        }
+
+
+        private static bool HasRightHandBone(GameObject model)
+        {
+            foreach (Transform bone in model.GetComponentsInChildren<Transform>(true))
+            {
+                string name = bone.name.Replace(" ", "").ToLowerInvariant();
+                if (name == "hand_r" || name == "righthand" || name == "hand.r" ||
+                    name == "handr" || name == "mixamorig:righthand")
+                    return true;
+            }
+            return false;
         }
 
         private static void CheckVehicle<T>(GameObject prefab, List<string> errors) where T : Component

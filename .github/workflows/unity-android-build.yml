@@ -171,6 +171,23 @@ jobs:
           test -n "$SERVER_BIN" || { echo "::error::Dedicated Linux server executable was not produced"; exit 1; }
           test -d "$SERVER_DIR/NezlamnyiRubizhServer_Data" || { echo "::error::Dedicated server data folder is missing"; exit 1; }
           chmod +x "$SERVER_BIN"
+          SERVER_NAME="$(basename "$SERVER_BIN")"
+          cat > "$SERVER_DIR/run-server.sh" <<EOF
+          #!/usr/bin/env bash
+          set -euo pipefail
+          cd "$(dirname "$0")"
+          exec "./$SERVER_NAME" --server "--port=${1:-7777}"
+          EOF
+          chmod +x "$SERVER_DIR/run-server.sh"
+          cat > "$SERVER_DIR/README-SERVER.txt" <<'EOF'
+          NEZLAMNYI RUBIZH - DEDICATED LINUX SERVER
+          Start: ./run-server.sh 7777
+          Network: allow inbound UDP port 7777 in the host firewall and router/security group.
+          Clients must enter the server's reachable public IP address and the same UDP port.
+          This package is a server executable, not a hosted service. It must be deployed on a
+          Linux machine with a reachable public address. No server hosting or public matchmaking
+          is provisioned automatically by this build.
+          EOF
           mkdir -p release
           tar -czf release/NezlamnyiRubizh-Linux-Server.tar.gz -C "$SERVER_DIR" .
           sha256sum release/NezlamnyiRubizh-Linux-Server.tar.gz

@@ -20,7 +20,6 @@ namespace NezlamnyiRubizh.Player
                     if (relay.IsOwner) { networkRelay = relay; break; }
             }
             if (motor == null && networkRelay != null) motor = networkRelay.GetComponent<ThirdPersonMotor>();
-            if (motor == null && networkRelay != null) motor = networkRelay.GetComponent<ThirdPersonMotor>();
         }
 
         private void ResolveOwnedPlayer()

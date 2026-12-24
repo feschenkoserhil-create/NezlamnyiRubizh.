@@ -1,0 +1,71 @@
+name: Unity Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - unity-3d-foundation
+    paths:
+      - "UnityGame/**"
+      - ".github/workflows/unity-android-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Unity project
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Verify project and required Unity license secret
+        shell: bash
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          set -euo pipefail
+          test -f UnityGame/ProjectSettings/ProjectVersion.txt
+          test -f UnityGame/Packages/manifest.json
+          if [ -z "${UNITY_LICENSE:-}" ]; then
+            echo "::error::UNITY_LICENSE GitHub Actions secret is missing. A Unity Personal license activation file is required by GameCI; no paid subscription is assumed."
+            exit 1
+          fi
+          if ! find UnityGame/Assets -type f -name '*.unity' -print -quit | grep -q .; then
+            echo "::error::No authored Unity scene exists yet. Refusing to produce an empty or misleading APK."
+            exit 1
+          fi
+
+      - name: Build Android APK with GameCI
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: UnityGame
+          unityVersion: 6000.0.23f1
+          targetPlatform: Android
+          buildName: NezlamnyiRubizh
+          buildsPath: build
+          androidAppBundle: false
+
+      - name: Verify APK output
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find build/Android -type f -name '*.apk' -print -quit)"
+          test -n "$APK" || { echo "::error::Unity did not produce an APK"; exit 1; }
+          test -s "$APK"
+          mkdir -p release
+          cp "$APK" release/NezlamnyiRubizh-Android.apk
+          sha256sum release/NezlamnyiRubizh-Android.apk
+          du -h release/NezlamnyiRubizh-Android.apk
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Unity-Android-APK
+          path: release/NezlamnyiRubizh-Android.apk
+          if-no-files-found: error
+          retention-days: 14

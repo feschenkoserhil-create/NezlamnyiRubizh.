@@ -77,6 +77,25 @@ namespace NezlamnyiRubizh.World
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
 
+#if UNITY_EDITOR
+            // The scene bootstrap generates terrain before saving the scene. Persist
+            // this mesh as a real project asset so the saved scene never references
+            // a transient editor-only mesh object.
+            if (!Application.isPlaying)
+            {
+                if (!UnityEditor.AssetDatabase.IsValidFolder("Assets/Game"))
+                    UnityEditor.AssetDatabase.CreateFolder("Assets", "Game");
+                if (!UnityEditor.AssetDatabase.IsValidFolder("Assets/Game/GeneratedMeshes"))
+                    UnityEditor.AssetDatabase.CreateFolder("Assets/Game", "GeneratedMeshes");
+                const string terrainMeshPath = "Assets/Game/GeneratedMeshes/TacticalTerrain_Procedural.asset";
+                Mesh oldTerrainMesh = UnityEditor.AssetDatabase.LoadAssetAtPath<Mesh>(terrainMeshPath);
+                if (oldTerrainMesh != null)
+                    UnityEditor.AssetDatabase.DeleteAsset(terrainMeshPath);
+                UnityEditor.AssetDatabase.CreateAsset(mesh, terrainMeshPath);
+                mesh = UnityEditor.AssetDatabase.LoadAssetAtPath<Mesh>(terrainMeshPath);
+            }
+#endif
+
             var filter = GetComponent<MeshFilter>();
             var collider = GetComponent<MeshCollider>();
             filter.sharedMesh = null;

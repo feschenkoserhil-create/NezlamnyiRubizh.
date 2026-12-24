@@ -98,6 +98,120 @@ jobs:
           s = s.replace("var distance := rescuer.global_position.distance_to(candidate.global_position)", "var distance: float = rescuer.global_position.distance_to(candidate.global_position)")
           s = s.replace("var delta := event.position - last_pos", "var delta: Vector2 = event.position - last_pos")
           hud.write_text(s)
+
+          # Fix the reported Android spawn/rendering issue: place the player
+          # on the generated terrain surface instead of hard-coded Y=0.
+          world = root / "scripts/world.gd"
+          w = world.read_text()
+          old_spawn = '''\tvar sector: Vector2 = entry["sector"]
+          \tvar destination := Vector3(sector.x, 0.0, sector.y)
+          \tCitySectorBuilder.build(self, entry)
+          \tglobal_position = destination
+          \tvar player := get_parent().get_node_or_null("Player") as Node3D
+          \tif player:
+          \t\tplayer.global_position = destination + Vector3(0.0, 1.0, 0.0)'''
+          new_spawn = '''\tvar sector: Vector2 = entry["sector"]
+          \t# Spawn at the generated terrain surface; fixed Y=0 buried the player
+          \t# beneath hills (the default Huliaipole sector is about 1.4 m above zero).
+          \tvar ground_height := TerrainBuilder.sample_height(sector.x, sector.y)
+          \tvar destination := Vector3(sector.x, ground_height, sector.y)
+          \tCitySectorBuilder.build(self, entry)
+          \tglobal_position = destination
+          \tvar player := get_parent().get_node_or_null("Player") as Node3D
+          \tif player:
+          \t\tplayer.global_position = destination + Vector3(0.0, 1.0, 0.0)'''
+          if old_spawn not in w:
+              raise SystemExit("Expected world spawn block not found; refusing unsafe patch")
+          world.write_text(w.replace(old_spawn, new_spawn, 1))
+
+          # Give every dynamically-created panel an explicit close action.
+          h = hud.read_text()
+          def replace_once(source, old, new, label):
+              if old not in source:
+                  raise SystemExit("Expected HUD patch point not found: " + label)
+              return source.replace(old, new, 1)
+          h = replace_once(h,
+              '\tpanel.custom_minimum_size = Vector2(300, 190)\n\tadd_child(panel)\n\tvar column := VBoxContainer.new()',
+              '\tpanel.custom_minimum_size = Vector2(300, 190)\n\tpanel.visible = false\n\tadd_child(panel)\n\t_add_quick_panel_toggle(panel, "ОНЛАЙН", "OnlineToggle", 0)\n\tvar column := VBoxContainer.new()',
+              "online panel")
+          h = replace_once(h,
+              '\tnetwork_roster.text = "ГРАВЦІ: 0"\n\tcolumn.add_child(network_roster)',
+              '\tnetwork_roster.text = "ГРАВЦІ: 0"\n\tcolumn.add_child(network_roster)\n\t_add_panel_close_button(panel, column)',
+              "online close")
+          h = replace_once(h,
+              '\tpanel.custom_minimum_size = Vector2(300, 112)\n\tadd_child(panel)\n\tvar column := VBoxContainer.new()',
+              '\tpanel.custom_minimum_size = Vector2(300, 112)\n\tpanel.visible = false\n\tadd_child(panel)\n\t_add_quick_panel_toggle(panel, "ТРАНСПОРТ", "VehicleToggle", 1)\n\tvar column := VBoxContainer.new()',
+              "vehicle panel")
+          h = replace_once(h,
+              '\trefuel_button.pressed.connect(func(): _service_nearest_vehicle("refuel"))\n\tcolumn.add_child(refuel_button)',
+              '\trefuel_button.pressed.connect(func(): _service_nearest_vehicle("refuel"))\n\tcolumn.add_child(refuel_button)\n\t_add_panel_close_button(panel, column)',
+              "vehicle close")
+          h = replace_once(h,
+              '\tpanel.custom_minimum_size = Vector2(300, 142)\n\tadd_child(panel)\n\tvar column := VBoxContainer.new()',
+              '\tpanel.custom_minimum_size = Vector2(300, 142)\n\tpanel.visible = false\n\tadd_child(panel)\n\t_add_quick_panel_toggle(panel, "МЕДИЦИНА", "MedicalToggle", 2)\n\tvar column := VBoxContainer.new()',
+              "medical panel")
+          h = replace_once(h,
+              '\tunload_button.pressed.connect(_unload_transported_patient)\n\tcolumn.add_child(unload_button)',
+              '\tunload_button.pressed.connect(_unload_transported_patient)\n\tcolumn.add_child(unload_button)\n\t_add_panel_close_button(panel, column)',
+              "medical close")
+          helper = '''
+          func _add_quick_panel_toggle(panel: PanelContainer, caption: String, node_name: String, slot: int) -> void:
+          \tvar toggle := Button.new()
+          \ttoggle.name = node_name
+          \ttoggle.text = caption
+          \ttoggle.custom_minimum_size = Vector2(90, 38)
+          \tadd_child(toggle)
+          \ttoggle.pressed.connect(func(): _toggle_quick_panel(panel))
+
+          func _add_panel_close_button(panel: PanelContainer, column: VBoxContainer) -> void:
+          \tvar close_button := Button.new()
+          \tclose_button.text = "ЗАКРИТИ"
+          \tclose_button.pressed.connect(func(): panel.hide())
+          \tcolumn.add_child(close_button)
+
+          func _toggle_quick_panel(selected: PanelContainer) -> void:
+          \tfor panel_name in ["OnlinePanel", "VehicleServicePanel", "MedicalTransportPanel"]:
+          \t\tvar panel := get_node_or_null(panel_name) as PanelContainer
+          \t\tif panel:
+          \t\t\tpanel.visible = panel == selected and not selected.visible
+
+          '''
+          h = replace_once(h, 'func _nearest_medical_vehicle(', helper + 'func _nearest_medical_vehicle(', "quick panel helpers")
+          h = replace_once(h,
+              '\trow.add_child(send_button)\n\ttoggle.pressed.connect(func(): chat_panel.visible = not chat_panel.visible)',
+              '\trow.add_child(send_button)\n\t_add_panel_close_button(chat_panel, column)\n\ttoggle.pressed.connect(func(): chat_panel.visible = not chat_panel.visible)',
+              "chat close")
+          h = replace_once(h,
+              '\t\tbuy.pressed.connect(_buy_shop_item.bind(item_id))\n\t\tcolumn.add_child(buy)',
+              '\t\tbuy.pressed.connect(_buy_shop_item.bind(item_id))\n\t\tcolumn.add_child(buy)\n\t_add_panel_close_button(panel, column)',
+              "shop close")
+          h = replace_once(h,
+              '\t\tcolumn.add_child(row)\n\nfunc _use_inventory_item',
+              '\t\tcolumn.add_child(row)\n\t_add_panel_close_button(panel, column)\n\nfunc _use_inventory_item',
+              "inventory close")
+          h = replace_once(h,
+              '\t\tcolumn.add_child(role_button)\n\n\nfunc _build_spawn_panel',
+              '\t\tcolumn.add_child(role_button)\n\t_add_panel_close_button(panel, column)\n\n\nfunc _build_spawn_panel',
+              "role close")
+          h = replace_once(h,
+              '\tcolumn.add_child(apply_button)\n\nfunc _refresh_spawn_city_options',
+              '\tcolumn.add_child(apply_button)\n\t_add_panel_close_button(panel, column)\n\nfunc _refresh_spawn_city_options',
+              "spawn close")
+          layout_marker = '\tvar squad := get_node_or_null("Squad") as Control\n\tif squad:\n\t\tsquad.offset_left = -220.0\n\t\tsquad.offset_right = -18.0\n\t\tsquad.offset_top = 82.0\n\t\tsquad.offset_bottom = 210.0'
+          layout_add = layout_marker + '''
+          \tvar quick_names := ["OnlineToggle", "VehicleToggle", "MedicalToggle"]
+          \tfor i in range(quick_names.size()):
+          \t\tvar toggle := get_node_or_null(quick_names[i]) as Control
+          \t\tif toggle:
+          \t\t\ttoggle.position = Vector2(maxf(8.0, viewport_size.x - 294.0 + float(i) * 96.0), 48.0)
+          \t\t\ttoggle.size = Vector2(90.0, 38.0)
+          \tfor panel_name in ["OnlinePanel", "VehicleServicePanel", "MedicalTransportPanel"]:
+          \t\tvar panel := get_node_or_null(panel_name) as Control
+          \t\tif panel:
+          \t\t\tpanel.position = Vector2(maxf(8.0, viewport_size.x - minf(308.0, viewport_size.x - 16.0)), 92.0)
+          \t\t\tpanel.custom_minimum_size.x = minf(300.0, viewport_size.x - 16.0)'''
+          h = replace_once(h, layout_marker, layout_add, "responsive quick panel layout")
+          hud.write_text(h)
           PY
           grep -n 'var AMBIENT\|var ENGINE' "$PROJECT_DIR/scripts/audio_manager.gd"
           grep -n 'HamletLane' "$PROJECT_DIR/scripts/terrain_builder.gd"

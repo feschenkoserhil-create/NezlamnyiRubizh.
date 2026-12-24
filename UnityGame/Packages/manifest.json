@@ -1,0 +1,10 @@
+{
+  "dependencies": {
+    "com.unity.render-pipelines.universal": "17.0.3",
+    "com.unity.netcode.gameobjects": "2.4.2",
+    "com.unity.transport": "2.5.1",
+    "com.unity.inputsystem": "1.11.2",
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.modules.ui": "1.0.0"
+  }
+}

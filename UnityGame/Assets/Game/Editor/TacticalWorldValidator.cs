@@ -108,6 +108,12 @@ namespace NezlamnyiRubizh.EditorTools
                     GameObject rifle = so.FindProperty("rifleModel").objectReferenceValue as GameObject;
                     if (rifle == null)
                         errors.Add("Assault rifle GLB is not imported or assigned to NetworkSoldierVisuals.");
+                    GameObject marksman = so.FindProperty("marksmanModel").objectReferenceValue as GameObject;
+                    if (marksman == null)
+                        errors.Add("DMR GLB is not imported or assigned to NetworkSoldierVisuals.");
+                    GameObject shotgun = so.FindProperty("shotgunModel").objectReferenceValue as GameObject;
+                    if (shotgun == null)
+                        errors.Add("Pump shotgun GLB is not imported or assigned to NetworkSoldierVisuals.");
                 }
             }
 

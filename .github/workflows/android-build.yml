@@ -26,7 +26,7 @@ jobs:
           set -euo pipefail
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -x "$SDKMANAGER" || { echo "Android sdkmanager not found"; exit 1; }
-          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" --licenses < <(yes)
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Install Godot 4.7.2

@@ -66,19 +66,85 @@ jobs:
           import re
           s = re.sub(r'preload\(("res://assets/audio/[^"]+\.wav")\)', r'load(\1)', s)
           audio.write_text(s)
-          preset = root / "export_presets.cfg"
-          p = preset.read_text()
-          marker = 'name="Android"'
-          if marker not in p:
-              raise SystemExit("Android export preset section missing")
-          start = p.index(marker)
-          end = p.find("\n\n", start)
-          if end < 0:
-              end = len(p)
-          section = p[start:end]
-          if 'texture_format/etc2=' not in section:
-              p = p[:end] + '\ntexture_format/etc2=true' + p[end:]
-          preset.write_text(p)
+          # Android requires ETC2/ASTC import in project rendering settings.
+          # This is a project setting, NOT an export-preset texture_format flag.
+          project = root / "project.godot"
+          p = project.read_text()
+          import re
+          if re.search(r'(?m)^textures/vram_compression/import_etc2_astc=', p):
+              p = re.sub(r'(?m)^textures/vram_compression/import_etc2_astc=.*          terrain = root / "scripts/terrain_builder.gd"
+          s = terrain.read_text()
+          bad = '\n\t_add_road(parent, "HamletLane_%02d" % i, Vector3(x - 8.0, 0.025, z + 17.0), Vector3(28.0, 0.05, 3.2), Color(0.29, 0.25, 0.19))'
+          good = '\n\t\t_add_road(parent, "HamletLane_%02d" % i, Vector3(x - 8.0, 0.025, z + 17.0), Vector3(28.0, 0.05, 3.2), Color(0.29, 0.25, 0.19))'
+          if bad not in s:
+              raise SystemExit("Expected misplaced HamletLane road line not found; refusing unsafe patch")
+          terrain.write_text(s.replace(bad, good, 1))
+          hud = root / "scripts/hud.gd"
+          s = hud.read_text()
+          s = s.replace("var distance := local_player.global_position.distance_to(vehicle.global_position)", "var distance: float = local_player.global_position.distance_to(vehicle.global_position)")
+          s = s.replace("var distance := rescuer.global_position.distance_to(candidate.global_position)", "var distance: float = rescuer.global_position.distance_to(candidate.global_position)")
+          s = s.replace("var delta := event.position - last_pos", "var delta: Vector2 = event.position - last_pos")
+          hud.write_text(s)
+          PY
+          grep -n 'var AMBIENT\|var ENGINE' "$PROJECT_DIR/scripts/audio_manager.gd"
+          grep -n 'HamletLane' "$PROJECT_DIR/scripts/terrain_builder.gd"
+          grep -n 'var distance: float\|var delta: Vector2' "$PROJECT_DIR/scripts/hud.gd"
+
+      - name: Diagnose Godot project sources
+        shell: bash
+        run: |
+          set +e
+          echo '--- audio_manager.gd ---'
+          nl -ba "$PROJECT_DIR/scripts/audio_manager.gd" | sed -n '1,100p'
+          echo '--- player.gd ---'
+          nl -ba "$PROJECT_DIR/scripts/player.gd" | sed -n '1,180p'
+          echo '--- world.gd ---'
+          nl -ba "$PROJECT_DIR/scripts/world.gd" | sed -n '1,180p'
+          echo '--- hud.gd ---'
+          nl -ba "$PROJECT_DIR/scripts/hud.gd" | sed -n '1,180p'
+          echo '--- audio files ---'
+          find "$PROJECT_DIR/assets/audio" -maxdepth 1 -type f -print -exec file {} ;
+          echo '--- terrain_builder.gd around failing line ---'
+          nl -ba "$PROJECT_DIR/scripts/terrain_builder.gd" | sed -n '250,315p'
+          echo '--- hud.gd failing ranges ---'
+          nl -ba "$PROJECT_DIR/scripts/hud.gd" | sed -n '145,215p;405,435p;660,690p'
+          echo '--- audio files (file type and size) ---'
+          find "$PROJECT_DIR/assets/audio" -maxdepth 1 -type f -print0 | while IFS= read -r -d '' f; do file "$f"; wc -c "$f"; done
+          echo '--- Android export preset texture flags ---'
+          grep -n -E 'texture|etc2|astc|vram' "$PROJECT_DIR/export_presets.cfg"
+          echo '--- project settings rendering ---'
+          grep -n -E 'texture|compression|renderer' "$PROJECT_DIR/project.godot"
+
+      - name: Import project
+        run: godot --headless --editor --path "$PROJECT_DIR" --import
+
+      - name: Verify Android export preset
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f "$PROJECT_DIR/export_presets.cfg" || { echo "export_presets.cfg missing; Android export preset must be configured"; exit 1; }
+          grep -q 'name="Android"' "$PROJECT_DIR/export_presets.cfg" || { echo "Android export preset named Android not found"; exit 1; }
+
+      - name: Build Android APK
+        run: |
+          mkdir -p build
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android" build/NezlamnyiRubizh.apk
+          test -s build/NezlamnyiRubizh.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NezlamnyiRubizh-APK
+          path: build/NezlamnyiRubizh.apk
+          if-no-files-found: error
+, 'textures/vram_compression/import_etc2_astc=true', p)
+          elif "[rendering]" in p:
+              p = p.replace("[rendering]", "[rendering]\n\ntextures/vram_compression/import_etc2_astc=true", 1)
+          else:
+              p += "\n[rendering]\n\ntextures/vram_compression/import_etc2_astc=true\n"
+          project.write_text(p)
+          if "textures/vram_compression/import_etc2_astc=true" not in p:
+              raise SystemExit("Failed to enable ETC2/ASTC import in project.godot")
           terrain = root / "scripts/terrain_builder.gd"
           s = terrain.read_text()
           bad = '\n\t_add_road(parent, "HamletLane_%02d" % i, Vector3(x - 8.0, 0.025, z + 17.0), Vector3(28.0, 0.05, 3.2), Color(0.29, 0.25, 0.19))'

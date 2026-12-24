@@ -18,7 +18,7 @@ namespace NezlamnyiRubizh.Player
         private float nextSendAt;
         private float nextServerInputAt;
         private bool jumpPending;
-        private Transform localCamera;
+        [SerializeField] private Transform localCamera;
         private CombatHealth health;
 
         private void Awake()
@@ -37,7 +37,7 @@ namespace NezlamnyiRubizh.Player
             }
             motor.enabled = IsServer;
             motor.SetExternalNetworkInputMode(IsServer);
-            if (IsOwner && Camera.main != null) localCamera = Camera.main.transform;
+            if (IsOwner && localCamera == null && Camera.main != null) localCamera = Camera.main.transform;
         }
 
         private void Update()

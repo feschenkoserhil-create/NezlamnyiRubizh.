@@ -50,13 +50,11 @@ namespace NezlamnyiRubizh.Player
         private IEnumerator RespawnAfterDelay()
         {
             yield return new WaitForSeconds(respawnDelay);
-            if (IsSpawned && IsServer && health != null && !health.IsDead)
-            {
-                respawnRoutine = null;
-                yield break;
-            }
 
-            if (IsSpawned && IsServer)
+            // Never restore health until the server has actually moved the player
+            // to a valid faction spawn. If the scene is still initializing or its
+            // spawn points are not ready, keep the player dead and retry safely.
+            while (IsSpawned && IsServer && health != null && health.IsDead)
             {
                 if (spawnCoordinator == null)
                     spawnCoordinator = FindFirstObjectByType<NetworkPlayerSpawnCoordinator>();
@@ -64,14 +62,17 @@ namespace NezlamnyiRubizh.Player
                 if (spawnCoordinator != null)
                 {
                     if (motor != null) motor.ResetMotion();
-                    spawnCoordinator.RefreshPlayerSpawn(OwnerClientId);
-                    health.RestoreServerHealth();
+                    if (spawnCoordinator.RefreshPlayerSpawn(OwnerClientId))
+                    {
+                        health.RestoreServerHealth();
+                        respawnRoutine = null;
+                        yield break;
+                    }
                 }
-                else
-                {
-                    Debug.LogError("Player respawn failed: no NetworkPlayerSpawnCoordinator in the active scene.", this);
-                }
+
+                yield return new WaitForSeconds(2f);
             }
+
             respawnRoutine = null;
         }
     }

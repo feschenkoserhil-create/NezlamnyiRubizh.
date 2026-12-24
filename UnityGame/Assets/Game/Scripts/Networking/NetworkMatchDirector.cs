@@ -49,11 +49,11 @@ namespace NezlamnyiRubizh.Networking
         {
             if (!IsServer || winner.Value != (byte)MatchWinner.None) return;
 
-            timeRemaining.Value = Mathf.Max(0f, timeRemaining.Value - Time.deltaTime);
             sampleTimer += Time.deltaTime;
             if (sampleTimer < sampleInterval) return;
             float elapsed = sampleTimer;
             sampleTimer = 0f;
+            timeRemaining.Value = Mathf.Max(0f, timeRemaining.Value - elapsed);
 
             int zsu = 0;
             int occupier = 0;

@@ -34,6 +34,39 @@ jobs:
             exit 1
           fi
 
+      - name: Download free licensed game assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOLDIERS="UnityGame/Assets/Game/Models/Soldiers"
+          WEAPONS="UnityGame/Assets/Game/Models/Weapons"
+          VEHICLES="UnityGame/Assets/Game/Models/Vehicles"
+          CREDITS="UnityGame/Assets/StreamingAssets"
+          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$CREDITS"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/infantry-soldier.glb" -o "$SOLDIERS/InfantrySoldier.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/combat-medic.glb" -o "$SOLDIERS/CombatMedic.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/desert-soldier.glb" -o "$SOLDIERS/DesertSoldier.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/winter-soldier.glb" -o "$SOLDIERS/WinterSoldier.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/assault-rifle/v1/lod0.glb" -o "$WEAPONS/AssaultRifle.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/military-utility-vehicle/v1/lod0.glb" -o "$VEHICLES/MilitaryUtilityVehicle.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/tracked-infantry-fighting-vehicle/v1/lod0.glb" -o "$VEHICLES/TrackedInfantryFightingVehicle.glb"
+          for file in "$SOLDIERS"/*.glb "$WEAPONS"/*.glb "$VEHICLES"/*.glb; do
+            test -s "$file"
+            size="$(wc -c < "$file")"
+            test "$size" -gt 100000
+            echo "$file $size bytes"
+          done
+          cat > "$CREDITS/THIRD_PARTY_NOTICES.txt" <<'EOF'
+          SOLDIER MODELS
+          Four rigged GLB soldier models (Infantry Soldier, Combat Medic, Desert Soldier, Winter Soldier)
+          by vinish.dev. Licensed CC BY 4.0. Attribution: "Models by vinish.dev
+          (https://vinish.dev/free-3d-models/), CC BY 4.0". Generic fictional uniforms; not real unit insignia.
+          
+          WEAPON AND VEHICLE MODELS
+          Assault Rifle, Military Utility Vehicle and Tracked Infantry Fighting Vehicle by tevy.dev.
+          CC0. Source: https://tevy.dev/models/
+          EOF
+
       - name: Generate tactical world scene and network player prefab
         uses: game-ci/unity-builder@v4
         env:

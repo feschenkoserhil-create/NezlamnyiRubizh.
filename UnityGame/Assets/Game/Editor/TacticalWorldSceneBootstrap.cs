@@ -234,12 +234,15 @@ namespace NezlamnyiRubizh.EditorTools
 
         private static void BuildSectorObjects(TacticalRegion[] regions, TacticalWorldGenerator terrain)
         {
+            const string materialFolder = "Assets/Game/GeneratedMaterials";
+            if (!AssetDatabase.IsValidFolder(materialFolder))
+                AssetDatabase.CreateFolder("Assets/Game", "GeneratedMaterials");
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
-            Material zsuMaterial = new Material(shader) { name = "SectorMarker_ZSU" };
-            zsuMaterial.color = new Color(0.12f, 0.38f, 0.72f);
-            Material occupierMaterial = new Material(shader) { name = "SectorMarker_Occupier" };
-            occupierMaterial.color = new Color(0.62f, 0.16f, 0.13f);
+            Material zsuMaterial = LoadOrCreateMaterial(materialFolder + "/SectorMarker_ZSU.mat",
+                "SectorMarker_ZSU", shader, new Color(0.12f, 0.38f, 0.72f));
+            Material occupierMaterial = LoadOrCreateMaterial(materialFolder + "/SectorMarker_Occupier.mat",
+                "SectorMarker_Occupier", shader, new Color(0.62f, 0.16f, 0.13f));
 
             foreach (TacticalRegion region in regions)
             {
@@ -273,6 +276,21 @@ namespace NezlamnyiRubizh.EditorTools
                 label.characterSize = 0.12f;
                 label.color = Color.white;
             }
+            AssetDatabase.SaveAssets();
+        }
+
+        private static Material LoadOrCreateMaterial(string path, string materialName, Shader shader, Color color)
+        {
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader) { name = materialName };
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = shader;
+            material.color = color;
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         private static Transform CreateSpawn(string objectName, Vector3 position, float yaw, TacticalWorldGenerator terrain)

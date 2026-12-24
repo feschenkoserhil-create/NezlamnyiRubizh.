@@ -64,7 +64,7 @@ namespace NezlamnyiRubizh.EditorTools
                 var wheelObject = new GameObject("WHEEL_COLLIDER_" + wheelNames[i]);
                 wheelObject.transform.SetParent(root.transform, false);
                 wheelObject.transform.position = mesh.position;
-                wheelObject.transform.rotation = mesh.rotation;
+                wheelObject.transform.rotation = root.transform.rotation;
                 WheelCollider wheel = wheelObject.AddComponent<WheelCollider>();
                 Renderer renderer = mesh.GetComponentInChildren<Renderer>(true);
                 float radius = renderer != null ? renderer.bounds.extents.y : 0.48f;

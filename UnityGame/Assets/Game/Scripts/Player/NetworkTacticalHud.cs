@@ -237,6 +237,17 @@ namespace NezlamnyiRubizh.Player
             string ammo = weapon != null ? weapon.Magazine + " / " + weapon.ReserveAmmo : "—";
             GUI.Label(new Rect(x + 12, bottomY, width - 24, 20), "ЗДОРОВ'Я  " + hp + "     БОЄПРИПАСИ  " + ammo, headingStyle);
 
+            if (health != null && health.IsDead)
+            {
+                Rect deathPanel = new Rect(Screen.width / scale * 0.5f - 170f,
+                    Screen.height / scale * 0.5f - 52f, 340f, 104f);
+                GUI.Box(deathPanel, GUIContent.none);
+                GUI.Label(new Rect(deathPanel.x + 12f, deathPanel.y + 16f,
+                    deathPanel.width - 24f, 30f), "ВИ ПОЛЯГЛИ", headingStyle);
+                GUI.Label(new Rect(deathPanel.x + 12f, deathPanel.y + 52f,
+                    deathPanel.width - 24f, 24f), "Очікуйте відродження на точці своєї фракції", lineStyle);
+            }
+
             GUI.matrix = oldMatrix;
         }
     }

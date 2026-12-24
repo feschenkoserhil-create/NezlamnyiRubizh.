@@ -66,18 +66,21 @@ jobs:
           import re
           s = re.sub(r'preload\(("res://assets/audio/[^"]+\.wav")\)', r'load(\1)', s)
           audio.write_text(s)
-          # Android ETC2/ASTC is a project rendering setting, not an export option.
+          # Godot's exact project setting path includes the rendering/ prefix.
           project = root / "project.godot"
           p = project.read_text()
-          setting = "textures/vram_compression/import_etc2_astc=true"
-          if setting not in p:
+          import re
+          key = "rendering/textures/vram_compression/import_etc2_astc"
+          if re.search(r'(?m)^' + re.escape(key) + r'=', p):
+              p = re.sub(r'(?m)^' + re.escape(key) + r'=.*$', key + "=true", p)
+          else:
               if "[rendering]" in p:
-                  p = p.replace("[rendering]", "[rendering]\n\n" + setting, 1)
+                  p = p.replace("[rendering]", "[rendering]\\n\\n" + key + "=true", 1)
               else:
-                  p += "\n[rendering]\n\n" + setting + "\n"
+                  p += "\\n[rendering]\\n\\n" + key + "=true\\n"
           project.write_text(p)
-          if setting not in project.read_text():
-              raise SystemExit("ETC2/ASTC project setting was not written")
+          if not re.search(r'(?m)^' + re.escape(key) + r'=true$', project.read_text()):
+              raise SystemExit("Godot ETC2/ASTC setting was not enabled")
           terrain = root / "scripts/terrain_builder.gd"
           s = terrain.read_text()
           bad = '\n\t_add_road(parent, "HamletLane_%02d" % i, Vector3(x - 8.0, 0.025, z + 17.0), Vector3(28.0, 0.05, 3.2), Color(0.29, 0.25, 0.19))'

@@ -1,5 +1,6 @@
 using Unity.Netcode;
 using UnityEngine;
+using NezlamnyiRubizh.Combat;
 
 namespace NezlamnyiRubizh.Player
 {
@@ -18,10 +19,12 @@ namespace NezlamnyiRubizh.Player
         private float nextServerInputAt;
         private bool jumpPending;
         private Transform localCamera;
+        private CombatHealth health;
 
         private void Awake()
         {
             if (motor == null) motor = GetComponent<ThirdPersonMotor>();
+            health = GetComponent<CombatHealth>();
         }
 
         public override void OnNetworkSpawn()
@@ -59,6 +62,12 @@ namespace NezlamnyiRubizh.Player
         {
             if (!IsServer || motor == null || rpcParams.Receive.SenderClientId != OwnerClientId)
                 return;
+            if (health != null && health.IsDead)
+            {
+                motor.SetMoveInput(Vector2.zero);
+                motor.SetSprint(false);
+                return;
+            }
             if (Time.unscaledTime < nextServerInputAt) return;
             nextServerInputAt = Time.unscaledTime + 1f / sendRate;
             if (float.IsNaN(cameraYaw) || float.IsInfinity(cameraYaw)) return;

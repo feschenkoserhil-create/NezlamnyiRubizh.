@@ -126,6 +126,36 @@ jobs:
       - name: Import project
         run: godot --headless --editor --path "$PROJECT_DIR" --import
 
+      - name: Smoke-test dedicated ENet server
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG="$RUNNER_TEMP/nezlamnyi-server-smoke.log"
+          godot --headless --path "$PROJECT_DIR" -- --server --port=24561 --max-clients=2 >"$LOG" 2>&1 &
+          SERVER_PID=$!
+          cleanup() { kill "$SERVER_PID" 2>/dev/null || true; wait "$SERVER_PID" 2>/dev/null || true; }
+          trap cleanup EXIT
+          for attempt in $(seq 1 20); do
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+              cat "$LOG"
+              echo "Dedicated server exited before opening its UDP port"
+              exit 1
+            fi
+            if ss -lunH | grep -Eq '(:|\\])24561[[:space:]]'; then
+              if grep -Eq 'SCRIPT ERROR:|Parse Error:|ERROR:' "$LOG"; then
+                cat "$LOG"
+                exit 1
+              fi
+              echo "PASS: dedicated ENet server opened UDP 24561"
+              cat "$LOG"
+              exit 0
+            fi
+            sleep 0.5
+          done
+          cat "$LOG"
+          echo "Dedicated ENet server did not open UDP 24561"
+          exit 1
+
       - name: Verify Android export preset
         shell: bash
         run: |
@@ -138,6 +168,7 @@ jobs:
           mkdir -p "$PROJECT_DIR/build"
           godot --headless --path "$PROJECT_DIR" --export-debug "Android" "build/NezlamnyiRubizh.apk"
           test -s "$PROJECT_DIR/build/NezlamnyiRubizh.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$PROJECT_DIR/build/NezlamnyiRubizh.apk"
 
       - name: Package patched Godot project
         shell: bash

@@ -7,12 +7,14 @@ namespace NezlamnyiRubizh.Vehicles
         [SerializeField] private VehicleDriveController vehicle;
         [SerializeField] private AudioSource engine;
         [SerializeField] private AudioSource horn;
+        [SerializeField] private NetworkVehicleWheelVisualSync wheelVisualSync;
         [SerializeField] private float idlePitch = 0.8f;
         [SerializeField] private float maxPitch = 2.1f;
 
         private void Awake()
         {
             if (vehicle == null) vehicle = GetComponentInParent<VehicleDriveController>();
+            if (wheelVisualSync == null) wheelVisualSync = GetComponentInParent<NetworkVehicleWheelVisualSync>();
             if (engine != null)
             {
                 engine.playOnAwake = false;

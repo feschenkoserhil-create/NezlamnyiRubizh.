@@ -1,0 +1,218 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using NezlamnyiRubizh.World;
+
+namespace NezlamnyiRubizh.EditorTools
+{
+    /// <summary>
+    /// Adds low-cost forest belts and destructible-looking tactical cover geometry
+    /// to the generated world. This is procedural scene dressing, not final photoreal art.
+    /// </summary>
+    public static class TacticalEnvironmentBuilder
+    {
+        private const string RootName = "TACTICAL FORESTS AND COVER";
+        private const string MeshPath = "Assets/Game/GeneratedMeshes/LowPolyPineTree.asset";
+        private const string Materials = "Assets/Game/GeneratedMaterials";
+
+        public static void Build(TacticalWorldGenerator terrain)
+        {
+            if (terrain == null) throw new ArgumentNullException(nameof(terrain));
+            GameObject old = GameObject.Find(RootName);
+            if (old != null) UnityEngine.Object.DestroyImmediate(old);
+            EnsureFolder("Assets/Game");
+            EnsureFolder("Assets/Game/GeneratedMeshes");
+            EnsureFolder(Materials);
+
+            var root = new GameObject(RootName);
+            Material treeMaterial = MakeMaterial("Pine_Foliage", new Color(0.13f, 0.24f, 0.16f));
+            Material trunkMaterial = MakeMaterial("Pine_Bark", new Color(0.22f, 0.16f, 0.10f));
+            Material sandbagMaterial = MakeMaterial("Sandbag_Olive", new Color(0.39f, 0.39f, 0.27f));
+            Material barrierMaterial = MakeMaterial("Cover_Concrete", new Color(0.42f, 0.43f, 0.39f));
+            Mesh treeMesh = LoadOrCreateTreeMesh();
+
+            var forests = new[]
+            {
+                new Vector3(-790f, 0f, -430f),
+                new Vector3(-330f, 0f, 40f),
+                new Vector3(40f, 0f, 760f),
+                new Vector3(760f, 0f, 790f),
+                new Vector3(850f, 0f, -440f),
+                new Vector3(-850f, 0f, 850f),
+                new Vector3(120f, 0f, -880f)
+            };
+            var rng = new System.Random(24122526);
+            int treeIndex = 0;
+            for (int patch = 0; patch < forests.Length; patch++)
+            {
+                Vector3 center = forests[patch];
+                int count = patch == 3 ? 28 : 42;
+                for (int i = 0; i < count; i++)
+                {
+                    float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
+                    float radius = Mathf.Sqrt((float)rng.NextDouble()) * (patch == 3 ? 95f : 125f);
+                    float x = Mathf.Clamp(center.x + Mathf.Cos(angle) * radius, -990f, 990f);
+                    float z = Mathf.Clamp(center.z + Mathf.Sin(angle) * radius, -990f, 990f);
+                    Vector3 position = new Vector3(x, terrain.SampleHeight(x, z), z);
+                    float scale = 0.78f + (float)rng.NextDouble() * 0.52f;
+                    CreateTree(root.transform, treeMesh, position, scale,
+                        (float)rng.NextDouble() * 360f, treeMaterial, trunkMaterial, treeIndex++);
+                }
+            }
+
+            SectorCapturePoint[] sectors = UnityEngine.Object.FindObjectsByType<SectorCapturePoint>(
+                FindObjectsSortMode.None);
+            foreach (SectorCapturePoint sector in sectors)
+                if (sector != null) BuildSectorCover(root.transform, sector, sandbagMaterial,
+                    barrierMaterial, terrain);
+
+            Debug.Log("[Nezlamnyi Rubizh] Environment dressing generated: " +
+                treeIndex + " pine trees and " + sectors.Length + " sector cover sites.");
+            AssetDatabase.SaveAssets();
+        }
+
+        private static void BuildSectorCover(Transform root, SectorCapturePoint sector,
+            Material sandbag, Material concrete, TacticalWorldGenerator terrain)
+        {
+            Vector3 center = sector.transform.position;
+            for (int i = 0; i < 6; i++)
+            {
+                float angle = i * Mathf.PI / 3f;
+                float x = center.x + Mathf.Cos(angle) * 10.5f;
+                float z = center.z + Mathf.Sin(angle) * 10.5f;
+                float y = terrain.SampleHeight(x, z);
+                GameObject bag = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                bag.name = "SANDBAG_COVER_" + sector.name + "_" + i;
+                bag.transform.SetParent(root, false);
+                bag.transform.position = new Vector3(x, y + 0.42f, z);
+                bag.transform.rotation = Quaternion.Euler(0f, -angle * Mathf.Rad2Deg, 0f);
+                bag.transform.localScale = new Vector3(2.8f, 0.82f, 0.72f);
+                bag.GetComponent<Renderer>().sharedMaterial = sandbag;
+            }
+
+            for (int i = 0; i < 2; i++)
+            {
+                float angle = (i == 0 ? 0.5f : 3.5f) * Mathf.PI / 3f;
+                float x = center.x + Mathf.Cos(angle) * 17f;
+                float z = center.z + Mathf.Sin(angle) * 17f;
+                float y = terrain.SampleHeight(x, z);
+                GameObject barrier = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                barrier.name = "CONCRETE_BARRIER_" + sector.name + "_" + i;
+                barrier.transform.SetParent(root, false);
+                barrier.transform.position = new Vector3(x, y + 0.65f, z);
+                barrier.transform.rotation = Quaternion.Euler(0f, -angle * Mathf.Rad2Deg, 0f);
+                barrier.transform.localScale = new Vector3(3.6f, 1.3f, 0.9f);
+                barrier.GetComponent<Renderer>().sharedMaterial = concrete;
+            }
+        }
+
+        private static void CreateTree(Transform parent, Mesh mesh, Vector3 position, float scale,
+            float yaw, Material foliage, Material bark, int index)
+        {
+            var tree = new GameObject("PINE_TREE_" + index.ToString("000"));
+            tree.transform.SetParent(parent, false);
+            tree.transform.position = position;
+            tree.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            tree.transform.localScale = Vector3.one * scale;
+            var filter = tree.AddComponent<MeshFilter>();
+            filter.sharedMesh = mesh;
+            var renderer = tree.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials = new[] { bark, foliage };
+            var collider = tree.AddComponent<CapsuleCollider>();
+            collider.center = new Vector3(0f, 2.1f, 0f);
+            collider.radius = 0.28f;
+            collider.height = 4.2f;
+        }
+
+        private static Mesh LoadOrCreateTreeMesh()
+        {
+            Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(MeshPath);
+            if (existing != null) return existing;
+
+            var vertices = new List<Vector3>();
+            var trunkTriangles = new List<int>();
+            var leafTriangles = new List<int>();
+            AppendCylinder(vertices, trunkTriangles, 0.22f, 4.5f, 10);
+            AppendCone(vertices, leafTriangles, 1.55f, 2.7f, 2.1f, 9);
+            AppendCone(vertices, leafTriangles, 1.18f, 3.75f, 2.0f, 9);
+            AppendCone(vertices, leafTriangles, 0.78f, 4.8f, 1.75f, 9);
+
+            var mesh = new Mesh { name = "LowPolyPineTree" };
+            mesh.SetVertices(vertices);
+            mesh.subMeshCount = 2;
+            mesh.SetTriangles(trunkTriangles, 0);
+            mesh.SetTriangles(leafTriangles, 1);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, MeshPath);
+            return mesh;
+        }
+
+        private static void AppendCylinder(List<Vector3> vertices, List<int> triangles,
+            float radius, float height, int sides)
+        {
+            int start = vertices.Count;
+            for (int ring = 0; ring < 2; ring++)
+            {
+                float y = ring == 0 ? 0f : height;
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = i * Mathf.PI * 2f / sides;
+                    vertices.Add(new Vector3(Mathf.Cos(a) * radius, y, Mathf.Sin(a) * radius));
+                }
+            }
+            for (int i = 0; i < sides; i++)
+            {
+                int n = (i + 1) % sides;
+                triangles.AddRange(new[] { start + i, start + n, start + sides + n,
+                    start + i, start + sides + n, start + sides + i });
+            }
+        }
+
+        private static void AppendCone(List<Vector3> vertices, List<int> triangles,
+            float radius, float baseY, float height, int sides)
+        {
+            int start = vertices.Count;
+            vertices.Add(new Vector3(0f, baseY + height, 0f));
+            for (int i = 0; i < sides; i++)
+            {
+                float a = i * Mathf.PI * 2f / sides;
+                vertices.Add(new Vector3(Mathf.Cos(a) * radius, baseY,
+                    Mathf.Sin(a) * radius));
+            }
+            for (int i = 0; i < sides; i++)
+                triangles.AddRange(new[] { start, start + 1 + i, start + 1 + (i + 1) % sides });
+        }
+
+        private static Material MakeMaterial(string name, Color color)
+        {
+            string path = Materials + "/" + name + ".mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (shader == null) shader = Shader.Find("Standard");
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.name = name;
+            material.color = color;
+            material.enableInstancing = true;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            int slash = path.LastIndexOf('/');
+            string parent = path.Substring(0, slash);
+            string leaf = path.Substring(slash + 1);
+            EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, leaf);
+        }
+    }
+}
+#endif

@@ -116,7 +116,8 @@ namespace NezlamnyiRubizh.Networking
 
         private Transform PickSpawn(CombatFaction faction)
         {
-            Transform[] points = faction == CombatFaction.ZSU
+            // SBU is a Ukrainian friendly faction and must share the ZSU spawn side.
+            Transform[] points = faction == CombatFaction.ZSU || faction == CombatFaction.SBU
                 ? zsuSpawnPoints : occupierSpawnPoints;
             if (points == null || points.Length == 0) return null;
 

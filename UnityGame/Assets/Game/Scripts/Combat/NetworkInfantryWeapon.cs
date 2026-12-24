@@ -44,8 +44,8 @@ namespace NezlamnyiRubizh.Combat
             faction = GetComponentInParent<FactionIdentity>();
             if (IsServer)
             {
-                magazine.Value = magazineCapacity;
-                reserve.Value = startingReserve;
+                magazine.Value = Mathf.Max(1, magazineCapacity);
+                reserve.Value = Mathf.Max(0, startingReserve);
             }
         }
 
@@ -68,6 +68,7 @@ namespace NezlamnyiRubizh.Combat
         {
             if (!IsServer || reloading.Value || magazine.Value <= 0) return;
             if (rpcParams.Receive.SenderClientId != OwnerClientId) return;
+            if (faction != null && faction.IsDead) return;
 
             float interval = 60f / Mathf.Max(1f, roundsPerMinute);
             if (Time.time < nextAllowedShot) return;
@@ -96,7 +97,8 @@ namespace NezlamnyiRubizh.Combat
         private void ReloadRequestRpc(RpcParams rpcParams = default)
         {
             if (!IsServer || reloading.Value || magazine.Value >= magazineCapacity ||
-                reserve.Value <= 0 || rpcParams.Receive.SenderClientId != OwnerClientId) return;
+                reserve.Value <= 0 || rpcParams.Receive.SenderClientId != OwnerClientId ||
+                (faction != null && faction.IsDead)) return;
             StartCoroutine(ServerReloadRoutine());
         }
 

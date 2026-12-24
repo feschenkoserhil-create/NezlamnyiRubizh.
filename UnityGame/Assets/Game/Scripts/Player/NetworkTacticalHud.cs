@@ -164,8 +164,9 @@ namespace NezlamnyiRubizh.Player
             GUI.Box(new Rect(x, y, width, height), GUIContent.none, panelStyle);
             GUI.Label(new Rect(x + 12, y + 8, width - 24, 24), "НЕЗЛАМНИЙ РУБІЖ  |  ЗАГІН", headingStyle);
 
-            string factionName = identity != null && identity.Faction == CombatFaction.ZSU
-                ? "ЗСУ" : "Окупанти";
+            string factionName = identity == null ? "ЗСУ" :
+                identity.Branch == UnitBranch.SBU ? "СБУ" :
+                identity.Branch == UnitBranch.Occupier ? "Окупанти" : "ЗСУ";
             string callsign = identity != null ? identity.Callsign : "Боєць";
             GUI.Label(new Rect(x + 12, y + 34, width - 24, 22),
                 factionName + "  •  " + callsign, lineStyle);

@@ -33,10 +33,26 @@ jobs:
             echo "::error::UNITY_LICENSE GitHub Actions secret is missing. A Unity Personal license activation file is required by GameCI; no paid subscription is assumed."
             exit 1
           fi
-          if ! find UnityGame/Assets -type f -name '*.unity' -print -quit | grep -q .; then
-            echo "::error::No authored Unity scene exists yet. Refusing to produce an empty or misleading APK."
-            exit 1
-          fi
+
+      - name: Generate tactical world scene and network player prefab
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: UnityGame
+          unityVersion: 6000.0.23f1
+          targetPlatform: Android
+          buildMethod: NezlamnyiRubizh.EditorTools.TacticalWorldSceneBootstrap.BuildSceneForCI
+
+      - name: Validate scene, player prefab and required game assets
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: UnityGame
+          unityVersion: 6000.0.23f1
+          targetPlatform: Android
+          buildMethod: NezlamnyiRubizh.EditorTools.TacticalWorldValidator.Validate
 
       - name: Build Android APK with GameCI
         uses: game-ci/unity-builder@v4

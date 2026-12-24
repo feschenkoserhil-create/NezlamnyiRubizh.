@@ -35,6 +35,9 @@ namespace NezlamnyiRubizh.Vehicles
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
+            if (frontWheels == null) frontWheels = System.Array.Empty<WheelCollider>();
+            if (rearWheels == null) rearWheels = System.Array.Empty<WheelCollider>();
+            if (wheelMeshes == null) wheelMeshes = System.Array.Empty<Transform>();
             body.centerOfMass += Vector3.down * 0.35f;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             int visualCount = wheelMeshes != null ? wheelMeshes.Length : 0;

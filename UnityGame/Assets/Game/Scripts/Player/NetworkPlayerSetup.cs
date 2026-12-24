@@ -4,8 +4,9 @@ using UnityEngine;
 namespace NezlamnyiRubizh.Player
 {
     /// <summary>
-    /// Attach to a player prefab that also has NetworkObject and NetworkTransform.
-    /// Camera and local-only input are enabled only for the owning client.
+    /// Enables camera and presentation-only behaviours for the owning client.
+    /// ThirdPersonMotor is deliberately controlled by NetworkThirdPersonInputRelay:
+    /// the server must simulate every remote player's CharacterController.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public sealed class NetworkPlayerSetup : NetworkBehaviour
@@ -17,8 +18,17 @@ namespace NezlamnyiRubizh.Player
         public override void OnNetworkSpawn()
         {
             bool owner = IsOwner;
-            foreach (Behaviour component in ownerOnlyBehaviours)
-                if (component != null) component.enabled = owner;
+            if (ownerOnlyBehaviours != null)
+            {
+                foreach (Behaviour component in ownerOnlyBehaviours)
+                {
+                    if (component == null || component is ThirdPersonMotor ||
+                        component is NetworkThirdPersonInputRelay)
+                        continue;
+                    component.enabled = owner;
+                }
+            }
+
             if (playerCamera != null) playerCamera.enabled = owner;
             if (audioListener != null) audioListener.enabled = owner;
         }

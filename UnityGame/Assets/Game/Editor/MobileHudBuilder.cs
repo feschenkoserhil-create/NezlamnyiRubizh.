@@ -59,6 +59,8 @@ namespace NezlamnyiRubizh.EditorTools
                 new Vector2(1f, 0f), new Vector2(-155f, 160f), new Vector2(132f, 132f));
             AddWeapon(canvas.transform, "ЗАРЯДИТИ", WeaponTouchAction.Reload,
                 new Vector2(1f, 0f), new Vector2(-315f, 145f), new Vector2(112f, 112f));
+            AddAim(canvas.transform, "ПРИЦІЛ", new Vector2(1f, 0f),
+                new Vector2(-470f, 145f));
             AddRadio(canvas.transform, "РАЦІЯ",
                 new Vector2(1f, 1f), new Vector2(-145f, -145f));
 
@@ -133,6 +135,15 @@ namespace NezlamnyiRubizh.EditorTools
             var so = new SerializedObject(button);
             so.FindProperty("action").enumValueIndex = (int)action;
             so.ApplyModifiedPropertiesWithoutUndo();
+            AddLabel(go.transform, label);
+        }
+
+
+        private static void AddAim(Transform parent, string label, Vector2 anchor, Vector2 position)
+        {
+            GameObject go = MakeImage(label, parent, anchor, anchor, position,
+                new Vector2(112f, 112f), new Color(0.18f, 0.24f, 0.17f, 0.72f));
+            go.AddComponent<TouchAimButton>();
             AddLabel(go.transform, label);
         }
 

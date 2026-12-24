@@ -4,11 +4,6 @@ using NezlamnyiRubizh.Combat;
 
 namespace NezlamnyiRubizh.Player
 {
-    /// <summary>
-    /// Relays owner touch/keyboard input to the server. The server runs the actual
-    /// CharacterController simulation; clients receive movement through NetworkTransform.
-    /// Configure the player's NetworkTransform for server authority.
-    /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public sealed class NetworkThirdPersonInputRelay : NetworkBehaviour
     {
@@ -29,12 +24,7 @@ namespace NezlamnyiRubizh.Player
 
         public override void OnNetworkSpawn()
         {
-            if (motor == null)
-            {
-                Debug.LogError("NetworkThirdPersonInputRelay requires ThirdPersonMotor.");
-                enabled = false;
-                return;
-            }
+            if (motor == null) { Debug.LogError("NetworkThirdPersonInputRelay requires ThirdPersonMotor."); enabled = false; return; }
             motor.enabled = IsServer;
             motor.SetExternalNetworkInputMode(IsServer);
             if (IsOwner && localCamera == null && Camera.main != null) localCamera = Camera.main.transform;
@@ -47,54 +37,40 @@ namespace NezlamnyiRubizh.Player
             Vector2 move = Vector2.ClampMagnitude(motor.CurrentMoveInput, 1f);
             bool sprint = motor.CurrentSprintInput;
             float lean = motor.CurrentLeanInput;
-            bool jump = jumpPending;
-            jumpPending = false;
+            byte stance = (byte)motor.CurrentStance;
+            bool jump = jumpPending; jumpPending = false;
             float yaw = localCamera != null ? localCamera.eulerAngles.y : transform.eulerAngles.y;
-            SubmitInputRpc(move, sprint, jump, lean, yaw);
+            SubmitInputRpc(move, sprint, jump, lean, stance, yaw);
         }
 
-        public void SetLocalCamera(Transform cameraTransform)
-        {
-            if (IsOwner) localCamera = cameraTransform;
-        }
-
-        public void QueueNetworkJump()
-        {
-            if (IsOwner) jumpPending = true;
-        }
+        public void SetLocalCamera(Transform cameraTransform) { if (IsOwner) localCamera = cameraTransform; }
+        public void QueueNetworkJump() { if (IsOwner) jumpPending = true; }
 
         [Rpc(SendTo.Server, RequireOwnership = true)]
-        private void SubmitInputRpc(Vector2 move, bool sprint, bool jump, float lean, float cameraYaw, RpcParams rpcParams = default)
+        private void SubmitInputRpc(Vector2 move, bool sprint, bool jump, float lean, byte stance, float cameraYaw, RpcParams rpcParams = default)
         {
-            if (!IsServer || motor == null || rpcParams.Receive.SenderClientId != OwnerClientId)
-                return;
+            if (!IsServer || motor == null || rpcParams.Receive.SenderClientId != OwnerClientId) return;
             if (health != null && health.IsDead)
             {
-                motor.SetMoveInput(Vector2.zero);
-                motor.SetSprint(false);
-                motor.SetLeanInput(0f);
-                return;
+                motor.SetMoveInput(Vector2.zero); motor.SetSprint(false);
+                motor.SetLeanInput(0f); motor.SetStance(SoldierStance.Standing); return;
             }
             if (Time.unscaledTime < nextServerInputAt) return;
             nextServerInputAt = Time.unscaledTime + 1f / sendRate;
             if (float.IsNaN(cameraYaw) || float.IsInfinity(cameraYaw) ||
-                float.IsNaN(lean) || float.IsInfinity(lean)) return;
+                float.IsNaN(lean) || float.IsInfinity(lean) || stance > (byte)SoldierStance.Prone) return;
             if (move.sqrMagnitude > maximumAcceptedInputMagnitude * maximumAcceptedInputMagnitude)
                 move = Vector2.ClampMagnitude(move, 1f);
-            motor.SetMoveInput(move);
-            motor.SetSprint(sprint);
+            motor.SetStance((SoldierStance)stance);
+            motor.SetMoveInput(move); motor.SetSprint(sprint);
             motor.SetLeanInput(Mathf.Clamp(lean, -1f, 1f));
             motor.SetServerCameraYaw(cameraYaw);
-            if (jump) motor.QueueJump();
+            if (jump && stance == (byte)SoldierStance.Standing) motor.QueueJump();
         }
 
         public override void OnNetworkDespawn()
         {
-            if (motor != null)
-            {
-                motor.SetExternalNetworkInputMode(false);
-                motor.enabled = true;
-            }
+            if (motor != null) { motor.SetExternalNetworkInputMode(false); motor.enabled = true; }
         }
     }
 }

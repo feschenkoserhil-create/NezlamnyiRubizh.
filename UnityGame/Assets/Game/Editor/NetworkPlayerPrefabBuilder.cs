@@ -109,6 +109,7 @@ namespace NezlamnyiRubizh.EditorTools
             var cameraObject = new GameObject("OWNER_THIRD_PERSON_CAMERA");
             cameraObject.transform.SetParent(root.transform, false);
             Camera camera = cameraObject.AddComponent<Camera>();
+            cameraObject.tag = "MainCamera";
             camera.fieldOfView = 72f;
             camera.nearClipPlane = 0.08f;
             camera.farClipPlane = 1200f;

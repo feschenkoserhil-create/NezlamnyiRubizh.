@@ -48,6 +48,20 @@ namespace NezlamnyiRubizh.Player
         public void SetSprint(bool value) => sprintHeld = value;
         public void QueueJump() => jumpQueued = true;
 
+        public void ResetMotion()
+        {
+            moveInput = Vector2.zero;
+            lookInput = Vector2.zero;
+            sprintHeld = false;
+            jumpQueued = false;
+            verticalVelocity = 0f;
+            if (animator != null)
+            {
+                animator.SetFloat("MoveSpeed", 0f);
+                animator.SetBool("Grounded", controller != null && controller.isGrounded);
+            }
+        }
+
         private void ReadDesktopInput()
         {
 #if ENABLE_LEGACY_INPUT_MANAGER

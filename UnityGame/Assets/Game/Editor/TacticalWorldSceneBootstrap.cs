@@ -232,8 +232,9 @@ namespace NezlamnyiRubizh.EditorTools
 
                 var labelObject = new GameObject("LABEL_" + region.Sector);
                 labelObject.transform.SetParent(marker.transform, false);
-                labelObject.transform.localPosition = new Vector3(0f, 1.9f, 0f);
+                labelObject.transform.localPosition = new Vector3(0f, 2.3f, 0f);
                 labelObject.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                labelObject.transform.localScale = new Vector3(1f / 7f, 1f / 0.9f, 1f / 7f);
                 var label = labelObject.AddComponent<TextMesh>();
                 label.text = region.DisplayName;
                 label.anchor = TextAnchor.MiddleCenter;

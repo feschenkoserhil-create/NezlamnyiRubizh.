@@ -112,3 +112,10 @@
 - Camera obstruction hits are ordered by distance and colliders belonging to the controlled soldier hierarchy are ignored, so the camera does not collide with the player's own body.
 - Triggers remain excluded; camera distance is clamped before the nearest external obstruction.
 - Source-level structure check passed. Actual in-editor camera behaviour, mobile frame-time and wall/vehicle edge cases still require Unity runtime validation.
+
+
+## Independent weapon ammunition pools (2026-12-25)
+- Rifle, marksman rifle and shotgun now retain separate server-authoritative magazine and reserve values.
+- Switching weapon saves the current pool and restores the selected weapon's previous pool instead of refilling it. This closes an ammunition duplication/exploit path caused by repeated weapon switching.
+- Firing and completed reloads persist their updated values to the matching weapon pool. The HUD continues to read the active weapon's replicated magazine/reserve values.
+- Static source checks passed; no Unity compile or multiplayer runtime test is available in this environment.

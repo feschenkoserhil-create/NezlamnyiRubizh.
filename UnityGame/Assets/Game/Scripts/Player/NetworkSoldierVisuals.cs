@@ -19,6 +19,10 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private GameObject occupierMale;
         [SerializeField] private GameObject occupierFemale;
         [SerializeField] private RuntimeAnimatorController soldierAnimatorController;
+        [SerializeField] private GameObject rifleModel;
+        [SerializeField] private Vector3 weaponLocalPosition = new Vector3(0.025f, -0.015f, 0.035f);
+        [SerializeField] private Vector3 weaponLocalEulerAngles = new Vector3(0f, 90f, 0f);
+        [SerializeField] private Vector3 weaponLocalScale = Vector3.one * 0.72f;
         [Header("Presentation")]
         [SerializeField] private Transform visualRoot;
         [SerializeField] private Vector3 localPosition;
@@ -35,6 +39,7 @@ namespace NezlamnyiRubizh.Player
         private FactionIdentity factionIdentity;
         private GameObject activeVisual;
         private Animator activeAnimator;
+        private GameObject activeWeapon;
         private ThirdPersonMotor motor;
         private CharacterController characterController;
 
@@ -108,6 +113,40 @@ namespace NezlamnyiRubizh.Player
             }
         }
 
+
+        private void AttachRifle()
+        {
+            if (rifleModel == null || activeVisual == null) return;
+            Transform socket = FindWeaponSocket(activeVisual.transform);
+            if (socket == null)
+            {
+                Debug.LogWarning("No right-hand bone found on soldier model; rifle visual was not attached.", activeVisual);
+                return;
+            }
+
+            activeWeapon = Instantiate(rifleModel, socket, false);
+            activeWeapon.name = "RIFLE_VISUAL";
+            activeWeapon.transform.localPosition = weaponLocalPosition;
+            activeWeapon.transform.localRotation = Quaternion.Euler(weaponLocalEulerAngles);
+            activeWeapon.transform.localScale = weaponLocalScale;
+        }
+
+        private static Transform FindWeaponSocket(Transform root)
+        {
+            string[] accepted =
+            {
+                "righthand", "right_hand", "hand_r", "hand.r", "handr",
+                "mixamorig:righthand", "mixamorig_right hand", "rightwrist", "wrist_r"
+            };
+            foreach (Transform bone in root.GetComponentsInChildren<Transform>(true))
+            {
+                string name = bone.name.Replace(" ", "").ToLowerInvariant();
+                foreach (string candidate in accepted)
+                    if (name.Contains(candidate.Replace(" ", ""))) return bone;
+            }
+            return null;
+        }
+
         private void ApplyReplicatedAnimation()
         {
             if (activeAnimator == null || IsServer) return;
@@ -125,6 +164,7 @@ namespace NezlamnyiRubizh.Player
 
             if (activeVisual != null) Destroy(activeVisual);
             activeVisual = null;
+            activeWeapon = null;
             activeAnimator = null;
 
             if (prefab == null)
@@ -140,6 +180,7 @@ namespace NezlamnyiRubizh.Player
             activeVisual.transform.localRotation = Quaternion.Euler(localEulerAngles);
             activeVisual.transform.localScale = localScale;
             activeAnimator = activeVisual.GetComponentInChildren<Animator>(true);
+            AttachRifle();
             if (activeAnimator != null)
             {
                 activeAnimator.applyRootMotion = false;

@@ -80,3 +80,11 @@
 - Replicated stance state to remote soldier Animator as integer parameter `Stance`; the assigned Animator Controller must define matching stance transitions to show authored kneel/crouch/prone poses.
 - Server-side weapon ray origin now shifts for lean and low stances, allowing firing from those positions. Aim direction still comes from the owner's camera.
 - Important: this is code-level implementation only. Unity compilation, Animator pose authoring/validation, in-game firing tests, and Android device tests have not yet been performed. Existing Animator Controllers without a `Stance` parameter will not display dedicated stance poses.
+
+
+## Follow-up reliability and animation pipeline (2026-12-25)
+- Mobile lean now tracks left/right holds independently. Releasing one finger no longer cancels the opposite lean while that other button is still held.
+- Free asset workflow now downloads the KinemIQ 35-animation FBX package and verifies its published SHA-256 before extraction into `Assets/Game/Animations/CC0`. The archive is CC0; source and digest are recorded in third-party notices.
+- Player prefab builder now scans the soldier model and imported CC0 FBX assets for animation clips, and creates Animator states for kneeling, crouching and prone only when matching clips actually exist. It adds the `Stance` Animator parameter and transitions.
+- The available CC0 set is known to include crouch/locomotion but does not guarantee dedicated kneeling and prone idle clips. The builder logs missing clips rather than inventing fake poses. Dedicated rifle-aiming kneel/prone clips and runtime retarget validation remain outstanding.
+- No Unity Editor compile, import test, scene generation, APK build, or Android multiplayer test has been run in this environment. The source and workflow changes are committed, but the downloaded asset archive has not yet been processed by this repository's workflow.

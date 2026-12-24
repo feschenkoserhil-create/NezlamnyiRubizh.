@@ -140,8 +140,12 @@ namespace NezlamnyiRubizh.Player
             activeVisual.transform.localRotation = Quaternion.Euler(localEulerAngles);
             activeVisual.transform.localScale = localScale;
             activeAnimator = activeVisual.GetComponentInChildren<Animator>(true);
-            if (activeAnimator != null && soldierAnimatorController != null)
-                activeAnimator.runtimeAnimatorController = soldierAnimatorController;
+            if (activeAnimator != null)
+            {
+                activeAnimator.applyRootMotion = false;
+                if (soldierAnimatorController != null)
+                    activeAnimator.runtimeAnimatorController = soldierAnimatorController;
+            }
 
             ThirdPersonMotor motor = GetComponent<ThirdPersonMotor>();
             if (motor != null) motor.SetAnimator(activeAnimator);

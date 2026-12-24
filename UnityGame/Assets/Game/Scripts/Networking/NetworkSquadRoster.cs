@@ -39,7 +39,7 @@ namespace NezlamnyiRubizh.Networking
     public sealed class NetworkSquadRoster : NetworkBehaviour
     {
         [SerializeField, Min(1)] private int membersPerSquad = 4;
-        [SerializeField, Min(1)] private int maxSquadsPerFaction = 16;
+        [SerializeField, Min(1)] private int maxSquadsPerFaction = 25;
         private readonly NetworkList<SquadRosterEntry> members = new NetworkList<SquadRosterEntry>();
 
         public NetworkList<SquadRosterEntry> Members => members;

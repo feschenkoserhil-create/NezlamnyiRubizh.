@@ -31,6 +31,9 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private Vector3 localPosition;
         [SerializeField] private Vector3 localEulerAngles;
         [SerializeField] private Vector3 localScale = Vector3.one;
+        [SerializeField, Range(5f, 35f)] private float leanAngle = 22f;
+        [SerializeField, Range(0f, 0.35f)] private float leanOffset = 0.16f;
+        [SerializeField, Min(1f)] private float leanSmoothing = 12f;
 
         private readonly NetworkVariable<byte> bodyType = new NetworkVariable<byte>(
             (byte)SoldierBodyType.Male, NetworkVariableReadPermission.Everyone,
@@ -39,6 +42,9 @@ namespace NezlamnyiRubizh.Player
             0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<bool> replicatedGrounded = new NetworkVariable<bool>(
             true, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<float> replicatedLean = new NetworkVariable<float>(
+            0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private float displayedLean;
         private FactionIdentity factionIdentity;
         private GameObject activeVisual;
         private Animator activeAnimator;
@@ -68,6 +74,7 @@ namespace NezlamnyiRubizh.Player
             if (weapon != null) weapon.WeaponClassChanged += OnWeaponClassChanged;
             replicatedMoveSpeed.OnValueChanged += OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged += OnReplicatedGroundedChanged;
+            replicatedLean.OnValueChanged += OnReplicatedLeanChanged;
             factionIdentity.OnFactionChanged += OnFactionChanged;
             RefreshVisual();
         }
@@ -78,6 +85,7 @@ namespace NezlamnyiRubizh.Player
             if (weapon != null) weapon.WeaponClassChanged -= OnWeaponClassChanged;
             replicatedMoveSpeed.OnValueChanged -= OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged -= OnReplicatedGroundedChanged;
+            replicatedLean.OnValueChanged -= OnReplicatedLeanChanged;
             if (factionIdentity != null) factionIdentity.OnFactionChanged -= OnFactionChanged;
         }
 
@@ -103,6 +111,7 @@ namespace NezlamnyiRubizh.Player
         private void OnFactionChanged(CombatFaction previous, CombatFaction current) => RefreshVisual();
         private void OnReplicatedAnimationChanged(float previous, float current) => ApplyReplicatedAnimation();
         private void OnReplicatedGroundedChanged(bool previous, bool current) => ApplyReplicatedAnimation();
+        private void OnReplicatedLeanChanged(float previous, float current) { }
 
         private void Update()
         {
@@ -117,14 +126,32 @@ namespace NezlamnyiRubizh.Player
                 bool grounded = characterController == null || characterController.isGrounded;
                 if (replicatedGrounded.Value != grounded)
                     replicatedGrounded.Value = grounded;
+                float lean = motor != null ? motor.CurrentLeanInput : 0f;
+                if (Mathf.Abs(replicatedLean.Value - lean) > 0.025f)
+                    replicatedLean.Value = Mathf.Clamp(lean, -1f, 1f);
             }
             else
             {
                 ApplyReplicatedAnimation();
             }
+
+            float targetLean = IsServer && motor != null ? motor.CurrentLeanInput : replicatedLean.Value;
+            displayedLean = Mathf.Lerp(displayedLean, targetLean, 1f - Mathf.Exp(-leanSmoothing * Time.deltaTime));
+            ApplyLeanPose(displayedLean);
         }
 
 
+
+
+        private void ApplyLeanPose(float lean)
+        {
+            if (activeVisual == null) return;
+            Vector3 baseEuler = localEulerAngles;
+            activeVisual.transform.localRotation = Quaternion.Euler(
+                baseEuler.x, baseEuler.y, baseEuler.z - lean * leanAngle);
+            activeVisual.transform.localPosition = localPosition +
+                activeVisual.transform.parent.InverseTransformDirection(transform.right) * (lean * leanOffset);
+        }
 
         private void AttachFactionTape()
         {
@@ -253,6 +280,7 @@ namespace NezlamnyiRubizh.Player
             activeVisual.name = "SoldierVisual_" + factionIdentity.Faction + "_" + BodyType;
             activeVisual.transform.localPosition = localPosition;
             activeVisual.transform.localRotation = Quaternion.Euler(localEulerAngles);
+            displayedLean = 0f;
             activeVisual.transform.localScale = localScale;
             activeAnimator = activeVisual.GetComponentInChildren<Animator>(true);
             AttachFactionTape();

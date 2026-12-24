@@ -54,6 +54,7 @@ namespace NezlamnyiRubizh.EditorTools
             CreateSpawn("OCCUPIER_SPAWN_03", new Vector3(740f, 0f, 760f), 215f, terrain);
             Transform fallback = CreateSpawn("FALLBACK_SPAWN", new Vector3(0f, 0f, 0f), 0f, terrain);
             BuildSectorObjects(regions, terrain);
+            TacticalSettlementBuilder.Build(terrain);
 
             var session = new GameObject("ONLINE SESSION");
             session.AddComponent<OnlineSessionController>();

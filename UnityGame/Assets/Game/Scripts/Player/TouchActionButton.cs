@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 
 namespace NezlamnyiRubizh.Player
 {
-    public enum TouchAction { Sprint, Jump }
+    public enum TouchAction { Sprint, Jump, LeanLeft, LeanRight }
 
     public sealed class TouchActionButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
     {
@@ -39,13 +39,19 @@ namespace NezlamnyiRubizh.Player
         public void OnPointerDown(PointerEventData eventData)
         {
             ResolveOwnedPlayer();
-            if (motor != null && action == TouchAction.Sprint) motor.SetSprint(true);
+            if (motor == null) return;
+            if (action == TouchAction.Sprint) motor.SetSprint(true);
+            else if (action == TouchAction.LeanLeft) motor.SetLeanInput(-1f);
+            else if (action == TouchAction.LeanRight) motor.SetLeanInput(1f);
         }
 
         public void OnPointerUp(PointerEventData eventData)
         {
             ResolveOwnedPlayer();
-            if (motor != null && action == TouchAction.Sprint) motor.SetSprint(false);
+            if (motor == null) return;
+            if (action == TouchAction.Sprint) motor.SetSprint(false);
+            else if (action == TouchAction.LeanLeft || action == TouchAction.LeanRight)
+                motor.SetLeanInput(0f);
         }
 
         public void OnPointerClick(PointerEventData eventData)

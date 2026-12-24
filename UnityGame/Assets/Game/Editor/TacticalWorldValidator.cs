@@ -98,6 +98,9 @@ namespace NezlamnyiRubizh.EditorTools
                     }
                     if (so.FindProperty("soldierAnimatorController").objectReferenceValue == null)
                         errors.Add("Soldier locomotion Animator Controller is missing (Idle/Walk/Run clips required).");
+                    GameObject rifle = so.FindProperty("rifleModel").objectReferenceValue as GameObject;
+                    if (rifle == null)
+                        errors.Add("Assault rifle GLB is not imported or assigned to NetworkSoldierVisuals.");
                 }
             }
 

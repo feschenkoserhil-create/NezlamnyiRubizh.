@@ -139,8 +139,23 @@ namespace NezlamnyiRubizh.EditorTools
                     errors.Add("Light vehicle needs four WheelColliders: " + lightVehiclePath);
             }
 
-            if (Object.FindObjectsByType<NetworkVehicleController>(FindObjectsSortMode.None).Length < 6)
-                errors.Add("Expected at least six placed network vehicles (3 utility 4x4, 2 quad bikes, 1 dune buggy).");
+            GameObject motorcycle = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Game/Prefabs/NetworkMotorcycleSidecar.prefab");
+            if (motorcycle == null)
+                errors.Add("Network motorcycle with sidecar prefab is missing.");
+            else
+            {
+                CheckVehicle<NetworkObject>(motorcycle, errors);
+                CheckVehicle<NetworkTransform>(motorcycle, errors);
+                CheckVehicle<VehicleDriveController>(motorcycle, errors);
+                CheckVehicle<NetworkVehicleController>(motorcycle, errors);
+                CheckVehicle<MotorcycleUprightStabilizer>(motorcycle, errors);
+                if (motorcycle.GetComponentsInChildren<WheelCollider>(true).Length < 3)
+                    errors.Add("Motorcycle/sidecar prefab must have three WheelColliders.");
+            }
+
+            if (Object.FindObjectsByType<NetworkVehicleController>(FindObjectsSortMode.None).Length < 7)
+                errors.Add("Expected at least seven placed network vehicles (3 utility 4x4, 2 quad bikes, 1 dune buggy, 1 motorcycle with sidecar).");
             GameObject environment = GameObject.Find("TACTICAL FORESTS AND COVER");
             if (environment == null)
                 errors.Add("Procedural forest and sector cover environment is missing.");

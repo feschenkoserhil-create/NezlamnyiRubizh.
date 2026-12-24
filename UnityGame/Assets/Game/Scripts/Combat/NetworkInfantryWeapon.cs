@@ -199,19 +199,25 @@ namespace NezlamnyiRubizh.Combat
 
         private Vector3 ApplyServerRay(Vector3 origin, Vector3 direction, float range, float damage)
         {
-            if (!Physics.Raycast(origin, direction, out RaycastHit hit, range, hitMask,
-                    QueryTriggerInteraction.Ignore)) return origin + direction * range;
-            CombatHealth target = hit.collider.GetComponentInParent<CombatHealth>();
-            FactionIdentity targetFaction = hit.collider.GetComponentInParent<FactionIdentity>();
-            if (target != null && !target.IsDead &&
-                (faction == null || targetFaction == null || !faction.IsFriendlyTo(targetFaction)))
-                target.ApplyServerDamage(damage);
-            return hit.point;
+            RaycastHit[] hits = Physics.RaycastAll(origin, direction, range, hitMask,
+                QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider == null || hit.collider.transform.IsChildOf(transform.root))
+                    continue;
+                CombatHealth target = hit.collider.GetComponentInParent<CombatHealth>();
+                FactionIdentity targetFaction = hit.collider.GetComponentInParent<FactionIdentity>();
+                if (target != null && !target.IsDead &&
+                    (faction == null || targetFaction == null || !faction.IsFriendlyTo(targetFaction)))
+                    target.ApplyServerDamage(damage);
+                return hit.point;
+            }
+            return origin + direction * range;
         }
 
         private void OnReplicatedShot(int previous, int current)
         {
-            if (IsServer && IsHost) return;
             ShowTracer(replicatedShotStart.Value, replicatedShotEnd.Value);
         }
 

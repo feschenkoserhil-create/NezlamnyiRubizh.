@@ -175,20 +175,20 @@ namespace NezlamnyiRubizh.EditorTools
             string modelPath = "Assets/Game/Models/Soldiers/" + modelFile;
             if (!System.IO.File.Exists(modelPath)) return null;
 
-            AnimationClip[] clips = AssetDatabase.LoadAllAssetsAtPath(modelPath)
-                .OfType<AnimationClip>()
-                .Where(clip => clip != null && !clip.name.StartsWith("__preview__"))
-                .ToArray();
+            AnimationClip[] clips = FindAvailableAnimationClips(modelPath);
             AnimationClip idle = clips.FirstOrDefault(clip => clip.name.ToLowerInvariant().Contains("idle"));
             AnimationClip walk = clips.FirstOrDefault(clip => clip.name.ToLowerInvariant().Contains("walk"));
             AnimationClip run = clips.FirstOrDefault(clip => clip.name.ToLowerInvariant().Contains("run"));
             if (idle == null || walk == null || run == null)
             {
-                Debug.LogWarning("Soldier GLB needs Idle, Walk and Run clips. Found: " +
+                Debug.LogWarning("Soldier model needs Idle, Walk and Run clips. Found: " +
                     string.Join(", ", clips.Select(clip => clip.name)));
                 return null;
             }
 
+            AnimationClip kneel = FindClip(clips, "kneel", "kneeling");
+            AnimationClip crouch = FindClip(clips, "crouch", "crouching");
+            AnimationClip prone = FindClip(clips, "prone", "lying idle", "lie idle");
             const string folder = "Assets/Game/Animations";
             if (!AssetDatabase.IsValidFolder(folder))
                 AssetDatabase.CreateFolder("Assets/Game", "Animations");
@@ -200,6 +200,7 @@ namespace NezlamnyiRubizh.EditorTools
                 AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
             controller.AddParameter("MoveSpeed", AnimatorControllerParameterType.Float);
             controller.AddParameter("Grounded", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Stance", AnimatorControllerParameterType.Int);
 
             var blend = new BlendTree
             {
@@ -214,12 +215,69 @@ namespace NezlamnyiRubizh.EditorTools
             AssetDatabase.AddObjectToAsset(blend, controllerPath);
 
             AnimatorStateMachine stateMachine = controller.layers[0].stateMachine;
-            AnimatorState state = stateMachine.AddState("Locomotion");
-            state.motion = blend;
-            stateMachine.defaultState = state;
+            AnimatorState locomotion = stateMachine.AddState("Locomotion");
+            locomotion.motion = blend;
+            stateMachine.defaultState = locomotion;
+
+            AddStanceState(stateMachine, locomotion, "Kneeling", kneel, (int)SoldierStance.Kneeling);
+            AddStanceState(stateMachine, locomotion, "Crouching", crouch, (int)SoldierStance.Crouching);
+            AddStanceState(stateMachine, locomotion, "Prone", prone, (int)SoldierStance.Prone);
+
+            Debug.Log("[Nezlamnyi Rubizh] Stance animation clips: kneel=" + (kneel != null) +
+                ", crouch=" + (crouch != null) + ", prone=" + (prone != null) +
+                ". Missing clips are not replaced with fake poses.");
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
             return controller;
+        }
+
+        private static AnimationClip[] FindAvailableAnimationClips(string soldierModelPath)
+        {
+            var found = new System.Collections.Generic.List<AnimationClip>();
+            found.AddRange(AssetDatabase.LoadAllAssetsAtPath(soldierModelPath).OfType<AnimationClip>());
+            const string animationFolder = "Assets/Game/Animations/CC0";
+            if (AssetDatabase.IsValidFolder(animationFolder))
+            {
+                foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { animationFolder }))
+                {
+                    string path = AssetDatabase.GUIDToAssetPath(guid);
+                    found.AddRange(AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>());
+                }
+            }
+            return found.Where(clip => clip != null && !clip.name.StartsWith("__preview__"))
+                .GroupBy(clip => clip.name).Select(group => group.First()).ToArray();
+        }
+
+        private static AnimationClip FindClip(AnimationClip[] clips, params string[] terms)
+        {
+            foreach (string term in terms)
+            {
+                AnimationClip match = clips.FirstOrDefault(clip =>
+                    clip.name.IndexOf(term, System.StringComparison.OrdinalIgnoreCase) >= 0);
+                if (match != null) return match;
+            }
+            return null;
+        }
+
+        private static void AddStanceState(AnimatorStateMachine machine, AnimatorState locomotion,
+            string stateName, AnimationClip clip, int stanceValue)
+        {
+            if (clip == null)
+            {
+                Debug.LogWarning("No licensed animation clip found for stance: " + stateName);
+                return;
+            }
+            AnimatorState state = machine.AddState(stateName);
+            state.motion = clip;
+            AnimatorStateTransition enter = machine.AddAnyStateTransition(state);
+            enter.hasExitTime = false;
+            enter.duration = 0.16f;
+            enter.AddCondition(AnimatorConditionMode.Equals, stanceValue, "Stance");
+
+            AnimatorStateTransition leave = state.AddTransition(locomotion);
+            leave.hasExitTime = false;
+            leave.duration = 0.16f;
+            leave.AddCondition(AnimatorConditionMode.Equals, (int)SoldierStance.Standing, "Stance");
         }
 
         private static void SetObject(Object target, string property, Object value)

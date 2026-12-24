@@ -1,0 +1,69 @@
+using Unity.Netcode;
+using UnityEngine;
+
+namespace NezlamnyiRubizh.Player
+{
+    /// <summary>
+    /// Relays owner touch/keyboard input to the server. The server runs the actual
+    /// CharacterController simulation; clients receive movement through NetworkTransform.
+    /// Configure the player's NetworkTransform for server authority.
+    /// </summary>
+    [RequireComponent(typeof(NetworkObject))]
+    public sealed class NetworkThirdPersonInputRelay : NetworkBehaviour
+    {
+        [SerializeField] private ThirdPersonMotor motor;
+        [SerializeField, Range(5f, 30f)] private float sendRate = 20f;
+        [SerializeField] private float maximumAcceptedInputMagnitude = 1.05f;
+        private float nextSendAt;
+        private bool jumpPending;
+
+        private void Awake()
+        {
+            if (motor == null) motor = GetComponent<ThirdPersonMotor>();
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            if (motor == null)
+            {
+                Debug.LogError("NetworkThirdPersonInputRelay requires ThirdPersonMotor.");
+                enabled = false;
+                return;
+            }
+            motor.enabled = IsServer;
+        }
+
+        private void Update()
+        {
+            if (!IsOwner || motor == null || Time.unscaledTime < nextSendAt) return;
+            nextSendAt = Time.unscaledTime + 1f / sendRate;
+            Vector2 move = Vector2.ClampMagnitude(motor.CurrentMoveInput, 1f);
+            bool sprint = motor.CurrentSprintInput;
+            bool jump = jumpPending;
+            jumpPending = false;
+            SubmitInputRpc(move, sprint, jump);
+        }
+
+        public void QueueNetworkJump()
+        {
+            if (IsOwner) jumpPending = true;
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = true)]
+        private void SubmitInputRpc(Vector2 move, bool sprint, bool jump, RpcParams rpcParams = default)
+        {
+            if (!IsServer || motor == null || rpcParams.Receive.SenderClientId != OwnerClientId)
+                return;
+            if (move.sqrMagnitude > maximumAcceptedInputMagnitude * maximumAcceptedInputMagnitude)
+                move = Vector2.ClampMagnitude(move, 1f);
+            motor.SetMoveInput(move);
+            motor.SetSprint(sprint);
+            if (jump) motor.QueueJump();
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (motor != null) motor.enabled = true;
+        }
+    }
+}

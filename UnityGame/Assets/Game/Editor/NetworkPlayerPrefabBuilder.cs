@@ -32,6 +32,7 @@ namespace NezlamnyiRubizh.EditorTools
             GameObject zsuFemaleModel = LoadModel("CombatMedic.glb");
             GameObject occupierMaleModel = LoadModel("RadioOperator.glb");
             GameObject occupierFemaleModel = LoadModel("JungleScout.glb");
+            GameObject rifleModel = LoadModel("Weapons/AssaultRifle.glb");
             RuntimeAnimatorController animatorController =
                 BuildSoldierAnimatorController("InfantrySoldier.glb");
             var root = new GameObject("NetworkSoldierPlayer");
@@ -62,6 +63,7 @@ namespace NezlamnyiRubizh.EditorTools
             SetObject(visuals, "occupierMale", occupierMaleModel);
             SetObject(visuals, "occupierFemale", occupierFemaleModel);
             SetObject(visuals, "soldierAnimatorController", animatorController);
+            SetObject(visuals, "rifleModel", rifleModel);
 
             // Preserve user-assigned models and offsets when the scene generator is rerun.
             if (existingPrefab != null)
@@ -79,6 +81,9 @@ namespace NezlamnyiRubizh.EditorTools
                     Object oldController = oldSerialized.FindProperty("soldierAnimatorController").objectReferenceValue;
                     if (oldController != null)
                         newSerialized.FindProperty("soldierAnimatorController").objectReferenceValue = oldController;
+                    Object oldRifle = oldSerialized.FindProperty("rifleModel").objectReferenceValue;
+                    if (oldRifle != null)
+                        newSerialized.FindProperty("rifleModel").objectReferenceValue = oldRifle;
                     newSerialized.FindProperty("localPosition").vector3Value =
                         oldSerialized.FindProperty("localPosition").vector3Value;
                     newSerialized.FindProperty("localEulerAngles").vector3Value =
@@ -135,14 +140,17 @@ namespace NezlamnyiRubizh.EditorTools
             Debug.Log("[Nezlamnyi Rubizh] Network player prefab generated. Model slots populated: " +
                 (zsuMaleModel != null) + ", " + (zsuFemaleModel != null) + ", " +
                 (occupierMaleModel != null) + ", " + (occupierFemaleModel != null) +
-                ". Animator controller: " + (animatorController != null) + ".");
+                ". Animator controller: " + (animatorController != null) +
+                ". Rifle model: " + (rifleModel != null) + ".");
             return prefab;
         }
 
 
         private static GameObject LoadModel(string fileName)
         {
-            string path = "Assets/Game/Models/Soldiers/" + fileName;
+            string path = fileName.Contains("/")
+                ? "Assets/Game/Models/" + fileName
+                : "Assets/Game/Models/Soldiers/" + fileName;
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
             GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (model == null)

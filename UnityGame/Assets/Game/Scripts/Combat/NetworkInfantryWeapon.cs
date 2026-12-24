@@ -113,8 +113,19 @@ namespace NezlamnyiRubizh.Combat
         {
             selectedClass.OnValueChanged -= OnSelectedClassChanged;
             replicatedShotSequence.OnValueChanged -= OnReplicatedShot;
-            if (tracerRoutine != null) StopCoroutine(tracerRoutine);
+            if (reloadRoutine != null)
+            {
+                StopCoroutine(reloadRoutine);
+                reloadRoutine = null;
+            }
+            if (IsServer) reloading.Value = false;
+            if (tracerRoutine != null)
+            {
+                StopCoroutine(tracerRoutine);
+                tracerRoutine = null;
+            }
             if (activeTracer != null) Destroy(activeTracer.gameObject);
+            activeTracer = null;
         }
 
         private void OnSelectedClassChanged(byte previous, byte current)

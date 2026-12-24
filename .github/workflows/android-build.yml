@@ -136,7 +136,7 @@ jobs:
       - name: Build Android APK
         run: |
           mkdir -p "$PROJECT_DIR/build"
-          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/NezlamnyiRubizh.apk"
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "build/NezlamnyiRubizh.apk"
           test -s "$PROJECT_DIR/build/NezlamnyiRubizh.apk"
 
       - name: Upload APK

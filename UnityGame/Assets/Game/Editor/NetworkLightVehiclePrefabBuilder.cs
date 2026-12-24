@@ -158,7 +158,7 @@ namespace NezlamnyiRubizh.EditorTools
             var wheelObject = new GameObject("WHEEL_COLLIDER_" + objectName);
             wheelObject.transform.SetParent(parent, false);
             wheelObject.transform.position = visual.position;
-            wheelObject.transform.rotation = visual.rotation;
+            wheelObject.transform.rotation = parent.rotation;
             WheelCollider wheel = wheelObject.AddComponent<WheelCollider>();
             Renderer renderer = visual.GetComponentInChildren<Renderer>(true);
             wheel.radius = renderer != null ? Mathf.Clamp(renderer.bounds.extents.y, 0.22f, 0.52f) : fallbackRadius;

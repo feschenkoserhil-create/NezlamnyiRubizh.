@@ -55,9 +55,9 @@ namespace NezlamnyiRubizh.EditorTools
                 new Vector2(1f, 0f), new Vector2(-315f, 300f));
             AddAction(canvas.transform, "СТРИБОК", TouchAction.Jump,
                 new Vector2(1f, 0f), new Vector2(-150f, 320f));
-            AddAction(canvas.transform, "НАКЛІН ЛІВО", TouchAction.LeanLeft,
+            AddAction(canvas.transform, "◀ НАКЛІН", TouchAction.LeanLeft,
                 new Vector2(1f, 0f), new Vector2(-630f, 300f));
-            AddAction(canvas.transform, "НАКЛІН ПРАВО", TouchAction.LeanRight,
+            AddAction(canvas.transform, "НАКЛІН ▶", TouchAction.LeanRight,
                 new Vector2(1f, 0f), new Vector2(-470f, 300f));
             AddWeapon(canvas.transform, "ВОГОНЬ", WeaponTouchAction.Fire,
                 new Vector2(1f, 0f), new Vector2(-155f, 160f), new Vector2(132f, 132f));

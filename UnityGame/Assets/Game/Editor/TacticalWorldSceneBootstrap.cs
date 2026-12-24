@@ -25,12 +25,31 @@ namespace NezlamnyiRubizh.EditorTools
         [MenuItem("Nezlamnyi Rubizh/Build Tactical World Scene")]
         public static void BuildScene()
         {
-            if (!EditorUtility.DisplayDialog(
+            if (!Application.isBatchMode && !EditorUtility.DisplayDialog(
                 "Build Tactical World Scene",
                 "Create or replace the authored TacticalWorld scene? Existing scene content at this exact path will be replaced.",
                 "Build scene", "Cancel"))
                 return;
+            BuildSceneInternal();
+        }
 
+        // GameCI entry point: no modal dialogs; fail the CI process on exceptions.
+        public static void BuildSceneForCI()
+        {
+            try
+            {
+                BuildSceneInternal();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        private static void BuildSceneInternal()
+        {
             if (!AssetDatabase.IsValidFolder("Assets/Game"))
                 AssetDatabase.CreateFolder("Assets", "Game");
             if (!AssetDatabase.IsValidFolder(SceneFolder))
@@ -125,10 +144,11 @@ namespace NezlamnyiRubizh.EditorTools
             AssetDatabase.Refresh();
 
             Selection.activeGameObject = world;
-            EditorUtility.DisplayDialog(
-                "Scene created",
-                "TacticalWorld.unity and a configured NetworkSoldierPlayer network prefab were created. The player prefab is registered with NetworkManager and includes movement, camera, health, combat, faction, respawn, radio state and HUD scripts. Android touch controls (joystick, camera look, fire, reload, sprint, jump, radio) were also created. IMPORTANT: the four real soldier model slots remain empty until licensed rigged assets are imported.",
-                "OK");
+            if (!Application.isBatchMode)
+                EditorUtility.DisplayDialog(
+                    "Scene created",
+                    "TacticalWorld.unity and a configured NetworkSoldierPlayer network prefab were created. The player prefab is registered with NetworkManager and includes movement, camera, health, combat, faction, respawn, radio state and HUD scripts. Android touch controls were also created. IMPORTANT: the four real soldier model slots remain empty until licensed rigged assets are imported.",
+                    "OK");
             Debug.Log("[Nezlamnyi Rubizh] TacticalWorld scene created: " + ScenePath +
                 ". Terrain, roads, settlement districts, 16 sector points, lighting, faction spawns, squad roster, NGO transport, registered network player prefab and Android touch UI are authored. Real soldier meshes remain an asset blocker.");
         }

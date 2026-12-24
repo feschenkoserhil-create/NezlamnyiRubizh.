@@ -101,6 +101,20 @@ namespace NezlamnyiRubizh.Vehicles
         {
             if (!IsServer || drive == null || !IsOccupied) return;
 
+            // A driver can die while seated. Do not leave a dead player in control
+            // of a moving vehicle until the respawn timer completes.
+            if (NetworkManager != null &&
+                NetworkManager.ConnectedClients.TryGetValue(driverClientId.Value, out NetworkClient activeDriver) &&
+                activeDriver.PlayerObject != null)
+            {
+                CombatHealth driverHealth = activeDriver.PlayerObject.GetComponent<CombatHealth>();
+                if (driverHealth != null && driverHealth.IsDead)
+                {
+                    ServerReleaseDriver(activeDriver.PlayerObject);
+                    return;
+                }
+            }
+
             if (!driverInputTimedOut &&
                 Time.unscaledTime - lastServerInputAt > driverInputTimeout)
             {
@@ -227,6 +241,30 @@ namespace NezlamnyiRubizh.Vehicles
         private void RefreshEngineAudio()
         {
             if (vehicleAudio != null) vehicleAudio.SetEngineRunning(driverClientId.Value != ulong.MaxValue);
+        }
+
+        private void ServerReleaseDriver(NetworkObject player)
+        {
+            if (!IsServer) return;
+
+            if (player != null && player.IsSpawned)
+            {
+                player.TryRemoveParent(true);
+                player.transform.SetPositionAndRotation(
+                    exitPoint != null ? exitPoint.position : transform.position + transform.right * 2.5f + Vector3.up * 0.5f,
+                    exitPoint != null ? exitPoint.rotation : Quaternion.LookRotation(transform.forward, Vector3.up));
+                ThirdPersonMotor motor = player.GetComponent<ThirdPersonMotor>();
+                if (motor != null) motor.enabled = true;
+                CharacterController controller = player.GetComponent<CharacterController>();
+                if (controller != null) controller.enabled = true;
+            }
+
+            driverClientId.Value = ulong.MaxValue;
+            throttle = steering = 0f;
+            brake = 1f;
+            handbrake = true;
+            driverInputTimedOut = true;
+            if (drive != null) drive.SetControls(0f, 0f, 1f, true);
         }
 
         private void HandleClientDisconnected(ulong clientId)

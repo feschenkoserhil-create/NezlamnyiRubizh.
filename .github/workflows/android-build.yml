@@ -1,8 +1,7 @@
-name: Android APK Build
+name: Legacy Godot APK Build (manual only)
 
 on:
   workflow_dispatch:
-  push:
 
 permissions:
   contents: read

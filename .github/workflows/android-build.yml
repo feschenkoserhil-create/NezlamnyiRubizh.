@@ -50,6 +50,36 @@ jobs:
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Using project: $PROJECT_DIR"
 
+      - name: Apply verified GDScript fixes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path(__import__("os").environ["PROJECT_DIR"])
+          audio = root / "scripts/audio_manager.gd"
+          s = audio.read_text()
+          for name in ("GUNSHOT", "RELOAD", "FOOTSTEP", "AMBIENT", "ENGINE", "EXPLOSION", "BULLET_WHIZ", "RADIO_STATIC", "UI_CLICK"):
+              s = s.replace("const " + name + ":", "var " + name + ":")
+          audio.write_text(s)
+          terrain = root / "scripts/terrain_builder.gd"
+          s = terrain.read_text()
+          bad = '\n\t_add_road(parent, "HamletLane_%02d" % i, Vector3(x - 8.0, 0.025, z + 17.0), Vector3(28.0, 0.05, 3.2), Color(0.29, 0.25, 0.19))'
+          good = '\n\t\t_add_road(parent, "HamletLane_%02d" % i, Vector3(x - 8.0, 0.025, z + 17.0), Vector3(28.0, 0.05, 3.2), Color(0.29, 0.25, 0.19))'
+          if bad not in s:
+              raise SystemExit("Expected misplaced HamletLane road line not found; refusing unsafe patch")
+          terrain.write_text(s.replace(bad, good, 1))
+          hud = root / "scripts/hud.gd"
+          s = hud.read_text()
+          s = s.replace("var distance := local_player.global_position.distance_to(vehicle.global_position)", "var distance: float = local_player.global_position.distance_to(vehicle.global_position)")
+          s = s.replace("var distance := rescuer.global_position.distance_to(candidate.global_position)", "var distance: float = rescuer.global_position.distance_to(candidate.global_position)")
+          s = s.replace("var delta := event.position - last_pos", "var delta: Vector2 = event.position - last_pos")
+          hud.write_text(s)
+          PY
+          grep -n 'var AMBIENT\|var ENGINE' "$PROJECT_DIR/scripts/audio_manager.gd"
+          grep -n 'HamletLane' "$PROJECT_DIR/scripts/terrain_builder.gd"
+          grep -n 'var distance: float\|var delta: Vector2' "$PROJECT_DIR/scripts/hud.gd"
+
       - name: Diagnose Godot project sources
         shell: bash
         run: |

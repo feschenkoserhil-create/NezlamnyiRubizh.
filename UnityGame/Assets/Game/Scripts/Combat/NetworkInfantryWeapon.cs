@@ -71,10 +71,9 @@ namespace NezlamnyiRubizh.Combat
 
             float interval = 60f / Mathf.Max(1f, roundsPerMinute);
             if (Time.time < nextAllowedShot) return;
-            nextAllowedShot = Time.time + interval;
-
             if (!IsFinite(requestedDirection) || requestedDirection.sqrMagnitude < 0.5f || requestedDirection.sqrMagnitude > 1.5f)
                 return;
+            nextAllowedShot = Time.time + interval;
             Transform originTransform = serverMuzzle != null ? serverMuzzle : transform;
             Vector3 origin = originTransform.position;
             Vector3 direction = requestedDirection.normalized;

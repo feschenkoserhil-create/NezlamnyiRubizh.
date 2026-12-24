@@ -52,6 +52,11 @@ namespace NezlamnyiRubizh.Player
             SubmitInputRpc(move, sprint, jump, yaw);
         }
 
+        public void SetLocalCamera(Transform cameraTransform)
+        {
+            if (IsOwner) localCamera = cameraTransform;
+        }
+
         public void QueueNetworkJump()
         {
             if (IsOwner) jumpPending = true;

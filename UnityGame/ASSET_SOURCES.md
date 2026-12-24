@@ -35,3 +35,10 @@ Before committing any binary asset:
 6. Test on Android hardware for frame time, memory and draw calls.
 
 The current repository still contains no imported model binaries. These sources are selected for the next asset-integration pass, not counted toward the game's 1GB+ content target yet.
+
+
+## Humanoid animation package added 2026-12-25
+- KinemIQ Free Game Animations, 35 FBX clips, CC0 1.0: https://github.com/Kinemiq/free-game-animations
+- Exact package: `KinemIQ_Free_Animations_CC0_FBX.zip`, SHA-256 `4ecea37e2117a762c8d2be10c7e0f06d9c7c9005af0f9caa64c8ce5d424efb0e`.
+- Verified clips include crouch idle/walk, jog, sprint, jump, hit reactions, death, roll and get-up. The pack does not include a dedicated prone rifle idle or kneeling rifle aim pose.
+- Imported by the CI asset workflow into `Assets/Game/Animations/CC0/FBX`; Unity Humanoid retargeting still requires an Editor import/build validation.

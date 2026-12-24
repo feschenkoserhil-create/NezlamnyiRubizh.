@@ -219,8 +219,10 @@ namespace NezlamnyiRubizh.EditorTools
                     if (child.name.StartsWith("PINE_TREE_")) trees++;
                 if (trees < 200)
                     errors.Add("Expected at least 200 forest trees; found " + trees + ".");
-                if (environment.GetComponentsInChildren<BoxCollider>(true).Length < 100)
-                    errors.Add("Expected defensive cover colliders around capture sectors.");
+                if (environment.GetComponentsInChildren<BoxCollider>(true).Length < 30)
+                    errors.Add("Expected concrete barrier colliders around capture sectors.");
+                if (environment.GetComponentsInChildren<CapsuleCollider>(true).Length < 500)
+                    errors.Add("Expected tree trunks and individual sandbag colliders in the tactical environment.");
             }
 
             string[] spawns = {

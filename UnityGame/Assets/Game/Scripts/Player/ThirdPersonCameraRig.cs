@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace NezlamnyiRubizh.Player
@@ -23,6 +24,9 @@ namespace NezlamnyiRubizh.Player
         private float defaultFieldOfView;
         private float currentDistance;
         private Vector3 currentShoulderOffset;
+        private readonly RaycastHit[] obstructionHits = new RaycastHit[32];
+        private static readonly Comparison<RaycastHit> hitDistanceComparison =
+            (a, b) => a.distance.CompareTo(b.distance);
 
         private void Awake()
         {
@@ -68,9 +72,22 @@ namespace NezlamnyiRubizh.Player
                 target.right * currentShoulderOffset.x;
             Vector3 desired = pivot - rotation * Vector3.forward * currentDistance;
             Vector3 direction = desired - pivot;
-            if (Physics.SphereCast(pivot, 0.18f, direction.normalized, out RaycastHit hit,
-                    direction.magnitude, obstructionMask, QueryTriggerInteraction.Ignore))
-                desired = pivot + direction.normalized * Mathf.Max(0.35f, hit.distance - 0.12f);
+            float castDistance = direction.magnitude;
+            Vector3 castDirection = castDistance > 0.001f ? direction / castDistance : -transform.forward;
+            int hitCount = Physics.SphereCastNonAlloc(pivot, 0.18f, castDirection,
+                obstructionHits, castDistance, obstructionMask, QueryTriggerInteraction.Ignore);
+            if (hitCount > 1)
+                Array.Sort(obstructionHits, 0, hitCount, Comparer<RaycastHit>.Create(hitDistanceComparison));
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                Collider obstruction = obstructionHits[i].collider;
+                if (obstruction == null || (target != null &&
+                    (obstruction.transform == target || obstruction.transform.IsChildOf(target.root))))
+                    continue;
+                desired = pivot + castDirection * Mathf.Max(0.35f, obstructionHits[i].distance - 0.12f);
+                break;
+            }
             transform.position = Vector3.Lerp(transform.position, desired,
                 1f - Mathf.Exp(-followSharpness * Time.deltaTime));
             transform.rotation = rotation;

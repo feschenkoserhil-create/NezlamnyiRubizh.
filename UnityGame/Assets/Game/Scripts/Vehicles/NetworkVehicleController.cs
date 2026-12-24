@@ -44,6 +44,12 @@ namespace NezlamnyiRubizh.Vehicles
         {
             if (drive == null) drive = GetComponent<VehicleDriveController>();
             if (drive != null) drive.enabled = IsServer;
+            if (body != null)
+            {
+                body.isKinematic = !IsServer;
+                body.interpolation = IsServer
+                    ? RigidbodyInterpolation.Interpolate : RigidbodyInterpolation.None;
+            }
             WheelCollider[] wheelColliders = GetComponentsInChildren<WheelCollider>(true);
             foreach (WheelCollider wheel in wheelColliders)
                 if (wheel != null) wheel.enabled = IsServer;
@@ -207,6 +213,7 @@ namespace NezlamnyiRubizh.Vehicles
             driverClientId.OnValueChanged -= OnDriverChanged;
             if (vehicleAudio != null) vehicleAudio.SetEngineRunning(false);
             if (drive != null) drive.enabled = true;
+            if (body != null) body.isKinematic = false;
             WheelCollider[] wheelColliders = GetComponentsInChildren<WheelCollider>(true);
             foreach (WheelCollider wheel in wheelColliders)
                 if (wheel != null) wheel.enabled = true;

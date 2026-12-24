@@ -18,19 +18,17 @@ namespace NezlamnyiRubizh.Player
 
         private void ResolveWeaponInput()
         {
-            if (weaponInput != null && weaponInput.isActiveAndEnabled) return;
+            if (weaponInput != null && weaponInput.isActiveAndEnabled && weaponInput.IsLocalOwner) return;
             WeaponInputBridge[] bridges = FindObjectsByType<WeaponInputBridge>(FindObjectsSortMode.None);
             foreach (WeaponInputBridge bridge in bridges)
             {
-                NetworkInfantryWeapon networkWeapon =
-                    bridge.GetComponentInChildren<NetworkInfantryWeapon>();
-                if (networkWeapon != null && networkWeapon.IsOwner)
+                if (bridge != null && bridge.IsLocalOwner)
                 {
                     weaponInput = bridge;
                     return;
                 }
             }
-            if (weaponInput == null) weaponInput = FindFirstObjectByType<WeaponInputBridge>();
+            weaponInput = null;
         }
 
         public void OnPointerDown(PointerEventData eventData)

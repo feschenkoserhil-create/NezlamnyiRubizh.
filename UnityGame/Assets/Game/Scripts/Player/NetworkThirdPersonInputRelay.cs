@@ -46,10 +46,11 @@ namespace NezlamnyiRubizh.Player
             nextSendAt = Time.unscaledTime + 1f / sendRate;
             Vector2 move = Vector2.ClampMagnitude(motor.CurrentMoveInput, 1f);
             bool sprint = motor.CurrentSprintInput;
+            float lean = motor.CurrentLeanInput;
             bool jump = jumpPending;
             jumpPending = false;
             float yaw = localCamera != null ? localCamera.eulerAngles.y : transform.eulerAngles.y;
-            SubmitInputRpc(move, sprint, jump, yaw);
+            SubmitInputRpc(move, sprint, jump, lean, yaw);
         }
 
         public void SetLocalCamera(Transform cameraTransform)
@@ -63,7 +64,7 @@ namespace NezlamnyiRubizh.Player
         }
 
         [Rpc(SendTo.Server, RequireOwnership = true)]
-        private void SubmitInputRpc(Vector2 move, bool sprint, bool jump, float cameraYaw, RpcParams rpcParams = default)
+        private void SubmitInputRpc(Vector2 move, bool sprint, bool jump, float lean, float cameraYaw, RpcParams rpcParams = default)
         {
             if (!IsServer || motor == null || rpcParams.Receive.SenderClientId != OwnerClientId)
                 return;
@@ -71,15 +72,18 @@ namespace NezlamnyiRubizh.Player
             {
                 motor.SetMoveInput(Vector2.zero);
                 motor.SetSprint(false);
+                motor.SetLeanInput(0f);
                 return;
             }
             if (Time.unscaledTime < nextServerInputAt) return;
             nextServerInputAt = Time.unscaledTime + 1f / sendRate;
-            if (float.IsNaN(cameraYaw) || float.IsInfinity(cameraYaw)) return;
+            if (float.IsNaN(cameraYaw) || float.IsInfinity(cameraYaw) ||
+                float.IsNaN(lean) || float.IsInfinity(lean)) return;
             if (move.sqrMagnitude > maximumAcceptedInputMagnitude * maximumAcceptedInputMagnitude)
                 move = Vector2.ClampMagnitude(move, 1f);
             motor.SetMoveInput(move);
             motor.SetSprint(sprint);
+            motor.SetLeanInput(Mathf.Clamp(lean, -1f, 1f));
             motor.SetServerCameraYaw(cameraYaw);
             if (jump) motor.QueueJump();
         }

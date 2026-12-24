@@ -233,6 +233,7 @@ namespace NezlamnyiRubizh.EditorTools
 
         private static AnimationClip[] FindAvailableAnimationClips(string soldierModelPath)
         {
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             var found = new System.Collections.Generic.List<AnimationClip>();
             found.AddRange(AssetDatabase.LoadAllAssetsAtPath(soldierModelPath).OfType<AnimationClip>());
             const string animationFolder = "Assets/Game/Animations/CC0";

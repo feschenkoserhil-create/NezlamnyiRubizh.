@@ -45,13 +45,13 @@ namespace NezlamnyiRubizh.EditorTools
             terrain.seed = 24122026;
             terrain.Generate();
 
-            CreateSpawn("ZSU_SPAWN_01", new Vector3(-820f, 0f, -760f), 35f);
-            CreateSpawn("ZSU_SPAWN_02", new Vector3(-780f, 0f, -760f), 35f);
-            CreateSpawn("ZSU_SPAWN_03", new Vector3(-740f, 0f, -760f), 35f);
-            CreateSpawn("OCCUPIER_SPAWN_01", new Vector3(820f, 0f, 760f), 215f);
-            CreateSpawn("OCCUPIER_SPAWN_02", new Vector3(780f, 0f, 760f), 215f);
-            CreateSpawn("OCCUPIER_SPAWN_03", new Vector3(740f, 0f, 760f), 215f);
-            Transform fallback = CreateSpawn("FALLBACK_SPAWN", new Vector3(0f, 0f, 0f), 0f);
+            CreateSpawn("ZSU_SPAWN_01", new Vector3(-820f, 0f, -760f), 35f, terrain);
+            CreateSpawn("ZSU_SPAWN_02", new Vector3(-780f, 0f, -760f), 35f, terrain);
+            CreateSpawn("ZSU_SPAWN_03", new Vector3(-740f, 0f, -760f), 35f, terrain);
+            CreateSpawn("OCCUPIER_SPAWN_01", new Vector3(820f, 0f, 760f), 215f, terrain);
+            CreateSpawn("OCCUPIER_SPAWN_02", new Vector3(780f, 0f, 760f), 215f, terrain);
+            CreateSpawn("OCCUPIER_SPAWN_03", new Vector3(740f, 0f, 760f), 215f, terrain);
+            Transform fallback = CreateSpawn("FALLBACK_SPAWN", new Vector3(0f, 0f, 0f), 0f, terrain);
 
             var session = new GameObject("ONLINE SESSION");
             session.AddComponent<OnlineSessionController>();
@@ -116,9 +116,10 @@ namespace NezlamnyiRubizh.EditorTools
                 ". Terrain, lighting, spawn points and NGO transport are authored. Player prefab remains an explicit blocker.");
         }
 
-        private static Transform CreateSpawn(string objectName, Vector3 position, float yaw)
+        private static Transform CreateSpawn(string objectName, Vector3 position, float yaw, TacticalWorldGenerator terrain)
         {
             var go = new GameObject(objectName);
+            position.y = terrain.SampleHeight(position.x, position.z) + 0.25f;
             go.transform.position = position;
             go.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             return go.transform;

@@ -16,16 +16,19 @@ namespace NezlamnyiRubizh.Player
         [SerializeField, Min(1f)] private float respawnDelay = 8f;
         [SerializeField] private NetworkPlayerSpawnCoordinator spawnCoordinator;
         private CombatHealth health;
+        private ThirdPersonMotor motor;
         private Coroutine respawnRoutine;
 
         private void Awake()
         {
             health = GetComponent<CombatHealth>();
+            motor = GetComponent<ThirdPersonMotor>();
         }
 
         public override void OnNetworkSpawn()
         {
             if (health == null) health = GetComponent<CombatHealth>();
+            if (motor == null) motor = GetComponent<ThirdPersonMotor>();
             health.Died += HandleDeath;
             if (spawnCoordinator == null)
                 spawnCoordinator = FindFirstObjectByType<NetworkPlayerSpawnCoordinator>();
@@ -60,6 +63,7 @@ namespace NezlamnyiRubizh.Player
 
                 if (spawnCoordinator != null)
                 {
+                    if (motor != null) motor.ResetMotion();
                     spawnCoordinator.RefreshPlayerSpawn(OwnerClientId);
                     health.RestoreServerHealth();
                 }

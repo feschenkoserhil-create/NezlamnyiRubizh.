@@ -150,6 +150,40 @@ jobs:
           targetPlatform: Android
           buildMethod: NezlamnyiRubizh.EditorTools.TacticalWorldValidator.Validate
 
+      - name: Build headless Linux dedicated server
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: UnityGame
+          unityVersion: 6000.0.23f1
+          targetPlatform: StandaloneLinux64
+          buildName: NezlamnyiRubizhServer
+          buildsPath: build
+          customParameters: -standaloneBuildSubtarget Server
+
+      - name: Package dedicated server
+        shell: bash
+        run: |
+          set -euo pipefail
+          SERVER_DIR="build/StandaloneLinux64"
+          SERVER_BIN="$(find "$SERVER_DIR" -maxdepth 1 -type f -name '*.x86_64' -print -quit)"
+          test -n "$SERVER_BIN" || { echo "::error::Dedicated Linux server executable was not produced"; exit 1; }
+          test -d "$SERVER_DIR/NezlamnyiRubizhServer_Data" || { echo "::error::Dedicated server data folder is missing"; exit 1; }
+          chmod +x "$SERVER_BIN"
+          mkdir -p release
+          tar -czf release/NezlamnyiRubizh-Linux-Server.tar.gz -C "$SERVER_DIR" .
+          sha256sum release/NezlamnyiRubizh-Linux-Server.tar.gz
+          du -h release/NezlamnyiRubizh-Linux-Server.tar.gz
+
+      - name: Upload dedicated server package
+        uses: actions/upload-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Linux-Dedicated-Server
+          path: release/NezlamnyiRubizh-Linux-Server.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Build Android APK with GameCI
         uses: game-ci/unity-builder@v4
         env:

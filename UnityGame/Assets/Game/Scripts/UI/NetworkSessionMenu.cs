@@ -15,6 +15,7 @@ namespace NezlamnyiRubizh.UI
         private string message = "Оберіть створення кімнати або підключення.";
         private bool collapsed;
         private bool hasSeenConnected;
+        private NetworkManager subscribedManager;
 
         private void Awake()
         {
@@ -24,6 +25,7 @@ namespace NezlamnyiRubizh.UI
         private void OnGUI()
         {
             NetworkManager manager = NetworkManager.Singleton;
+            EnsureNetworkCallbacks(manager);
             bool connected = manager != null && (manager.IsClient || manager.IsServer);
             if (connected && !hasSeenConnected)
             {
@@ -119,6 +121,47 @@ namespace NezlamnyiRubizh.UI
                 StartSession(false);
 
             GUI.Label(new Rect(panel.x + 18f, panel.y + 270f, width - 36f, 24f), message);
+        }
+
+        private void EnsureNetworkCallbacks(NetworkManager manager)
+        {
+            if (subscribedManager == manager) return;
+            if (subscribedManager != null)
+            {
+                subscribedManager.OnClientConnectedCallback -= OnClientConnected;
+                subscribedManager.OnClientDisconnectCallback -= OnClientDisconnected;
+            }
+            subscribedManager = manager;
+            if (subscribedManager != null)
+            {
+                subscribedManager.OnClientConnectedCallback += OnClientConnected;
+                subscribedManager.OnClientDisconnectCallback += OnClientDisconnected;
+            }
+        }
+
+        private void OnClientConnected(ulong clientId)
+        {
+            NetworkManager manager = subscribedManager;
+            if (manager == null || manager.LocalClientId != clientId) return;
+            message = "ПІДКЛЮЧЕНО ДО СЕРВЕРА. Приємної гри!";
+            collapsed = true;
+        }
+
+        private void OnClientDisconnected(ulong clientId)
+        {
+            NetworkManager manager = subscribedManager;
+            if (manager == null || manager.LocalClientId != clientId) return;
+            message = "З'єднання розірвано. Перевірте IP-адресу, UDP-порт і доступність сервера.";
+            collapsed = false;
+            hasSeenConnected = false;
+        }
+
+        private void OnDestroy()
+        {
+            if (subscribedManager == null) return;
+            subscribedManager.OnClientConnectedCallback -= OnClientConnected;
+            subscribedManager.OnClientDisconnectCallback -= OnClientDisconnected;
+            subscribedManager = null;
         }
 
         private void StartSession(bool host)

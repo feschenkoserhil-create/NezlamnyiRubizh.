@@ -32,7 +32,6 @@ namespace NezlamnyiRubizh.Player
         private void Update()
         {
             ReadDesktopInput();
-            ReadTouchInput();
             Move(Time.deltaTime);
         }
 
@@ -54,32 +53,6 @@ namespace NezlamnyiRubizh.Player
             else
                 lookInput = Vector2.zero;
 #endif
-        }
-
-        private void ReadTouchInput()
-        {
-            if (!Application.isMobilePlatform) return;
-            Vector2 move = Vector2.zero;
-            for (int i = 0; i < Input.touchCount; i++)
-            {
-                Touch touch = Input.GetTouch(i);
-                if (touch.position.x < Screen.width * 0.48f)
-                {
-                    Vector2 origin = touch.position - touch.deltaPosition;
-                    Vector2 delta = touch.position - origin;
-                    move = Vector2.ClampMagnitude(delta / 90f, 1f);
-                }
-                else
-                {
-                    if (touch.phase == TouchPhase.Began) lookFinger = touch.fingerId;
-                    if (touch.fingerId == lookFinger)
-                        lookInput = Vector2.ClampMagnitude(touch.deltaPosition / 14f, 1f);
-                    if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
-                        if (touch.fingerId == lookFinger) { lookFinger = -1; lookInput = Vector2.zero; }
-                }
-            }
-            if (Input.touchCount == 0) { moveInput = Vector2.zero; lookInput = Vector2.zero; }
-            else moveInput = move;
         }
 
         private void Move(float dt)

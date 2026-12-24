@@ -1,0 +1,31 @@
+using UnityEngine;
+
+namespace NezlamnyiRubizh.Vehicles
+{
+    public sealed class VehicleAudio : MonoBehaviour
+    {
+        [SerializeField] private VehicleDriveController vehicle;
+        [SerializeField] private AudioSource engine;
+        [SerializeField] private AudioSource horn;
+        [SerializeField] private float idlePitch = 0.8f;
+        [SerializeField] private float maxPitch = 2.1f;
+
+        private void Awake()
+        {
+            if (vehicle == null) vehicle = GetComponentInParent<VehicleDriveController>();
+        }
+
+        private void Update()
+        {
+            if (vehicle == null || engine == null) return;
+            float speed = Mathf.InverseLerp(0f, 150f, vehicle.SpeedKph);
+            engine.pitch = Mathf.Lerp(idlePitch, maxPitch, speed);
+            engine.volume = Mathf.Lerp(0.35f, 0.9f, speed);
+        }
+
+        public void Honk()
+        {
+            if (horn != null && !horn.isPlaying) horn.Play();
+        }
+    }
+}

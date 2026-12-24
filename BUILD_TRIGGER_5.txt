@@ -1,1 +1,1 @@
-Trigger Android build after fixing project-relative export path.
+Trigger build with source project snapshot artifact packaging.

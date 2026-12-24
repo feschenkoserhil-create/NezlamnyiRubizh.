@@ -71,3 +71,12 @@
 **Asset pipeline:** окремий workflow успішно завантажив і перевірив GLB-заголовки 12 моделей (4 солдати, 3 типи зброї, 5 типів транспорту) та опублікував архів `NezlamnyiRubizh-Free-Game-Assets` розміром 20,781,550 байтів; артефакт діє до 23.01.2027.
 
 **Важливо:** редакторні генератори закомічені, але їх ще не запускали в Unity. Тому згенерована сцена й prefab не вважаються перевіреними артефактами, а код не вважається скомпільованим. Жодної готовності APK не заявляємо.
+
+
+## Infantry stance and firing update (2026-12-25)
+- Added server-authoritative standing, kneeling, crouching, and prone stance state to the player motor.
+- Stance changes resize the CharacterController smoothly; movement speed is reduced while kneeling/crouched/prone, and sprint/jump are restricted to standing.
+- Added Android HUD actions for kneeling, crouching, and prone, alongside the existing lean controls.
+- Replicated stance state to remote soldier Animator as integer parameter `Stance`; the assigned Animator Controller must define matching stance transitions to show authored kneel/crouch/prone poses.
+- Server-side weapon ray origin now shifts for lean and low stances, allowing firing from those positions. Aim direction still comes from the owner's camera.
+- Important: this is code-level implementation only. Unity compilation, Animator pose authoring/validation, in-game firing tests, and Android device tests have not yet been performed. Existing Animator Controllers without a `Stance` parameter will not display dedicated stance poses.

@@ -131,6 +131,7 @@ namespace NezlamnyiRubizh.EditorTools
             networkSerialized.FindProperty("exitPoint").objectReferenceValue = exit.transform;
             networkSerialized.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<VehicleInputBridge>();
+            root.AddComponent<NetworkVehicleWheelVisualSync>();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);

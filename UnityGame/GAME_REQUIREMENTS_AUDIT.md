@@ -55,6 +55,7 @@
 - `NetworkPlayerPrefabBuilder` — створює мережевий prefab з CharacterController, NetworkTransform, рухом, камерою, здоров'ям, зброєю, фракцією, рацією, HUD і відродженням.
 - `NetworkLightVehiclePrefabBuilder` — створює мережеві prefab квадроцикла, багі та мотоцикла з коляскою з WheelCollider, сидінням, виходом, звуком двигуна й сигналом.
 - `MotorcycleUprightStabilizer` — допоміжна стабілізація мотоцикла; реальна поведінка ще потребує Unity runtime-тесту.
+- `NetworkVehicleWheelVisualSync` — передає швидкість і кут керма, щоб колеса рухалися на віддалених клієнтах без локальної фізики.
 - `TacticalSettlementBuilder` — створює базові дороги, квартали й будинки.
 - `TacticalEnvironmentBuilder` — створює лісові зони, дерева з колайдерами та укриття навколо секторів.
 - `TacticalWorldValidator` — додатково перевіряє мережевий prefab транспорту, колеса, ліс і захисні укриття.

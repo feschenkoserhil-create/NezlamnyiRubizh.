@@ -81,9 +81,18 @@ namespace NezlamnyiRubizh.EditorTools
             sidecarBody.transform.localPosition = new Vector3(0f, 0.28f, 0.02f);
             sidecarBody.transform.localScale = new Vector3(0.72f, 0.58f, 1.18f);
             Material sidecarMaterial = AssetDatabase.LoadAssetAtPath<Material>(
-                "Assets/Game/GeneratedMaterials/Vehicle_RubberTrim.mat");
-            if (sidecarMaterial != null)
-                sidecarBody.GetComponent<Renderer>().sharedMaterial = sidecarMaterial;
+                "Assets/Game/GeneratedMaterials/Sidecar_Olive.mat");
+            if (sidecarMaterial == null)
+            {
+                EnsureAudioFolder();
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (shader == null) shader = Shader.Find("Standard");
+                sidecarMaterial = new Material(shader) { name = "Sidecar_Olive",
+                    color = new Color(0.25f, 0.31f, 0.22f) };
+                AssetDatabase.CreateAsset(sidecarMaterial,
+                    "Assets/Game/GeneratedMaterials/Sidecar_Olive.mat");
+            }
+            sidecarBody.GetComponent<Renderer>().sharedMaterial = sidecarMaterial;
 
             var passengerSeat = new GameObject("SIDECAR_PASSENGER_SEAT");
             passengerSeat.transform.SetParent(sidecar.transform, false);

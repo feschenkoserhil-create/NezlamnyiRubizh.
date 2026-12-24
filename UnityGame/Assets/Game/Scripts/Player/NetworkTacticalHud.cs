@@ -17,6 +17,7 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private FactionIdentity identity;
         [SerializeField] private CombatHealth health;
         [SerializeField] private NetworkInfantryWeapon weapon;
+        [SerializeField] private NetworkMatchDirector matchDirector;
         [SerializeField, Range(180f, 420f)] private float panelWidth = 280f;
         [SerializeField, Range(180f, 360f)] private float panelHeight = 270f;
         [SerializeField, Min(100f)] private float sectorSearchRadius = 1200f;
@@ -33,6 +34,7 @@ namespace NezlamnyiRubizh.Player
             if (identity == null) identity = GetComponent<FactionIdentity>();
             if (health == null) health = GetComponent<CombatHealth>();
             if (weapon == null) weapon = GetComponent<NetworkInfantryWeapon>();
+            if (matchDirector == null) matchDirector = FindFirstObjectByType<NetworkMatchDirector>();
         }
 
         public override void OnNetworkSpawn()
@@ -167,6 +169,22 @@ namespace NezlamnyiRubizh.Player
             string callsign = identity != null ? identity.Callsign : "Боєць";
             GUI.Label(new Rect(x + 12, y + 34, width - 24, 22),
                 factionName + "  •  " + callsign, lineStyle);
+            if (matchDirector == null) matchDirector = FindFirstObjectByType<NetworkMatchDirector>();
+            if (matchDirector != null)
+            {
+                string time = Mathf.CeilToInt(matchDirector.TimeRemaining / 60f) + " хв";
+                string matchLine = "СЕКТОРИ  " + matchDirector.ZsuSectors + " : " +
+                    matchDirector.OccupierSectors + "     РАХУНОК  " +
+                    matchDirector.ZsuScore + " : " + matchDirector.OccupierScore +
+                    "     " + time;
+                GUI.Label(new Rect(x + 12, y + 56, width - 24, 22), matchLine, lineStyle);
+                if (matchDirector.Winner != MatchWinner.None)
+                {
+                    string winnerText = matchDirector.Winner == MatchWinner.ZSU ? "ПЕРЕМОГА ЗСУ" :
+                        matchDirector.Winner == MatchWinner.Occupier ? "ПЕРЕМОГА ОКУПАНТІВ" : "НІЧИЯ";
+                    GUI.Label(new Rect(x + 12, y + 78, width - 24, 22), winnerText, headingStyle);
+                }
+            }
 
             int squad = -1;
             int squadMembers = 0;
@@ -187,12 +205,14 @@ namespace NezlamnyiRubizh.Player
                 }
             }
 
-            GUI.Label(new Rect(x + 12, y + 58, width - 24, 22),
+            float squadLineY = matchDirector != null ? y + 100 : y + 58;
+            GUI.Label(new Rect(x + 12, squadLineY, width - 24, 22),
                 squad > 0 ? "Група " + squad + "  •  " + squadMembers + "/4 бійців" : "Загін: очікування сервера",
                 lineStyle);
 
-            GUI.Label(new Rect(x + 12, y + 84, width - 24, 22), "СКЛАД ГРУПИ", headingStyle);
-            float memberY = y + 108;
+            float rosterHeaderY = squadLineY + 26;
+            GUI.Label(new Rect(x + 12, rosterHeaderY, width - 24, 22), "СКЛАД ГРУПИ", headingStyle);
+            float memberY = rosterHeaderY + 24;
             int shown = 0;
             if (roster != null && squad > 0)
             {

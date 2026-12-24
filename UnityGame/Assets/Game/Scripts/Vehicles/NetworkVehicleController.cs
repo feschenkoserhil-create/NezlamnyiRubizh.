@@ -44,6 +44,9 @@ namespace NezlamnyiRubizh.Vehicles
         {
             if (drive == null) drive = GetComponent<VehicleDriveController>();
             if (drive != null) drive.enabled = IsServer;
+            WheelCollider[] wheelColliders = GetComponentsInChildren<WheelCollider>(true);
+            foreach (WheelCollider wheel in wheelColliders)
+                if (wheel != null) wheel.enabled = IsServer;
             driverClientId.OnValueChanged += OnDriverChanged;
             RefreshEngineAudio();
             if (IsServer && NetworkManager != null)
@@ -204,6 +207,9 @@ namespace NezlamnyiRubizh.Vehicles
             driverClientId.OnValueChanged -= OnDriverChanged;
             if (vehicleAudio != null) vehicleAudio.SetEngineRunning(false);
             if (drive != null) drive.enabled = true;
+            WheelCollider[] wheelColliders = GetComponentsInChildren<WheelCollider>(true);
+            foreach (WheelCollider wheel in wheelColliders)
+                if (wheel != null) wheel.enabled = true;
         }
     }
 }

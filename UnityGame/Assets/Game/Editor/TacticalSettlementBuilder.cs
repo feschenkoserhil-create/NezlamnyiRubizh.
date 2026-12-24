@@ -20,9 +20,13 @@ namespace NezlamnyiRubizh.EditorTools
         private static readonly Color Roof = new Color(0.19f, 0.20f, 0.19f);
         private static readonly Color Window = new Color(0.12f, 0.19f, 0.21f);
         private static readonly Color Glass = new Color(0.20f, 0.34f, 0.38f);
+        // Unique paths prevent similarly named buildings in different districts
+        // from deleting or replacing one another's generated mesh assets.
+        private static int meshAssetSequence;
 
         public static void Build(TacticalWorldGenerator terrain)
         {
+            meshAssetSequence = 0;
             GameObject root = GameObject.Find("UKRAINE SETTLEMENTS AND ROADS");
             if (root != null) UnityEngine.Object.DestroyImmediate(root);
             root = new GameObject("UKRAINE SETTLEMENTS AND ROADS");
@@ -150,7 +154,8 @@ namespace NezlamnyiRubizh.EditorTools
             // Wall body, roof gable and roof planes are real mesh geometry, not visible capsules.
             float halfW = width * 0.5f, halfD = depth * 0.5f;
             float wallH = height * 0.78f, ridgeH = height;
-            Mesh walls = new Mesh { name = name + "_Walls" };
+            string meshKey = name + "_" + meshAssetSequence++;
+            Mesh walls = new Mesh { name = meshKey + "_Walls" };
             walls.vertices = new[] {
                 new Vector3(-halfW,0,-halfD), new Vector3(halfW,0,-halfD),
                 new Vector3(halfW,wallH,-halfD), new Vector3(-halfW,wallH,-halfD),
@@ -165,14 +170,14 @@ namespace NezlamnyiRubizh.EditorTools
                 3,0,4, 3,4,7
             };
             walls.RecalculateNormals();
-            walls = SaveMeshAsset(walls, name + "_Walls");
+            walls = SaveMeshAsset(walls, meshKey + "_Walls");
             var wallObject = new GameObject("WALLS");
             wallObject.transform.SetParent(house.transform, false);
             wallObject.AddComponent<MeshFilter>().sharedMesh = walls;
             wallObject.AddComponent<MeshRenderer>().sharedMaterial = wallMaterial;
             wallObject.AddComponent<MeshCollider>().sharedMesh = walls;
 
-            Mesh roof = new Mesh { name = name + "_Roof" };
+            Mesh roof = new Mesh { name = meshKey + "_Roof" };
             roof.vertices = new[] {
                 new Vector3(-halfW-0.45f,wallH,-halfD-0.45f),
                 new Vector3(0,ridgeH+0.2f,-halfD-0.45f),
@@ -183,7 +188,7 @@ namespace NezlamnyiRubizh.EditorTools
             };
             roof.triangles = new[] { 0,1,2, 2,1,3, 1,4,3, 3,4,5 };
             roof.RecalculateNormals();
-            roof = SaveMeshAsset(roof, name + "_Roof");
+            roof = SaveMeshAsset(roof, meshKey + "_Roof");
             var roofObject = new GameObject("GABLED_ROOF");
             roofObject.transform.SetParent(house.transform, false);
             roofObject.AddComponent<MeshFilter>().sharedMesh = roof;

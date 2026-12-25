@@ -127,6 +127,7 @@ namespace NezlamnyiRubizh.EditorTools
 
             NetworkVehicleTouchHud visibility = canvasObject.AddComponent<NetworkVehicleTouchHud>();
             SetObject(visibility, "controls", vehicleCanvasGroup);
+            canvasObject.AddComponent<NezlamnyiRubizh.UI.FrontlineCampaignHud>();
             EditorUtility.SetDirty(canvasObject);
         }
 

@@ -149,6 +149,13 @@ namespace NezlamnyiRubizh.EditorTools
             RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogDensity = 0.00045f;
 
+            var worldClockObject = new GameObject("NETWORK WORLD TIME - DAWN DAY DUSK NIGHT");
+            worldClockObject.AddComponent<NetworkObject>();
+            var worldClock = worldClockObject.AddComponent<NetworkWorldTimeController>();
+            var worldClockSerialized = new SerializedObject(worldClock);
+            worldClockSerialized.FindProperty("sun").objectReferenceValue = sun;
+            worldClockSerialized.ApplyModifiedPropertiesWithoutUndo();
+
             // Do not author a scene camera: the owner player prefab supplies the MainCamera.
             // This avoids duplicate camera renders and AudioListeners in multiplayer builds.
 

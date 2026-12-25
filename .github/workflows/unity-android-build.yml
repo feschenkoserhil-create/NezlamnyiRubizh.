@@ -27,10 +27,12 @@ jobs:
           WEAPONS="UnityGame/Assets/Game/Models/Weapons"
           VEHICLES="UnityGame/Assets/Game/Models/Vehicles"
           BUILDINGS="UnityGame/Assets/Game/Models/Buildings"
+          PROPS="UnityGame/Assets/Game/Models/Props"
+          NATURE="UnityGame/Assets/Game/Models/Nature"
           TEXTURES="UnityGame/Assets/Game/Textures/Ground"
           ANIMATIONS="UnityGame/Assets/Game/Animations/CC0"
           CREDITS="UnityGame/Assets/StreamingAssets"
-          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$BUILDINGS" "$TEXTURES/Grass002" "$TEXTURES/Ground002" "$TEXTURES/Asphalt016" "$ANIMATIONS" "$CREDITS"
+          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$BUILDINGS" "$PROPS" "$NATURE" "$TEXTURES/Grass002" "$TEXTURES/Ground002" "$TEXTURES/Asphalt016" "$ANIMATIONS" "$CREDITS"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/infantry-soldier.glb" -o "$SOLDIERS/InfantrySoldier.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/combat-medic.glb" -o "$SOLDIERS/CombatMedic.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/radio-operator.glb" -o "$SOLDIERS/RadioOperator.glb"
@@ -63,6 +65,14 @@ jobs:
           curl -fL --retry 3 "https://tevy.dev/models/quad-rotor-recon-drone/v1/lod1.glb" -o "$VEHICLES/ReconDrone_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/military-guard-tower/v1/lod1.glb" -o "$BUILDINGS/MilitaryGuardTower_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/earth-filled-barrier-block/v1/lod1.glb" -o "$BUILDINGS/EarthFilledBarrier_LOD1.glb"
+          # CC0 settlement dressing, rubble, trees and field supplies (mobile LOD1).
+          curl -fL --retry 3 "https://tevy.dev/models/aircraft-hangar/v2/lod1.glb" -o "$BUILDINGS/AircraftHangar_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/fire-station/v1/lod1.glb" -o "$BUILDINGS/FireStation_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/abandoned-fuel-station/v2/lod1.glb" -o "$BUILDINGS/AbandonedFuelStation_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/lombardy-poplar/v1/lod1.glb" -o "$NATURE/LombardyPoplar_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/juniper-shrub/v1/lod1.glb" -o "$NATURE/CommonJuniper_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/mossy-rocks/v1/lod1.glb" -o "$NATURE/MossyGraniteRocks_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/wooden-crate/v1/lod1.glb" -o "$PROPS/WoodenCrate_LOD1.glb"
           # Textured CC0 architecture, using mobile-friendly LOD1 meshes.
           curl -fL --retry 3 "https://tevy.dev/models/apartment-block/v2/lod1.glb" -o "$BUILDINGS/ApartmentBlock.glb"
           curl -fL --retry 3 "https://tevy.dev/models/public-housing-slab/v1/lod1.glb" -o "$BUILDINGS/PublicHousingSlab.glb"
@@ -130,6 +140,8 @@ jobs:
           Android builds use LOD1 meshes. Source: https://tevy.dev/models/
           Additional CC0 battlefield props: Military Utility Vehicle, Light Helicopter, Quad-Rotor Recon Drone,
           Military Guard Tower and Earth-Filled Barrier Block by tevy.dev. Source: https://tevy.dev/models/
+          Settlement/environment CC0: Aircraft Hangar, Fire Station, Abandoned Fuel Station, Lombardy Poplar,
+          Common Juniper, Mossy Granite Rocks and Wooden Crate. All downloaded at mobile LOD1. Source: https://tevy.dev/models/
 
           HUMANOID ANIMATIONS
           KinemIQ Free Game Animations (complete 35-clip package, preserved without pruning), CC0 1.0, source:
@@ -211,6 +223,13 @@ jobs:
           test -s UnityGame/Assets/Game/Models/Vehicles/ReconDrone_LOD1.glb
           test -s UnityGame/Assets/Game/Models/Buildings/MilitaryGuardTower_LOD1.glb
           test -s UnityGame/Assets/Game/Models/Buildings/EarthFilledBarrier_LOD1.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/AircraftHangar_LOD1.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/FireStation_LOD1.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/AbandonedFuelStation_LOD1.glb
+          test -s UnityGame/Assets/Game/Models/Nature/LombardyPoplar_LOD1.glb
+          test -s UnityGame/Assets/Game/Models/Nature/CommonJuniper_LOD1.glb
+          test -s UnityGame/Assets/Game/Models/Nature/MossyGraniteRocks_LOD1.glb
+          test -s UnityGame/Assets/Game/Models/Props/WoodenCrate_LOD1.glb
           test -s UnityGame/Assets/Game/Models/Buildings/ApartmentBlock.glb
           test -s UnityGame/Assets/Game/Models/Buildings/PublicHousingSlab.glb
           test -s UnityGame/Assets/Game/Models/Buildings/CornerShopBlock.glb

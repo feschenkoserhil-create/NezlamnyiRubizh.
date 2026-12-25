@@ -3,6 +3,7 @@ using Unity.Netcode;
 using UnityEngine;
 using NezlamnyiRubizh.Combat;
 using NezlamnyiRubizh.Networking;
+using NezlamnyiRubizh.World;
 
 namespace NezlamnyiRubizh.Player
 {

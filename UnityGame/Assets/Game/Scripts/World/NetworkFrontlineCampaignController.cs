@@ -26,6 +26,7 @@ namespace NezlamnyiRubizh.World
         private readonly NetworkVariable<int> zsuControlled = new NetworkVariable<int>(0);
         private readonly NetworkVariable<int> occupierControlled = new NetworkVariable<int>(0);
         private readonly NetworkVariable<int> contestedSectors = new NetworkVariable<int>(0);
+        private readonly NetworkVariable<int> totalSectors = new NetworkVariable<int>(0);
         private readonly NetworkVariable<int> zsuLogistics = new NetworkVariable<int>(0);
         private readonly NetworkVariable<int> occupierLogistics = new NetworkVariable<int>(0);
         private readonly NetworkVariable<byte> phase = new NetworkVariable<byte>(
@@ -39,6 +40,7 @@ namespace NezlamnyiRubizh.World
         public int ZsuControlledSectors => zsuControlled.Value;
         public int OccupierControlledSectors => occupierControlled.Value;
         public int ContestedSectors => contestedSectors.Value;
+        public int TotalSectors => totalSectors.Value;
         public int ZsuLogistics => zsuLogistics.Value;
         public int OccupierLogistics => occupierLogistics.Value;
         public FrontlineCampaignPhase Phase => (FrontlineCampaignPhase)phase.Value;
@@ -103,10 +105,12 @@ namespace NezlamnyiRubizh.World
             int zsu = 0;
             int occupier = 0;
             int contested = 0;
+            int total = 0;
 
             foreach (SectorCapturePoint sector in sectors)
             {
                 if (sector == null || !sector.IsSpawned) continue;
+                total++;
 
                 if (sector.Controller == (byte)CombatFaction.ZSU) zsu++;
                 else if (sector.Controller == (byte)CombatFaction.Occupier) occupier++;
@@ -117,6 +121,7 @@ namespace NezlamnyiRubizh.World
             zsuControlled.Value = zsu;
             occupierControlled.Value = occupier;
             contestedSectors.Value = contested;
+            totalSectors.Value = total;
 
             // Logistics are a strategic campaign reserve earned by holding territory.
             // They are intentionally tracked here; spending them is a separate gameplay system.

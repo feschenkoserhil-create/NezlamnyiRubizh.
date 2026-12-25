@@ -7,6 +7,9 @@ on:
       - ".github/workflows/babylon-world-tests.yml"
 permissions:
   contents: read
+concurrency:
+  group: babylon-world-tests-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   online-world:
     runs-on: ubuntu-latest

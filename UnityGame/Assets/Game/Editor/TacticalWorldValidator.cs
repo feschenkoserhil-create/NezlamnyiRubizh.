@@ -549,11 +549,28 @@ namespace NezlamnyiRubizh.EditorTools
             else
             {
                 int trees = 0;
+                int importedTrees = 0;
+                bool hasScotsPine = false;
+                bool hasNorwaySpruce = false;
+                bool hasLombardyPoplar = false;
+                bool hasDeadSpruce = false;
                 foreach (Transform child in environment.transform)
-                    if (child.name.StartsWith("PINE_TREE_") ||
-                        child.name.StartsWith("IMPORTED_TREE_")) trees++;
+                {
+                    if (child.name.StartsWith("PINE_TREE_")) trees++;
+                    if (!child.name.StartsWith("IMPORTED_TREE_")) continue;
+                    trees++;
+                    importedTrees++;
+                    hasScotsPine |= child.name.Contains("ScotsPine");
+                    hasNorwaySpruce |= child.name.Contains("NorwaySpruce");
+                    hasLombardyPoplar |= child.name.Contains("LombardyPoplar");
+                    hasDeadSpruce |= child.name.Contains("DeadSpruce");
+                }
                 if (trees < 200)
                     errors.Add("Expected at least 200 forest trees; found " + trees + ".");
+                if (importedTrees < 200)
+                    errors.Add("Expected at least 200 imported detailed forest trees; found " + importedTrees + ".");
+                if (!hasScotsPine || !hasNorwaySpruce || !hasLombardyPoplar || !hasDeadSpruce)
+                    errors.Add("Forest must include imported Scots pine, Norway spruce, Lombardy poplar and dead spruce species.");
                 if (environment.GetComponentsInChildren<BoxCollider>(true).Length < 30)
                     errors.Add("Expected concrete barrier colliders around capture sectors.");
                 if (environment.GetComponentsInChildren<CapsuleCollider>(true).Length < 500)

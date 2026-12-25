@@ -268,20 +268,21 @@ namespace NezlamnyiRubizh.World
                 new Vector3(-0.28f, 0f,  0.50f),
                 new Vector3(-0.42f, 0f,  0.42f),
                 new Vector3(-0.25f, 0f,  0.18f),
-                new Vector3(-0.34f, 0f, -0.22f)
+                new Vector3(-0.34f, 0f, -0.22f),
+                Vector3.zero
             };
             footprintMesh.uv = new[] {
                 new Vector2(0.2f,0f), new Vector2(0.8f,0f), new Vector2(0.84f,0.28f),
                 new Vector2(0.75f,0.68f), new Vector2(0.92f,0.9f), new Vector2(0.78f,1f),
                 new Vector2(0.22f,1f), new Vector2(0.08f,0.9f), new Vector2(0.25f,0.68f),
-                new Vector2(0.16f,0.28f)
+                new Vector2(0.16f,0.28f), new Vector2(0.5f,0.5f)
             };
-            var triangles = new int[24];
-            for (int i = 0; i < 8; i++)
+            var triangles = new int[30];
+            for (int i = 0; i < 10; i++)
             {
-                triangles[i * 3] = 0;
-                triangles[i * 3 + 1] = i + 1;
-                triangles[i * 3 + 2] = i + 2;
+                triangles[i * 3] = 10;
+                triangles[i * 3 + 1] = i;
+                triangles[i * 3 + 2] = (i + 1) % 10;
             }
             footprintMesh.triangles = triangles;
             footprintMesh.RecalculateNormals();

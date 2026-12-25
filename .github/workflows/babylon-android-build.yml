@@ -52,6 +52,16 @@ jobs:
           curl -fL --retry 3 https://vinish-models.pages.dev/apartment-buildings/walk-up-apartments.glb -o public/assets/buildings/WalkUpApartments.glb
           curl -fL --retry 3 https://vinish-models.pages.dev/apartment-buildings/corner-apartments-with-shops.glb -o public/assets/buildings/CornerApartments.glb
           for f in public/assets/buildings/*.glb; do test -s "$f"; test "$(od -An -tx1 -N4 "$f" | tr -d ' \\n')" = "676c5446"; done
+      - name: Download high-resolution CC0 terrain and road textures
+        working-directory: BabylonGame
+        run: |
+          set -euo pipefail
+          mkdir -p public/assets/textures
+          curl -fL --retry 3 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rocky_terrain_02/rocky_terrain_02_diff_4k.jpg -o public/assets/textures/rocky_terrain_02_diff_4k.jpg
+          curl -fL --retry 3 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rocky_terrain_02/rocky_terrain_02_nor_gl_4k.jpg -o public/assets/textures/rocky_terrain_02_nor_gl_4k.jpg
+          curl -fL --retry 3 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gravel_road/gravel_road_diff_2k.jpg -o public/assets/textures/gravel_road_diff_2k.jpg
+          curl -fL --retry 3 https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/gravel_road/gravel_road_nor_gl_2k.jpg -o public/assets/textures/gravel_road_nor_gl_2k.jpg
+          for f in public/assets/textures/*.jpg; do test -s "$f"; file "$f" | grep -q JPEG; done
       - name: Test online game server
         working-directory: BabylonGame
         run: npm test

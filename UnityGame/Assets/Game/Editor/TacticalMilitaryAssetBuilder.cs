@@ -66,6 +66,30 @@ namespace NezlamnyiRubizh.EditorTools
             Add(terrain, "MossyGraniteRocks_LOD1.glb", "ROCK_COVER_02", -560f, 280f, 95f, 1f, NatureFolder);
             Add(terrain, "MossyGraniteRocks_LOD1.glb", "ROCK_COVER_03", 600f, -260f, 180f, 1f, NatureFolder);
             Add(terrain, "MossyGraniteRocks_LOD1.glb", "ROCK_COVER_04", 560f, -280f, 260f, 1f, NatureFolder);
+
+            // Additional forward positions and logistics points. These are static
+            // world props with collision, not falsely advertised as usable vehicles.
+            Add(terrain, "MilitaryGuardTower_LOD1.glb", "ZSU_FORWARD_OBSERVATION_TOWER", -360f, -610f, 45f, 0.9f, BuildingFolder);
+            Add(terrain, "MilitaryGuardTower_LOD1.glb", "OCCUPIER_FORWARD_OBSERVATION_TOWER", 360f, 610f, 225f, 0.9f, BuildingFolder);
+            Add(terrain, "MilitaryGuardTower_LOD1.glb", "ZSU_ROAD_CHECKPOINT_TOWER", -860f, 120f, 90f, 0.85f, BuildingFolder);
+            Add(terrain, "MilitaryGuardTower_LOD1.glb", "OCCUPIER_ROAD_CHECKPOINT_TOWER", 860f, -120f, 270f, 0.85f, BuildingFolder);
+
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "ZSU_FORWARD_BARRIER_01", -345f, -625f, 0f, 0.9f, BuildingFolder);
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "ZSU_FORWARD_BARRIER_02", -335f, -625f, 0f, 0.9f, BuildingFolder);
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "ZSU_FORWARD_BARRIER_03", -325f, -625f, 90f, 0.9f, BuildingFolder);
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "OCCUPIER_FORWARD_BARRIER_01", 345f, 625f, 180f, 0.9f, BuildingFolder);
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "OCCUPIER_FORWARD_BARRIER_02", 335f, 625f, 180f, 0.9f, BuildingFolder);
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "OCCUPIER_FORWARD_BARRIER_03", 325f, 625f, 270f, 0.9f, BuildingFolder);
+
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "ZSU_HIGHWAY_BLOCK_01", -840f, 145f, 90f, 0.85f, BuildingFolder);
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "ZSU_HIGHWAY_BLOCK_02", -840f, 155f, 90f, 0.85f, BuildingFolder);
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "OCCUPIER_HIGHWAY_BLOCK_01", 840f, -145f, 270f, 0.85f, BuildingFolder);
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "OCCUPIER_HIGHWAY_BLOCK_02", 840f, -155f, 270f, 0.85f, BuildingFolder);
+
+            Add(terrain, "WoodenCrate_LOD1.glb", "ZSU_FORWARD_SUPPLY_CRATE", -355f, -640f, 18f, 0.9f, PropsFolder);
+            Add(terrain, "WoodenCrate_LOD1.glb", "OCCUPIER_FORWARD_SUPPLY_CRATE", 355f, 640f, 198f, 0.9f, PropsFolder);
+            Add(terrain, "WoodenCrate_LOD1.glb", "ZSU_HIGHWAY_SUPPLY_CRATE", -820f, 130f, 32f, 0.85f, PropsFolder);
+            Add(terrain, "WoodenCrate_LOD1.glb", "OCCUPIER_HIGHWAY_SUPPLY_CRATE", 820f, -130f, 212f, 0.85f, PropsFolder);
             Debug.Log("[Nezlamnyi Rubizh] World dressing added: 3 distinct settlement buildings, 4 supply crates, 5 poplars, 4 juniper shrubs and 4 rock clusters. All use imported CC0 mobile LOD1 models.");
             Debug.Log("[Nezlamnyi Rubizh] Added symmetric static military bases: 4 heavy vehicles, 4 utility 4x4s, 2 helicopters, 2 recon drone props, 2 guard towers and 6 earth-filled barriers across both factions. Helicopters and drones remain static props until network flight controllers are implemented.");
             Debug.Log("[Nezlamnyi Rubizh] Added balanced static heavy-asset set: 4 ZSU vehicles, 4 opposing vehicles, 1 transport aircraft. Static colliders are enabled where mesh data is available; tracked and aircraft driving are not claimed.");

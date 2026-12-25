@@ -132,6 +132,10 @@ jobs:
           for path in folder.glob("*.fbx"):
               if path.stem not in keep:
                   path.unlink()
+          # The source archive also stores a mannequin at the animation root.
+          # It is not a gameplay clip and must not be shipped.
+          for path in folder.parent.glob("*.fbx"):
+              path.unlink()
           actual = {path.stem for path in folder.glob("*.fbx")}
           if actual != keep:
               raise SystemExit(f"Expected exactly 15 selected soldier animations; found {len(actual)}")

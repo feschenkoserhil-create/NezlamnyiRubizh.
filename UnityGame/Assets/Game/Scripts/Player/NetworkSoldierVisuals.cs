@@ -63,6 +63,7 @@ namespace NezlamnyiRubizh.Player
         private GameObject activeVisual;
         private Animator activeAnimator;
         private GameObject activeWeapon;
+        private GameObject muzzleFlashVisual;
         private bool firstPersonView;
         private ThirdPersonMotor motor;
         private CharacterController characterController;
@@ -963,16 +964,20 @@ namespace NezlamnyiRubizh.Player
                     else bounds.Encapsulate(local);
                 }
             }
-            GameObject flash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            flash.name = "WEAPON_MUZZLE_FLASH";
-            flash.transform.SetParent(activeWeapon.transform, false);
-            flash.transform.localPosition = new Vector3(0f, hasBounds ? bounds.center.y : 0.04f,
-                hasBounds ? bounds.max.z + 0.045f : 0.42f);
-            flash.transform.localRotation = Quaternion.identity;
-            flash.transform.localScale = new Vector3(0.055f, 0.055f, 0.14f);
-            Collider collider = flash.GetComponent<Collider>();
-            if (collider != null) Destroy(collider);
-            Renderer renderer = flash.GetComponent<Renderer>();
+            if (muzzleFlashVisual == null)
+            {
+                muzzleFlashVisual = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                muzzleFlashVisual.name = "WEAPON_MUZZLE_FLASH";
+                muzzleFlashVisual.transform.SetParent(activeWeapon.transform, false);
+                muzzleFlashVisual.transform.localPosition = new Vector3(0f,
+                    hasBounds ? bounds.center.y : 0.04f,
+                    hasBounds ? bounds.max.z + 0.045f : 0.42f);
+                muzzleFlashVisual.transform.localRotation = Quaternion.identity;
+                muzzleFlashVisual.transform.localScale = new Vector3(0.055f, 0.055f, 0.14f);
+                Collider collider = muzzleFlashVisual.GetComponent<Collider>();
+                if (collider != null) Destroy(collider);
+            }
+            Renderer renderer = muzzleFlashVisual.GetComponent<Renderer>();
             if (muzzleFlashMaterial == null)
             {
                 Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
@@ -987,7 +992,14 @@ namespace NezlamnyiRubizh.Player
             renderer.sharedMaterial = muzzleFlashMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
-            Destroy(flash, 0.055f);
+            muzzleFlashVisual.SetActive(true);
+            CancelInvoke(nameof(HideMuzzleFlash));
+            Invoke(nameof(HideMuzzleFlash), 0.055f);
+        }
+
+        private void HideMuzzleFlash()
+        {
+            if (muzzleFlashVisual != null) muzzleFlashVisual.SetActive(false);
         }
 
         private void ApplyReplicatedAnimation()

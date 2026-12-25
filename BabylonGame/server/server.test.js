@@ -14,6 +14,7 @@ async function waitForServer(){
   }
   throw new Error("server did not become ready");
 }
+function waitForState(ws){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("state timeout")),3000);const onMessage=raw=>{const d=JSON.parse(raw.toString());if(d.type==="state"){clearTimeout(timer);ws.off("message",onMessage);resolve(d)}};ws.on("message",onMessage)})}
 function connect(faction){
   return new Promise((resolve,reject)=>{
     const ws=new WebSocket(`ws://127.0.0.1:${port}`);
@@ -36,6 +37,10 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.equal(blue.data.accepted,true);
   assert.equal(red.data.accepted,true);
   assert.notEqual(blue.data.id,red.data.id);
+  const state=await waitForState(blue.ws);
+  assert.equal(state.players.length,2);
+  assert.equal(state.vehicles.length,4);
+  assert.equal(state.sectors.length,6);
   const health=await fetch(base+"/health").then(r=>r.json());
   assert.equal(health.mode,"online-only");
   assert.equal(health.players,2);

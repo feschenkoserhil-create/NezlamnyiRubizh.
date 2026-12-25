@@ -128,6 +128,7 @@ namespace NezlamnyiRubizh.EditorTools
             root.AddComponent<NetworkFactionSelection>();
             root.AddComponent<NetworkPlayerRespawn>();
             root.AddComponent<NetworkRadioTransmitter>();
+            root.AddComponent<NetworkCamouflageShop>();
             root.AddComponent<NetworkTacticalHud>();
             NetworkThirdPersonInputRelay relay = root.AddComponent<NetworkThirdPersonInputRelay>();
 

@@ -24,6 +24,14 @@ This is the visual acceptance specification for the player and replicated soldie
 - Save the selected appearance with the player profile; late joiners must receive the same appearance state.
 - Never let a client choose the opposing faction's identification colours.
 
+## Faction-specific downloadable candidates (not yet integrated)
+
+- ZSU MM-14 candidates: doctortex models at Sketchfab IDs `94f74f6bdd994733a8a40c7ff088e12f` (20.4k triangles) and `b5d8f735b24c49f7ab5b9cc21af4b229` (31.2k triangles), both listed CC BY. Rig/animations/material files still need inspection.
+- Opposing-faction candidate: 42manako Russian VDV retexture at `c156ef37ab124b74beaace949f8b4edf` (18.6k triangles), listed CC BY; it is described as based on the doctortex Russian Soldier and has white arm/leg bands. Verify attribution chain and files before use.
+- Bzovius Russian Soldier (`66df4b2856194d40a546afe2d1d77cfe`, 51.9k triangles), listed CC BY; rig status is unverified.
+- The separate 42manako Bucha 2022 VDV model is CC BY-NC and is explicitly excluded from this project.
+- Source candidates are not integrated assets. No playable faction prefab is approved until the exact model files, licence text, rig, animations, UVs and textures are inspected.
+
 ## Asset/license notes
 - The current free Vinish.Dev soldier pack is generic fictional military clothing, not authentic Ukrainian Pixel/Multicam or real opposing-force uniforms. It is a rigged animation-ready base only.
 - Vinish.Dev models are CC BY 4.0 and require attribution in the game credits. Do not describe them as faction-accurate until custom uniform materials and insignia have been authored and reviewed.

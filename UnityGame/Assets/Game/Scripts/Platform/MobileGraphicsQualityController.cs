@@ -43,6 +43,12 @@ namespace NezlamnyiRubizh.Platform
             QualitySettings.asyncUploadTimeSlice = 2;
             QualitySettings.asyncUploadBufferSize = 16;
             QualitySettings.particleRaycastBudget = 64;
+            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.shadowProjection = ShadowProjection.StableFit;
+            QualitySettings.softVegetation = true;
+            QualitySettings.softParticles = tier != DeviceTier.Performance;
+            QualitySettings.realtimeReflectionProbes = tier == DeviceTier.High;
+            QualitySettings.billboardsFaceCameraPosition = true;
             Application.targetFrameRate = targetFps;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
@@ -53,21 +59,24 @@ namespace NezlamnyiRubizh.Platform
                     QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
                     QualitySettings.shadowCascades = 4;
                     QualitySettings.shadowDistance = highShadowDistance;
-                    QualitySettings.lodBias = 1.65f;
+                    QualitySettings.lodBias = 1.8f;
+                    QualitySettings.masterTextureLimit = 0;
                     break;
                 case DeviceTier.Balanced:
                     QualitySettings.antiAliasing = 2;
                     QualitySettings.shadowResolution = ShadowResolution.High;
                     QualitySettings.shadowCascades = 2;
                     QualitySettings.shadowDistance = balancedShadowDistance;
-                    QualitySettings.lodBias = 1.25f;
+                    QualitySettings.lodBias = 1.35f;
+                    QualitySettings.masterTextureLimit = 0;
                     break;
                 default:
                     QualitySettings.antiAliasing = 0;
                     QualitySettings.shadowResolution = ShadowResolution.Medium;
                     QualitySettings.shadowCascades = 2;
                     QualitySettings.shadowDistance = performanceShadowDistance;
-                    QualitySettings.lodBias = 0.95f;
+                    QualitySettings.lodBias = 1f;
+                    QualitySettings.masterTextureLimit = 1;
                     break;
             }
 

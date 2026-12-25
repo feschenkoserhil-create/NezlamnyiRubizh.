@@ -22,7 +22,7 @@ function assignSquads(){
 }
 
 const http=createServer((req,res)=>{if(req.method!=="GET"||(req.url!=="/"&&req.url!=="/health")){res.writeHead(404);res.end();return}res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});res.end(JSON.stringify({game:"Nezlamnyi Rubizh",mode:"online-only",players:[...clients.values()].filter(p=>p.joined).length,maxPlayers,protocol:1}))});
-const wss=new WebSocketServer({server:http,maxPayload:1024});
+const wss=new WebSocketServer({server:http,maxPayload:32768});
 let shuttingDown=false;
 function gracefulShutdown(signal){
   if(shuttingDown)return;
@@ -46,6 +46,8 @@ clients.set(ws,p);
 ws.on("message",raw=>{const now=Date.now();if(now-p.lastMessage<25)return;p.lastMessage=now;let d;try{d=JSON.parse(raw.toString())}catch{return}
 if(d.type==="join"&&!p.joined&&d.protocol===1){p.faction=d.faction==="occupier"?"occupier":"zsu";if([...clients.values()].filter(q=>q!==p&&q.joined&&q.faction===p.faction).length>=50){send(ws,{type:"reject",reason:"У цій фракції вже 50 бійців. Обери іншу сторону."});ws.close(1008);return;}p.joined=true;if(match.phase==="waiting"&&[...clients.values()].some(q=>q.joined&&q.faction!==p.faction))startMatch();p.x=p.faction==="zsu"?-350:350;p.z=0;assignSquads();send(ws,{type:"welcome",accepted:true,id:p.id,maxPlayers,health:p.health,ammo:p.ammo,reserveAmmo:p.reserveAmmo,x:p.x,z:p.z,squad:p.squad,role:p.role});broadcast();return}
 if(!p.joined)return;
+if(d.type==="radio_join"){for(const [peerSocket,peer] of clients){if(peer.joined&&peer.id!==p.id&&peer.faction===p.faction&&peer.squad===p.squad){send(peerSocket,{type:"radio_peer",id:p.id});send(ws,{type:"radio_peer",id:peer.id});}}return}
+if(d.type==="rtc_signal"&&typeof d.to==="string"&&d.signal&&JSON.stringify(d.signal).length<24000){const recipient=[...clients.entries()].find(([,peer])=>peer.joined&&peer.id===d.to&&peer.faction===p.faction&&peer.squad===p.squad);if(recipient)send(recipient[0],{type:"rtc_signal",from:p.id,signal:d.signal});return}
 if(d.type==="class"&&p.alive&&typeof d.role==="string"&&Object.hasOwn(classes,d.role)){p.role=d.role;p.weapon=classes[p.role].weapon;p.ammo=p.ammoByWeapon[p.weapon];p.reserveAmmo=p.reserveByWeapon[p.weapon];send(ws,{type:"combat",health:p.health,ammo:p.ammo,reserveAmmo:p.reserveAmmo,kills:p.kills,weapon:p.weapon,role:p.role,hit:false});return}
 if(d.type==="heal"&&p.alive&&p.role==="medic"&&now-p.lastHeal>=20000){const target=[...clients.values()].filter(q=>q.joined&&q.alive&&q.faction===p.faction&&q.id!==p.id&&q.health<100&&Math.hypot(q.x-p.x,q.z-p.z)<=8).sort((a,b)=>a.health-b.health)[0];if(target){target.health=Math.min(100,target.health+40);p.lastHeal=now;const targetSocket=[...clients.entries()].find(([,v])=>v===target)?.[0];send(targetSocket,{type:"combat",health:target.health,ammo:target.ammo,reserveAmmo:target.reserveAmmo,kills:target.kills,healed:true});send(ws,{type:"combat",health:p.health,ammo:p.ammo,reserveAmmo:p.reserveAmmo,kills:p.kills,healed:true});broadcast()}else send(ws,{type:"notice",message:"Поруч немає пораненого союзника."});return}
 if(d.type==="repair"&&p.alive&&p.role==="engineer"&&now-p.lastHeal>=15000){const v=vehicles.filter(v=>v.health<v.maxHealth&&Math.hypot(v.x-p.x,v.z-p.z)<=8).sort((a,b)=>a.health-b.health)[0];if(v){v.health=Math.min(v.maxHealth,v.health+250);p.lastHeal=now;send(ws,{type:"notice",message:"Техніку відремонтовано."});broadcast()}return}

@@ -12,6 +12,8 @@ namespace NezlamnyiRubizh.UI
         [SerializeField] private OnlineSessionController session;
         [SerializeField] private string serverAddress = "";
         [SerializeField] private string portText = "7777";
+        [SerializeField, Range(2, 100)] private int maxPlayers = 100;
+        private string capacityText = "100";
         private string message = "Оберіть створення кімнати або підключення.";
         private bool collapsed;
         private bool hasSeenConnected;
@@ -105,15 +107,17 @@ namespace NezlamnyiRubizh.UI
             }
 
             float width = Mathf.Min(430f, Screen.width - 28f);
-            float height = 300f;
+            float height = 340f;
             Rect panel = new Rect((Screen.width - width) * 0.5f,
                 (Screen.height - height) * 0.5f, width, height);
             GUI.Box(panel, "НЕЗЛАМНИЙ РУБІЖ — ОНЛАЙН");
 
             GUI.Label(new Rect(panel.x + 18f, panel.y + 42f, width - 36f, 24f), "IP-АДРЕСА СЕРВЕРА (ДЛЯ ПІДКЛЮЧЕННЯ)");
             serverAddress = GUI.TextField(new Rect(panel.x + 18f, panel.y + 68f, width - 36f, 42f), serverAddress);
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 116f, 90f, 24f), "ПОРТ");
-            portText = GUI.TextField(new Rect(panel.x + 108f, panel.y + 112f, 100f, 38f), portText);
+            GUI.Label(new Rect(panel.x + 18f, panel.y + 116f, 70f, 24f), "ПОРТ");
+            portText = GUI.TextField(new Rect(panel.x + 88f, panel.y + 112f, 100f, 38f), portText);
+            GUI.Label(new Rect(panel.x + 210f, panel.y + 116f, 92f, 24f), "ГРАВЦІ 2–100");
+            capacityText = GUI.TextField(new Rect(panel.x + 306f, panel.y + 112f, 92f, 38f), capacityText);
 
             if (GUI.Button(new Rect(panel.x + 18f, panel.y + 160f, width - 36f, 48f), "СТВОРИТИ КІМНАТУ"))
                 StartSession(true);
@@ -182,6 +186,16 @@ namespace NezlamnyiRubizh.UI
                 return;
             }
             session.SetServerAddress(serverAddress, port);
+            if (host)
+            {
+                if (!int.TryParse(capacityText, out int requestedCapacity) || requestedCapacity < 2 || requestedCapacity > 100)
+                {
+                    message = "Кількість гравців має бути від 2 до 100.";
+                    return;
+                }
+                maxPlayers = requestedCapacity;
+                session.SetMaxPlayers(maxPlayers);
+            }
             bool started = host ? session.StartHost() : session.StartClient();
             message = started
                 ? (host ? "Кімнату створено на цьому пристрої. Іншим гравцям потрібна IP-адреса хоста та доступний UDP-порт."

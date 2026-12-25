@@ -890,8 +890,53 @@ namespace NezlamnyiRubizh.Player
             activeWeapon.transform.localPosition = weaponLocalPosition;
             activeWeapon.transform.localRotation = Quaternion.Euler(weaponLocalEulerAngles);
             activeWeapon.transform.localScale = weaponLocalScale;
+            Transform muzzleSocket = CreateWeaponMuzzleSocket(activeWeapon.transform);
+            if (IsServer && weapon != null && muzzleSocket != null)
+                weapon.SetServerMuzzle(muzzleSocket);
             AttachWeaponSight(activeWeapon.transform, selected);
             activeWeapon.AddComponent<WeaponCasingEjector>();
+        }
+
+        private static Transform CreateWeaponMuzzleSocket(Transform weaponRoot)
+        {
+            if (weaponRoot == null) return null;
+
+            Bounds localBounds = new Bounds(Vector3.zero, new Vector3(0.12f, 0.12f, 0.55f));
+            bool hasBounds = false;
+            Renderer[] renderers = weaponRoot.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer renderer = renderers[i];
+                if (renderer == null) continue;
+                Bounds world = renderer.bounds;
+                Vector3 center = world.center;
+                Vector3 extents = world.extents;
+                for (int corner = 0; corner < 8; corner++)
+                {
+                    Vector3 point = center + new Vector3(
+                        (corner & 1) == 0 ? -extents.x : extents.x,
+                        (corner & 2) == 0 ? -extents.y : extents.y,
+                        (corner & 4) == 0 ? -extents.z : extents.z);
+                    Vector3 local = weaponRoot.InverseTransformPoint(point);
+                    if (!hasBounds)
+                    {
+                        localBounds = new Bounds(local, Vector3.zero);
+                        hasBounds = true;
+                    }
+                    else localBounds.Encapsulate(local);
+                }
+            }
+
+            // Imported weapon meshes in this project use local +Z as the barrel
+            // direction. Keep a conservative fallback for assets with no renderers.
+            Vector3 muzzlePosition = hasBounds
+                ? new Vector3(localBounds.center.x, localBounds.center.y, localBounds.max.z + 0.035f)
+                : new Vector3(0f, 0f, 0.42f);
+            GameObject socket = new GameObject("SERVER_WEAPON_MUZZLE");
+            socket.transform.SetParent(weaponRoot, false);
+            socket.transform.localPosition = muzzlePosition;
+            socket.transform.localRotation = Quaternion.identity;
+            return socket.transform;
         }
 
         private void AttachWeaponSight(Transform weaponRoot, InfantryWeaponClass weaponClass)

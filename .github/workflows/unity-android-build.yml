@@ -125,6 +125,7 @@ jobs:
           # Inspect the actual binary glTF structure before publishing assets:
           # soldier rigs must contain a skin and baked Idle/Walk/Run clips;
           # all imported game models must contain renderable meshes.
+          export SOLDIERS WEAPONS VEHICLES BUILDINGS
           python3 - <<'PY'
           import glob, json, os, struct, sys
 

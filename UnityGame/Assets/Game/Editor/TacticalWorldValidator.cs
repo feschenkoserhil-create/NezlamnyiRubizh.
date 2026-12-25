@@ -78,6 +78,11 @@ namespace NezlamnyiRubizh.EditorTools
             if (Object.FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None).Length != 16)
                 errors.Add("Expected exactly 16 networked sector capture points.");
 
+            // Civilian NPCs are explicitly excluded from this combat-only game. Keep a
+            // scene-level guard so a future scene-builder change cannot silently re-enable them.
+            if (Object.FindObjectsByType<NezlamnyiRubizh.AI.NetworkCivilianPopulationDirector>(FindObjectsSortMode.None).Length != 0)
+                errors.Add("Civilian population director must not be present; this world contains combatants only.");
+
             NetworkProximityMine[] mines =
                 Object.FindObjectsByType<NetworkProximityMine>(FindObjectsSortMode.None);
             if (mines.Length != 12)

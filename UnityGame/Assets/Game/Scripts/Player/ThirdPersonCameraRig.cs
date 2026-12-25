@@ -64,6 +64,32 @@ namespace NezlamnyiRubizh.Player
             currentDistance = firstPerson ? 0f : distance;
         }
 
+        private void OnGUI()
+        {
+            if (!isActiveAndEnabled || !firstPerson || !aiming || localWeapon == null ||
+                localWeapon.SelectedWeapon != InfantryWeaponClass.Marksman) return;
+
+            float centerX = Screen.width * 0.5f;
+            float centerY = Screen.height * 0.5f;
+            Color previous = GUI.color;
+            GUI.color = new Color(0.045f, 0.055f, 0.045f, 0.92f);
+            Texture2D pixel = Texture2D.whiteTexture;
+            GUI.DrawTexture(new Rect(centerX - 1f, centerY - 76f, 2f, 58f), pixel);
+            GUI.DrawTexture(new Rect(centerX - 1f, centerY + 18f, 2f, 58f), pixel);
+            GUI.DrawTexture(new Rect(centerX - 76f, centerY - 1f, 58f, 2f), pixel);
+            GUI.DrawTexture(new Rect(centerX + 18f, centerY - 1f, 58f, 2f), pixel);
+            GUI.DrawTexture(new Rect(centerX - 3f, centerY - 3f, 6f, 6f), pixel);
+            for (int tick = 1; tick <= 3; tick++)
+            {
+                float offset = tick * 17f;
+                GUI.DrawTexture(new Rect(centerX - 5f, centerY - 76f + offset, 10f, 1f), pixel);
+                GUI.DrawTexture(new Rect(centerX - 5f, centerY + 76f - offset, 10f, 1f), pixel);
+                GUI.DrawTexture(new Rect(centerX - 76f + offset, centerY - 5f, 1f, 10f), pixel);
+                GUI.DrawTexture(new Rect(centerX + 76f - offset, centerY - 5f, 1f, 10f), pixel);
+            }
+            GUI.color = previous;
+        }
+
         private void LateUpdate()
         {
             if (target == null) return;

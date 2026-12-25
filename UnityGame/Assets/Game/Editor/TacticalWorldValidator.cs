@@ -214,9 +214,22 @@ namespace NezlamnyiRubizh.EditorTools
                 Check<ThirdPersonMotor>(prefab, errors);
                 Check<NetworkThirdPersonInputRelay>(prefab, errors);
                 Check<NetworkInfantryWeapon>(prefab, errors);
+                Check<WeaponInputBridge>(prefab, errors);
                 Check<NetworkPlayerRespawn>(prefab, errors);
+                Check<NetworkRadioTransmitter>(prefab, errors);
+                Check<NetworkCamouflageShop>(prefab, errors);
+                Check<NetworkAccountCosmetics>(prefab, errors);
+                Check<NetworkBuildingInterior>(prefab, errors);
                 Check<NetworkSoldierVisuals>(prefab, errors);
                 Check<NetworkTacticalHud>(prefab, errors);
+
+                NetworkInfantryWeapon weaponSystem = prefab.GetComponent<NetworkInfantryWeapon>();
+                if (weaponSystem != null)
+                {
+                    SerializedObject weaponSerialized = new SerializedObject(weaponSystem);
+                    if (weaponSerialized.FindProperty("serverMuzzle").objectReferenceValue == null)
+                        errors.Add("NetworkInfantryWeapon server muzzle transform is not assigned.");
+                }
                 Camera playerCamera = prefab.GetComponentInChildren<Camera>(true);
                 if (playerCamera == null)
                     errors.Add("Player prefab camera is missing.");
@@ -292,6 +305,9 @@ namespace NezlamnyiRubizh.EditorTools
                     GameObject shotgun = so.FindProperty("shotgunModel").objectReferenceValue as GameObject;
                     if (shotgun == null)
                         errors.Add("Pump shotgun GLB is not imported or assigned to NetworkSoldierVisuals.");
+                    GameObject pistol = so.FindProperty("pistolModel").objectReferenceValue as GameObject;
+                    if (pistol == null)
+                        errors.Add("Makarov PM visual model is not generated or assigned to NetworkSoldierVisuals.");
                 }
             }
 

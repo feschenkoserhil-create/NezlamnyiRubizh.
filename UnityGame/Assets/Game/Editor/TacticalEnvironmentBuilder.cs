@@ -93,7 +93,7 @@ namespace NezlamnyiRubizh.EditorTools
                     barrierMaterial, terrain);
 
             Debug.Log("[Nezlamnyi Rubizh] Environment dressing generated: " +
-                treeIndex + " layered pine trees, denser brush/rock belts and " + sectors.Length + " sector cover sites.");
+                treeIndex + " mixed-species 3D forest trees, denser brush/rock belts and " + sectors.Length + " sector cover sites.");
             AssetDatabase.SaveAssets();
         }
 

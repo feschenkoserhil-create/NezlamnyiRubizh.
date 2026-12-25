@@ -1,0 +1,9 @@
+node_modules/
+dist/
+android/
+public/assets/
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/

@@ -1,5 +1,6 @@
 using Unity.Netcode;
 using UnityEngine;
+using System;
 
 namespace NezlamnyiRubizh.Player
 {
@@ -15,9 +16,9 @@ namespace NezlamnyiRubizh.Player
         private readonly NetworkVariable<byte> equippedSuit = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
-        public int Credits => credits.Value;
+        public event Action<byte> EquippedSuitChanged;\n        public int Credits => credits.Value;
         public CamouflageSuit EquippedSuit => (CamouflageSuit)equippedSuit.Value;
-        public bool Owns(CamouflageSuit suit) => (ownedSuits.Value & (1 << (int)suit)) != 0;
+        public bool Owns(CamouflageSuit suit) => (ownedSuits.Value & (1 << (int)suit)) != 0;\n\n        public override void OnNetworkSpawn() => equippedSuit.OnValueChanged += OnEquippedChanged;\n        public override void OnNetworkDespawn() => equippedSuit.OnValueChanged -= OnEquippedChanged;\n        private void OnEquippedChanged(byte previous, byte current) => EquippedSuitChanged?.Invoke(current);
 
         public void BuyOrEquip(int suitId)
         {

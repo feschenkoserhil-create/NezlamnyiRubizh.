@@ -50,3 +50,38 @@ The current repository still contains no imported model binaries. These sources 
 - Important: these are generic fictional uniform bases, not authentic ZSU Pixel/Multicam or opposing-faction uniforms. They are not to be represented as faction-accurate without separate uniform materials and visual review.
 - The runtime faction identification bands were changed from primitive cylinders to wrapped mesh strips on both upper arms. This is an initial geometry improvement, not a finished cloth-texture art pass. The current colors remain ZSU blue/yellow/green and opposing faction red/white.
 - Detailed visual acceptance requirements are in `UNIFORM_AND_IDENTIFICATION_SPEC.md`. The extra models are downloaded into the build asset bundle; assignment as additional playable character choices and Android runtime validation remain pending.
+
+
+## Faction-specific character candidates — reviewed 2026-12-25
+
+These are source candidates only. Sketchfab pages currently identify downloadable models and licences, but the binary files have not yet been acquired or inspected locally. Do not add them to a playable prefab or claim they are integrated until the exact files have passed the asset gate below.
+
+### ZSU
+- **Ukrainian Soldier — doctortex, MM-14**: https://sketchfab.com/3d-models/ukrainian-soldier-94f74f6bdd994733a8a40c7ff088e12f
+  - 20.4k triangles; source page describes MM-14 camouflage and a free download; CC BY.
+  - Rig, animation clips, UVs, texture maps, commercial-use compatibility and current downloadable file contents still require direct inspection.
+- **Ukrainian Soldier — doctortex, MM-14 (second variant)**: https://sketchfab.com/3d-models/ukrainian-soldier-b5d8f735b24c49f7ab5b9cc21af4b229
+  - 31.2k triangles; source page describes MM-14; CC BY.
+  - Same inspection requirements. Do not assume it is rigged.
+
+### Opposing faction
+- **Russian VDV Paratrooper — 42manako**: https://sketchfab.com/3d-models/russian-vdv-paratrooper-c156ef37ab124b74beaace949f8b4edf
+  - 18.6k triangles; source page describes Russian VDV re-texture with white arm/leg identification bands; CC BY.
+  - Source description says it is a re-texture of doctortex's Russian Soldier. Inspect attribution chain, included textures, rig and animation before use.
+- **Russian Soldier — Bzovius**: https://sketchfab.com/3d-models/russian-soldier-66df4b2856194d40a546afe2d1d77cfe
+  - 51.9k triangles; CC BY.
+  - The listing does not establish a usable humanoid rig or animation set. Treat as a visual candidate only until verified.
+
+### Excluded from the game asset pool
+- **Russian VDV Paratrooper — Bucha 2022, 42manako**: https://sketchfab.com/3d-models/russian-vdv-paratrooper-bucha-2022-af3c0fcb708749deb8b94b451758df03
+  - Marked CC BY-NC. Non-commercial terms make it unsuitable for this project; do not download or integrate.
+- Paid Sketchfab Store models are excluded unless the user explicitly approves spending.
+
+### Required integration gate
+1. Obtain the original downloadable file through the source's permitted download flow; do not scrape or bypass access controls.
+2. Keep the original file and source licence/attribution record.
+3. Inspect in Blender/Unity: mesh, UVs, material maps, skeleton, skin weights, animation clips, scale and orientation.
+4. Verify that the ZSU model actually shows MM-14 and that the opposing-faction model is visually distinct; do not merely recolour one side's insignia.
+5. If rigging is absent or incompatible, use a compatible rigging workflow only where the source licence permits modification and redistribution.
+6. Optimise textures and LODs for Android, then create faction-specific prefabs and test network replication.
+7. Keep the generic Vinish.Dev pack as rig/animation base only; never present its fictional uniforms as final ZSU or opposing-faction clothing.

@@ -294,6 +294,36 @@ namespace NezlamnyiRubizh.EditorTools
                                     errors.Add("Faction soldier model has no Animator: " + rosterName + "[" + i + "]");
                                 else
                                     ValidateHumanoidAnimator(rosterAnimator, rosterName + "[" + i + "]", errors);
+
+                                // Only these nine variants are approved for ordinary infantry.
+                                // Verify that each has a real imported uniform slot that the
+                                // faction material mapper can replace (including FieldOfficer's
+                                // Dress_Olive and Shirt_Khaki material names).
+                                bool approvedInfantry = i == 0 || i == 1 || i == 2 || i == 3 ||
+                                    i == 6 || i == 7 || i == 8 || i == 9 || i == 11;
+                                if (approvedInfantry)
+                                {
+                                    bool hasUniformSlot = false;
+                                    foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
+                                    {
+                                        foreach (Material material in renderer.sharedMaterials)
+                                        {
+                                            if (material == null) continue;
+                                            string materialName = material.name.ToLowerInvariant();
+                                            if (materialName.Contains("camo") ||
+                                                materialName.Contains("shirt") ||
+                                                materialName.Contains("dress"))
+                                            {
+                                                hasUniformSlot = true;
+                                                break;
+                                            }
+                                        }
+                                        if (hasUniformSlot) break;
+                                    }
+                                    if (!hasUniformSlot)
+                                        errors.Add("Approved infantry model has no replaceable faction uniform material slot: " +
+                                            rosterName + "[" + i + "]");
+                                }
                             }
                         }
                     }

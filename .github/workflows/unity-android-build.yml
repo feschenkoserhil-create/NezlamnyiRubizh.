@@ -35,6 +35,14 @@ jobs:
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/combat-medic.glb" -o "$SOLDIERS/CombatMedic.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/radio-operator.glb" -o "$SOLDIERS/RadioOperator.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/jungle-scout.glb" -o "$SOLDIERS/JungleScout.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/winter-soldier.glb" -o "$SOLDIERS/WinterSoldier.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/desert-soldier.glb" -o "$SOLDIERS/DesertSoldier.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/tank-crewman.glb" -o "$SOLDIERS/TankCrewman.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/military-pilot.glb" -o "$SOLDIERS/MilitaryPilot.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/field-officer.glb" -o "$SOLDIERS/FieldOfficer.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/paratrooper.glb" -o "$SOLDIERS/Paratrooper.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/navy-sailor.glb" -o "$SOLDIERS/NavySailor.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/combat-engineer.glb" -o "$SOLDIERS/CombatEngineer.glb"
           curl -fL --retry 3 "https://tevy.dev/models/assault-rifle/v1/lod0.glb" -o "$WEAPONS/AssaultRifle.glb"
           curl -fL --retry 3 "https://cdn.3dassets.dev/assets/19435/v1/model.glb" -o "$WEAPONS/DesignatedMarksmanRifle.glb"
           curl -fL --retry 3 "https://tevy.dev/models/pump-shotgun/v1/lod0.glb" -o "$WEAPONS/PumpShotgun.glb"
@@ -78,6 +86,10 @@ jobs:
           test -s "$ANIMATIONS/FBX/Idle_crouching.fbx"
           test -s "$ANIMATIONS/FBX/Walk_crouched_forwards.fbx"
           test -s "$ANIMATIONS/KinemIQ_Mannequin.fbx"
+          for model in InfantrySoldier WinterSoldier DesertSoldier CombatMedic TankCrewman MilitaryPilot RadioOperator FieldOfficer Paratrooper JungleScout NavySailor CombatEngineer; do
+            test -s "$SOLDIERS/${model}.glb" || { echo "::error::Missing soldier model: ${model}.glb"; exit 1; }
+          done
+          test "$(find "$SOLDIERS" -maxdepth 1 -type f -name '*.glb' | wc -l)" -ge 12
           for file in "$SOLDIERS"/*.glb "$WEAPONS"/*.glb "$VEHICLES"/*.glb "$BUILDINGS"/*.glb; do
             test -s "$file"
             size="$(wc -c < "$file")"
@@ -88,9 +100,11 @@ jobs:
           done
           cat > "$CREDITS/THIRD_PARTY_NOTICES.txt" <<'EOF'
           SOLDIER MODELS
-          Four rigged GLB soldier models (Infantry Soldier, Combat Medic, Radio Operator, Jungle Scout)
-          by vinish.dev. Licensed CC BY 4.0. Attribution: "Models by vinish.dev
-          (https://vinish.dev/free-3d-models/), CC BY 4.0". Generic fictional uniforms; not real unit insignia.
+          Twelve rigged GLB soldier models (Infantry Soldier, Winter Soldier, Desert Soldier,
+          Combat Medic, Tank Crewman, Military Pilot, Radio Operator, Field Officer, Paratrooper,
+          Jungle Scout, Navy Sailor and Combat Engineer) by vinish.dev. Licensed CC BY 4.0.
+          Attribution: "Models by vinish.dev (https://vinish.dev/free-3d-models/soldiers), CC BY 4.0".
+          Generic fictional uniforms; not real Ukrainian or Russian army patterns, unit insignia or patches.
 
           WEAPON AND VEHICLE MODELS
           Assault Rifle, Military Utility Vehicle and Tracked Infantry Fighting Vehicle by tevy.dev.
@@ -156,6 +170,9 @@ jobs:
           test -s asset-bundle/NezlamnyiRubizh-FreeAssets.tar.gz
           tar -xzf asset-bundle/NezlamnyiRubizh-FreeAssets.tar.gz -C UnityGame/Assets
           test -s UnityGame/Assets/Game/Models/Soldiers/InfantrySoldier.glb
+          for model in WinterSoldier DesertSoldier TankCrewman MilitaryPilot FieldOfficer Paratrooper CombatEngineer NavySailor; do
+            test -s "UnityGame/Assets/Game/Models/Soldiers/${model}.glb"
+          done
           test -s UnityGame/Assets/Game/Models/Weapons/AssaultRifle.glb
           test -s UnityGame/Assets/Game/Models/Weapons/DesignatedMarksmanRifle.glb
           test -s UnityGame/Assets/Game/Models/Weapons/PumpShotgun.glb

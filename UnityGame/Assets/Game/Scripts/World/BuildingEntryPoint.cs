@@ -12,10 +12,14 @@ namespace NezlamnyiRubizh.World
         [SerializeField] private Vector3 exitLocalPosition = new Vector3(0f, 0f, -5f);
         private NetworkBuildingInterior nearbyPlayer;
 
-        public void Configure(Vector3 interior, Vector3 exit)
+        public void Configure(Vector3 interior, Vector3 exit, Vector3 entry, Vector3 triggerSize)
         {
             interiorLocalPosition = interior;
             exitLocalPosition = exit;
+            BoxCollider trigger = GetComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            trigger.center = entry;
+            trigger.size = triggerSize;
         }
 
         private void OnTriggerEnter(Collider other) => ResolvePlayer(other);

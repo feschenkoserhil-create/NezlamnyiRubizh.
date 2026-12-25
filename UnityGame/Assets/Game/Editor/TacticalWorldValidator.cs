@@ -512,14 +512,14 @@ namespace NezlamnyiRubizh.EditorTools
             else
             {
                 int buildingCount = authoredBuildings.transform.childCount;
-                if (buildingCount != 35)
-                    errors.Add("Expected 35 authored city/industrial buildings; found " + buildingCount + ".");
+                if (buildingCount != 53)
+                    errors.Add("Expected 53 authored city/industrial building instances from seven model families; found " + buildingCount + ".");
                 int buildingColliders = authoredBuildings.GetComponentsInChildren<MeshCollider>(true).Length;
                 if (buildingColliders < 35)
                     errors.Add("Expected collision meshes on authored buildings; found " + buildingColliders + ".");
                 LODGroup[] buildingGroups = authoredBuildings.GetComponentsInChildren<LODGroup>(true);
-                if (buildingGroups.Length != 35)
-                    errors.Add("Expected 35 distance-based building LOD groups; found " + buildingGroups.Length + ".");
+                if (buildingGroups.Length != 53)
+                    errors.Add("Expected 53 distance-based building LOD groups; found " + buildingGroups.Length + ".");
                 foreach (LODGroup group in buildingGroups)
                 {
                     LOD[] levels = group.GetLODs();
@@ -550,7 +550,8 @@ namespace NezlamnyiRubizh.EditorTools
             {
                 int trees = 0;
                 foreach (Transform child in environment.transform)
-                    if (child.name.StartsWith("PINE_TREE_")) trees++;
+                    if (child.name.StartsWith("PINE_TREE_") ||
+                        child.name.StartsWith("IMPORTED_TREE_")) trees++;
                 if (trees < 200)
                     errors.Add("Expected at least 200 forest trees; found " + trees + ".");
                 if (environment.GetComponentsInChildren<BoxCollider>(true).Length < 30)

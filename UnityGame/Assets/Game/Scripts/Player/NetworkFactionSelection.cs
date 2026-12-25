@@ -32,6 +32,7 @@ namespace NezlamnyiRubizh.Player
             {
                 factionChoiceDeadline = Time.time + factionChoiceWindowSeconds;
                 if (health != null) health.Died += HandleDeath;
+                BalanceNewPlayerFaction();
             }
         }
 
@@ -53,6 +54,37 @@ namespace NezlamnyiRubizh.Player
             {
                 factionLockedThisLife.Value = false;
                 factionChoiceDeadline = Time.time + factionChoiceWindowSeconds;
+            }
+        }
+
+        private void BalanceNewPlayerFaction()
+        {
+            if (!IsServer || identity == null || NetworkManager.Singleton == null) return;
+            CountOtherFactionPlayers(out int zsu, out int occupiers);
+            CombatFaction selected = zsu <= occupiers ? CombatFaction.ZSU : CombatFaction.Occupier;
+            identity.Configure(selected, identity.Callsign);
+            identity.ConfigureBranch(selected == CombatFaction.ZSU ? UnitBranch.ZSU : UnitBranch.Occupier);
+        }
+
+        private bool CanJoinBalancedFaction(CombatFaction requested)
+        {
+            CountOtherFactionPlayers(out int zsu, out int occupiers);
+            return requested == CombatFaction.ZSU ? zsu <= occupiers : occupiers <= zsu;
+        }
+
+        private void CountOtherFactionPlayers(out int zsu, out int occupiers)
+        {
+            zsu = 0;
+            occupiers = 0;
+            if (NetworkManager.Singleton == null) return;
+            foreach (NetworkClient client in NetworkManager.Singleton.ConnectedClientsList)
+            {
+                if (client.ClientId == OwnerClientId || client.PlayerObject == null ||
+                    !client.PlayerObject.IsSpawned) continue;
+                FactionIdentity other = client.PlayerObject.GetComponent<FactionIdentity>();
+                if (other == null) continue;
+                if (other.Faction == CombatFaction.ZSU) zsu++;
+                else if (other.Faction == CombatFaction.Occupier) occupiers++;
             }
         }
 
@@ -80,6 +112,19 @@ namespace NezlamnyiRubizh.Player
                 (factionLockedThisLife.Value && (health == null || !health.IsDead)) ||
                 (!factionLockedThisLife.Value && health != null && !health.IsDead &&
                  Time.time >= factionChoiceDeadline)) return;
+
+            CombatFaction requestedCombatFaction;
+            if (requestedFaction == (byte)UnitBranch.ZSU || requestedFaction == (byte)UnitBranch.SBU)
+                requestedCombatFaction = CombatFaction.ZSU;
+            else if (requestedFaction == (byte)UnitBranch.Occupier && allowOccupierSelection)
+                requestedCombatFaction = CombatFaction.Occupier;
+            else
+                return;
+
+            // Keep live teams balanced: a player may join the smaller side or stay
+            // on their current side, but cannot create a numerical advantage.
+            if (identity.Faction != requestedCombatFaction && !CanJoinBalancedFaction(requestedCombatFaction))
+                return;
 
             bool accepted = false;
             if (requestedFaction == (byte)UnitBranch.ZSU)

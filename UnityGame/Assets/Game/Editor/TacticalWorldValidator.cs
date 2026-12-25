@@ -269,6 +269,8 @@ namespace NezlamnyiRubizh.EditorTools
                             errors.Add("Soldier model slot is empty or GLB import failed: " + slot);
                             continue;
                         }
+                        if (!HasRenderable3DGeometry(model))
+                            errors.Add("Soldier model has no valid visible 3D mesh geometry: " + slot);
                         Animator animator = model.GetComponentInChildren<Animator>(true);
                         if (animator == null)
                             errors.Add("Soldier model has no Animator: " + slot);
@@ -294,6 +296,8 @@ namespace NezlamnyiRubizh.EditorTools
                                 errors.Add("Faction soldier model is missing: " + rosterName + "[" + i + "]");
                             else
                             {
+                                if (!HasRenderable3DGeometry(model))
+                                    errors.Add("Faction roster entry has no valid visible 3D mesh geometry: " + rosterName + "[" + i + "]");
                                 Animator rosterAnimator = model.GetComponentInChildren<Animator>(true);
                                 if (rosterAnimator == null)
                                     errors.Add("Faction soldier model has no Animator: " + rosterName + "[" + i + "]");
@@ -586,6 +590,31 @@ namespace NezlamnyiRubizh.EditorTools
             if (!hasIdle) errors.Add("Retargeted CC0 animation pack has no Idle clip.");
             if (!hasWalk) errors.Add("Retargeted CC0 animation pack has no Walk clip.");
             if (!hasRun) errors.Add("Retargeted CC0 animation pack has no Run clip.");
+        }
+
+        private static bool HasRenderable3DGeometry(GameObject model)
+        {
+            if (model == null) return false;
+            int validMeshes = 0;
+            foreach (SkinnedMeshRenderer renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                Mesh mesh = renderer.sharedMesh;
+                if (mesh != null && mesh.vertexCount >= 3 && mesh.subMeshCount > 0)
+                {
+                    for (int sub = 0; sub < mesh.subMeshCount; sub++)
+                        if (mesh.GetIndexCount(sub) >= 3) { validMeshes++; break; }
+                }
+            }
+            foreach (MeshFilter filter in model.GetComponentsInChildren<MeshFilter>(true))
+            {
+                Mesh mesh = filter.sharedMesh;
+                if (mesh == null || mesh.vertexCount < 3 || mesh.subMeshCount == 0) continue;
+                MeshRenderer renderer = filter.GetComponent<MeshRenderer>();
+                if (renderer == null || !renderer.enabled) continue;
+                for (int sub = 0; sub < mesh.subMeshCount; sub++)
+                    if (mesh.GetIndexCount(sub) >= 3) { validMeshes++; break; }
+            }
+            return validMeshes > 0;
         }
 
         private static void ValidateHumanoidAnimator(Animator animator, string label, List<string> errors)

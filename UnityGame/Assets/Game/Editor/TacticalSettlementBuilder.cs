@@ -162,6 +162,83 @@ namespace NezlamnyiRubizh.EditorTools
             // placing one long flat box at the road midpoint (which floated over hills).
             AddRoadStrip(root, terrain, "ROAD_SHOULDER", shoulder, a, b, width + 3.5f, 0.045f);
             AddRoadStrip(root, terrain, "ROAD_ASPHALT", asphalt, a, b, width, 0.10f);
+            AddRoadMarkings(root, terrain, a, b, width);
+        }
+
+        private static void AddRoadMarkings(Transform root, TacticalWorldGenerator terrain,
+            Vector2 start, Vector2 end, float roadWidth)
+        {
+            Material edgeLine = MakeMaterial("Road_Marking_White", new Color(0.78f, 0.77f, 0.67f));
+            Material centreLine = MakeMaterial("Road_Marking_Yellow", new Color(0.78f, 0.61f, 0.19f));
+            Vector2 direction = (end - start).normalized;
+            Vector2 side = new Vector2(-direction.y, direction.x);
+            AddRoadLine(root, terrain, edgeLine, start, end, side * (roadWidth * 0.43f), 0.16f,
+                "ROAD_EDGE_LINE");
+            AddRoadLine(root, terrain, edgeLine, start, end, side * (-roadWidth * 0.43f), 0.16f,
+                "ROAD_EDGE_LINE");
+
+            // Broken centre marking: short dashes with generous gaps, suitable for
+            // the rural two-way roads on this compact tactical map.
+            float total = Vector2.Distance(start, end);
+            const float dashLength = 10f;
+            const float dashGap = 9f;
+            int dashCount = Mathf.FloorToInt(total / (dashLength + dashGap));
+            for (int i = 0; i < dashCount; i++)
+            {
+                float from = i * (dashLength + dashGap) / total;
+                float to = Mathf.Min(1f, (i * (dashLength + dashGap) + dashLength) / total);
+                Vector2 a = Vector2.Lerp(start, end, from);
+                Vector2 b = Vector2.Lerp(start, end, to);
+                AddRoadLine(root, terrain, centreLine, a, b, Vector2.zero, 0.20f,
+                    "ROAD_CENTRE_DASH");
+            }
+
+            // Small reflector posts make road edges legible at night without costly lights.
+            for (int i = 1; i < 12; i++)
+            {
+                float t = i / 12f;
+                Vector2 p = Vector2.Lerp(start, end, t);
+                for (int sideIndex = -1; sideIndex <= 1; sideIndex += 2)
+                {
+                    Vector2 q = p + side * (roadWidth * 0.62f * sideIndex);
+                    float y = terrain.SampleHeight(q.x, q.y);
+                    GameObject post = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    post.name = "ROAD_REFLECTOR_POST";
+                    post.transform.SetParent(root, false);
+                    post.transform.position = new Vector3(q.x, y + 0.42f, q.y);
+                    post.transform.localScale = new Vector3(0.10f, 0.42f, 0.10f);
+                    post.GetComponent<Renderer>().sharedMaterial = edgeLine;
+                    Collider postCollider = post.GetComponent<Collider>();
+                    if (postCollider != null) UnityEngine.Object.DestroyImmediate(postCollider);
+                }
+            }
+        }
+
+        private static void AddRoadLine(Transform root, TacticalWorldGenerator terrain,
+            Material material, Vector2 start, Vector2 end, Vector2 lateralOffset,
+            float lineWidth, string objectName)
+        {
+            Vector2 a = start + lateralOffset;
+            Vector2 b = end + lateralOffset;
+            Vector2 direction = (b - a).normalized;
+            Vector2 side = new Vector2(-direction.y, direction.x) * (lineWidth * 0.5f);
+            Vector3[] vertices =
+            {
+                new Vector3((a + side).x, terrain.SampleHeight((a + side).x, (a + side).y) + 0.145f, (a + side).y),
+                new Vector3((a - side).x, terrain.SampleHeight((a - side).x, (a - side).y) + 0.145f, (a - side).y),
+                new Vector3((b + side).x, terrain.SampleHeight((b + side).x, (b + side).y) + 0.145f, (b + side).y),
+                new Vector3((b - side).x, terrain.SampleHeight((b - side).x, (b - side).y) + 0.145f, (b - side).y)
+            };
+            Mesh mesh = new Mesh { name = objectName + "_" + meshAssetSequence };
+            mesh.vertices = vertices;
+            mesh.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mesh = SaveMeshAsset(mesh, objectName + "_" + meshAssetSequence++);
+            GameObject line = new GameObject(objectName);
+            line.transform.SetParent(root, false);
+            line.AddComponent<MeshFilter>().sharedMesh = mesh;
+            line.AddComponent<MeshRenderer>().sharedMaterial = material;
         }
 
         private static void AddRoadStrip(Transform parent, TacticalWorldGenerator terrain,

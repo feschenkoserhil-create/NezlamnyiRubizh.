@@ -23,11 +23,11 @@
 
 Окремий workflow `Prepare Free Game Assets` успішно завантажив, перевірив GLB-заголовки й опублікував архів із 12 моделями:
 
-- 4 rigged солдати з Idle/Walk/Run (Vinish.Dev, CC BY 4.0 — атрибуція обов'язкова).
+- 12 rigged моделей солдатів із Idle/Walk/Run (Vinish.Dev, CC BY 4.0 — атрибуція обов'язкова).
 - 3 моделі зброї: автомат, DMR, помпова рушниця (CC0).
 - 5 моделей транспорту: 4x4, квадроцикл, багі, спортбайк, гусенична бойова машина (CC0).
 
-Архів: [GitHub Actions — Prepare Free Game Assets](https://github.com/feschenkoserhil-create/NezlamnyiRubizh./actions/runs/51683916790). Розмір 20,781,550 байтів; термін зберігання артефакту до 23.01.2027.
+Архів останньої перевіреної підготовки ресурсів: [GitHub Actions — Unity Android Build #51728822647](https://github.com/feschenkoserhil-create/NezlamnyiRubizh./actions/runs/51728822647). Артефакт `NezlamnyiRubizh-Free-Game-Assets` — 55,757,723 байти; SHA-256 `0e8ed4a40eb63761439be93bbbc97a5f53aaf62c8af5a56cfb6423ae9c9acd66`; зберігається до 24.01.2027.
 
 Під час запуску генератора Unity Editor `NetworkPlayerPrefabBuilder` імпортує чотири моделі солдатів і три моделі зброї; `NetworkLightVehiclePrefabBuilder` створює prefab квадроцикла, багі та мотоцикла з коляскою.
 

@@ -221,6 +221,9 @@ namespace NezlamnyiRubizh.Combat
                     return;
             }
 
+            // Firing reveals the spawn-protected player's position; protection ends
+            // immediately on the server when the first shot is accepted.
+            if (ownerHealth != null) ownerHealth.ClearSpawnProtection();
             nextAllowedShot = Time.time + interval;
             Transform originTransform = serverMuzzle != null ? serverMuzzle : transform;
             Vector3 origin = originTransform.position + (stanceMotor != null ? stanceMotor.GetShotOriginOffset() : Vector3.zero);

@@ -66,14 +66,15 @@ namespace NezlamnyiRubizh.Combat
         public void ApplyLocalDamage(float amount)
         {
             if (IsSpawned) { if (IsServer) ApplyServerDamage(amount); return; }
-            if (dead || amount <= 0f) return;
+            if (dead || amount <= 0f || float.IsNaN(amount) || float.IsInfinity(amount)) return;
             localHealth = Mathf.Max(0f, localHealth - amount);
             if (localHealth <= 0f) Die(ulong.MaxValue);
         }
 
         public void ApplyServerDamage(float amount, ulong attackerClientId = ulong.MaxValue)
         {
-            if (!IsServer || dead || amount <= 0f || spawnProtected.Value) return;
+            if (!IsServer || dead || amount <= 0f || float.IsNaN(amount) ||
+                float.IsInfinity(amount) || spawnProtected.Value) return;
             health.Value = Mathf.Max(0f, health.Value - amount);
             if (health.Value <= 0f) Die(attackerClientId);
         }

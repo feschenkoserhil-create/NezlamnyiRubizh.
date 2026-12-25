@@ -64,7 +64,7 @@ jobs:
           curl -fL --retry 3 "https://tevy.dev/models/aircraft-hangar/v1/lod1.glb" -o "$BUILDINGS/AircraftHangar_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/abandoned-fuel-station/v1/lod1.glb" -o "$BUILDINGS/AbandonedFuelStation_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/wooden-crate/v1/lod1.glb" -o "$PROPS/WoodenCrate_LOD1.glb"
-          curl -fL --retry 3 "https://tevy.dev/models/mossy-granite-rocks/v1/lod1.glb" -o "$NATURE/MossyGraniteRocks_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/mossy-rocks/v1/lod1.glb" -o "$NATURE/MossyGraniteRocks_LOD1.glb"
           # Seven authored city building families, each with a matching distant LOD2 mesh.
           curl -fL --retry 3 "https://tevy.dev/models/apartment-block/v2/lod0.glb" -o "$BUILDINGS/ApartmentBlock.glb"
           curl -fL --retry 3 "https://tevy.dev/models/apartment-block/v2/lod2.glb" -o "$BUILDINGS/ApartmentBlock_LOD2.glb"

@@ -360,9 +360,9 @@ namespace NezlamnyiRubizh.EditorTools
                     importer.animationType = ModelImporterAnimationType.Human;
                     changed = true;
                 }
-                if (importer.avatarSetup != ModelImporterAvatarSetup.CopyFromOtherAvatar)
+                if (importer.avatarSetup != ModelImporterAvatarSetup.CopyFromOther)
                 {
-                    importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOtherAvatar;
+                    importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
                     changed = true;
                 }
                 if (importer.sourceAvatar != sourceAvatar)

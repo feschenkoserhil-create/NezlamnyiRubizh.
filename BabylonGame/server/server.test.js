@@ -42,6 +42,8 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.equal(state.vehicles.length,4);
   assert.equal(state.sectors.length,6);
 
+  // Let the per-connection message throttle expire after the state packet.
+  await new Promise(resolve=>setTimeout(resolve,50));
   // The server must accept plausible movement and reject a client-side teleport.
   blue.ws.send(JSON.stringify({type:"move",x:-349.8,z:0,yaw:0}));
   await new Promise(resolve=>setTimeout(resolve,180));

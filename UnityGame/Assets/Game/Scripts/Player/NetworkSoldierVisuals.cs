@@ -355,19 +355,29 @@ namespace NezlamnyiRubizh.Player
             if (upperArm == null || lowerArm == null) return;
 
             Vector3 armEnd = upperArm.InverseTransformPoint(lowerArm.position);
-            if (armEnd.sqrMagnitude < 0.0001f) return;
-            Vector3 axis = armEnd.normalized;
+            float armLength = armEnd.magnitude;
+            if (armLength < 0.0001f) return;
+            Vector3 axis = armEnd / armLength;
+
+            // Scale the cloth bands to the imported rig instead of assuming every
+            // soldier model has the same arm dimensions.
+            float armRadius = Mathf.Clamp(armLength * 0.145f, 0.035f, 0.082f);
+            float tapeHalfWidth = Mathf.Clamp(armLength * 0.026f, 0.006f, 0.014f);
+            float firstBand = 0.38f;
+            float bandSpacing = Mathf.Clamp(0.075f, 0.045f, 0.09f);
             for (int i = 0; i < colors.Length; i++)
             {
                 GameObject band = new GameObject("FACTION_CLOTH_TAPE_" + i);
                 band.transform.SetParent(upperArm, false);
-                band.transform.localPosition = armEnd * (0.40f + i * 0.075f);
+                band.transform.localPosition = armEnd * (firstBand + i * bandSpacing);
                 band.transform.localRotation = Quaternion.FromToRotation(Vector3.up, axis);
 
                 MeshFilter filter = band.AddComponent<MeshFilter>();
                 MeshRenderer renderer = band.AddComponent<MeshRenderer>();
-                filter.sharedMesh = CreateTapeMesh(0.058f, 0.010f, 32);
+                filter.sharedMesh = CreateTapeMesh(armRadius, tapeHalfWidth, 32);
                 renderer.sharedMaterial = GetTapeMaterial(colors[i]);
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = true;
             }
         }
 

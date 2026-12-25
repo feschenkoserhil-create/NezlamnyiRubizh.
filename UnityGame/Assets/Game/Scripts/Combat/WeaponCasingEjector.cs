@@ -19,11 +19,23 @@ namespace NezlamnyiRubizh.Combat
         private Transform[] casings;
         private int nextIndex;
         private int[] generations;
+        private Transform authoredEjectionPort;
         private static Material brassMaterial;
         private static Mesh casingMesh;
 
         private void Awake()
         {
+            foreach (Transform child in GetComponentsInChildren<Transform>(true))
+            {
+                string nodeName = child.name.Replace("_", "").Replace("-", "")
+                    .Replace(" ", "").ToLowerInvariant();
+                if (nodeName == "shelleject" || nodeName == "ejectionport" ||
+                    nodeName == "shellport")
+                {
+                    authoredEjectionPort = child;
+                    break;
+                }
+            }
             EnsurePool();
         }
 
@@ -181,7 +193,9 @@ namespace NezlamnyiRubizh.Combat
 
             int generation = ++generations[index];
             shell.SetParent(null, true);
-            Vector3 port = transform.TransformPoint(new Vector3(0.055f, 0.035f, 0.015f));
+            Vector3 port = authoredEjectionPort != null
+                ? authoredEjectionPort.position
+                : transform.TransformPoint(new Vector3(0.055f, 0.035f, 0.015f));
             shell.position = port;
             shell.rotation = transform.rotation * Quaternion.Euler(90f, Random.Range(0f, 360f), 0f);
             shell.gameObject.SetActive(true);

@@ -39,6 +39,8 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.equal(waitingState.match.phase,"waiting");
   const red=await connect("occupier");
   assert.equal(red.data.accepted,true);
+  const blue2=await connect("zsu");
+  assert.equal(blue2.data.accepted,true);
   assert.notEqual(blue.data.id,red.data.id);
   const state=await waitForState(blue.ws);
   assert.equal(state.players.length,3);

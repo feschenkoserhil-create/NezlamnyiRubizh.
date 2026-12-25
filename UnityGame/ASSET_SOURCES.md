@@ -85,3 +85,7 @@ These are source candidates only. Sketchfab pages currently identify downloadabl
 5. If rigging is absent or incompatible, use a compatible rigging workflow only where the source licence permits modification and redistribution.
 6. Optimise textures and LODs for Android, then create faction-specific prefabs and test network replication.
 7. Keep the generic Vinish.Dev pack as rig/animation base only; never present its fictional uniforms as final ZSU or opposing-faction clothing.
+
+
+## Scene coverage clarification
+The existing Unity Editor scene builder authors terrain, PBR roads, nine settlements, 35 imported building placements, forest/sector cover, 16 capture points, seven networked vehicles and three imported weapon models. The four soldier slots currently use generic Vinish.Dev GLBs for rig/animation testing only; faction-accurate ZSU and opposing-faction uniforms remain pending. See ANDROID_CONTENT_PLAN.md for the audited scene inventory and CI limitations.

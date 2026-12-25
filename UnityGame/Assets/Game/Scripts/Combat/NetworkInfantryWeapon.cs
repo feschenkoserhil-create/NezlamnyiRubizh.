@@ -108,6 +108,17 @@ namespace NezlamnyiRubizh.Combat
         public InfantryWeaponClass SelectedWeapon => (InfantryWeaponClass)selectedClass.Value;
         public event Action<InfantryWeaponClass> WeaponClassChanged;
 
+        /// <summary>
+        /// Replaces the editor-generated fallback muzzle with the muzzle socket
+        /// derived from the currently equipped imported weapon model. Only the
+        /// authoritative server uses this transform for hit resolution.
+        /// </summary>
+        public void SetServerMuzzle(Transform muzzle)
+        {
+            if (IsServer && muzzle != null)
+                serverMuzzle = muzzle;
+        }
+
         public override void OnNetworkSpawn()
         {
             faction = GetComponentInParent<FactionIdentity>();

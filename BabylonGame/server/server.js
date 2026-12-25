@@ -7,6 +7,18 @@ const sectors=[{id:"A",x:-250,z:-220,owner:null,capturingFaction:null,progress:0
 const weapons={ak74:{damage:34,cooldown:280,range:38,cone:.105,magazine:30},dmr:{damage:65,cooldown:720,range:90,cone:.035,magazine:10},shotgun:{damage:75,cooldown:850,range:12,cone:.24,magazine:8}};
 const http=createServer((req,res)=>{if(req.method!=="GET"||(req.url!=="/"&&req.url!=="/health")){res.writeHead(404);res.end();return}res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});res.end(JSON.stringify({game:"Nezlamnyi Rubizh",mode:"online-only",players:[...clients.values()].filter(p=>p.joined).length,maxPlayers,protocol:1}))});
 const wss=new WebSocketServer({server:http,maxPayload:1024});
+let shuttingDown=false;
+function gracefulShutdown(signal){
+  if(shuttingDown)return;
+  shuttingDown=true;
+  console.log(signal+" received; closing online sessions");
+  for(const ws of wss.clients){try{send(ws,{type:"server_shutdown",reason:"Сервер перезапускається. Підключись повторно."});ws.close(1012,"server restart")}catch{}}
+  const force=setTimeout(()=>process.exit(0),25000);
+  force.unref();
+  http.close(()=>process.exit(0));
+}
+process.on("SIGTERM",()=>gracefulShutdown("SIGTERM"));
+process.on("SIGINT",()=>gracefulShutdown("SIGINT"));
 function send(ws,data){if(ws?.readyState===1)ws.send(JSON.stringify(data))}
 function broadcast(){const players=[...clients.values()].filter(p=>p.joined).map(p=>({id:p.id,x:p.x,z:p.z,yaw:p.yaw,faction:p.faction,health:p.health,kills:p.kills,alive:p.alive,vehicleId:p.vehicleId}));const packet=JSON.stringify({type:"state",players,vehicles,sectors});for(const c of wss.clients)if(c.readyState===1) c.send(packet)}
 function nearestTarget(shooter){const spec=weapons[shooter.weapon]||weapons.ak74;let best=null,bestDist=spec.range;for(const p of clients.values()){if(!p.joined||!p.alive||p.id===shooter.id||p.faction===shooter.faction)continue;const dx=p.x-shooter.x,dz=p.z-shooter.z,d=Math.hypot(dx,dz);if(d>bestDist)continue;const angle=Math.atan2(dx,dz),diff=Math.atan2(Math.sin(angle-shooter.yaw),Math.cos(angle-shooter.yaw));if(Math.abs(diff)>spec.cone)continue;if(d<bestDist){best=p;bestDist=d}}return best}

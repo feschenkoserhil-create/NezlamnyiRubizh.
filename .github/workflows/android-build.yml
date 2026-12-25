@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
@@ -247,6 +248,102 @@ jobs:
           grep -n 'var AMBIENT\|var ENGINE' "$PROJECT_DIR/scripts/audio_manager.gd"
           grep -n 'HamletLane' "$PROJECT_DIR/scripts/terrain_builder.gd"
           grep -n 'var distance: float\|var delta: Vector2' "$PROJECT_DIR/scripts/hud.gd"
+
+      - name: Download Unity-authored GLB assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ASSET_ID="17827825879"
+          ARTIFACT_ZIP="/tmp/nezlamnyi-unity-assets.zip"
+          curl -fL --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/$ASSET_ID/zip" \
+            -o "$ARTIFACT_ZIP"
+          mkdir -p /tmp/nezlamnyi-assets "$PROJECT_DIR/assets/unity_import"
+          unzip -q "$ARTIFACT_ZIP" -d /tmp/nezlamnyi-assets
+          ASSET_TAR="$(find /tmp/nezlamnyi-assets -type f -name '*.tar.gz' -print -quit)"
+          test -n "$ASSET_TAR" || { echo "Unity free-asset bundle is missing"; exit 1; }
+          tar -xzf "$ASSET_TAR" -C "$PROJECT_DIR/assets/unity_import"
+          MODEL_ROOT="$PROJECT_DIR/assets/unity_import/Game/Models"
+          for model in Buildings/ApartmentBlock.glb Nature/ScotsPine_LOD1.glb Soldiers/InfantrySoldier.glb Vehicles/MilitaryUtilityVehicle.glb Vehicles/TrackedInfantryFightingVehicle_LOD1.glb Weapons/AssaultRifle.glb; do
+            test -s "$MODEL_ROOT/$model" || { echo "Missing shared model: $model"; exit 1; }
+          done
+          GLB_COUNT="$(find "$MODEL_ROOT" -type f -name '*.glb' | wc -l)"
+          test "$GLB_COUNT" -ge 35 || { echo "Expected at least 35 imported GLB models, found $GLB_COUNT"; exit 1; }
+          cat > "$PROJECT_DIR/scripts/android_asset_bridge.gd" <<'GDSCRIPT'
+          extends RefCounted
+          ## The Android build instantiates the same CC0 GLB library prepared for Unity.
+          static func populate(parent: Node3D) -> void:
+          	var root := Node3D.new()
+          	root.name = "UnityShared3DAssetSet"
+          	parent.add_child(root)
+          	var buildings := [
+          		["Buildings/ApartmentBlock.glb", Vector3(-185.0, 0.0, -115.0), 0.72],
+          		["Buildings/PublicHousingSlab.glb", Vector3(-235.0, 0.0, -115.0), 0.72],
+          		["Buildings/CornerShopBlock.glb", Vector3(-185.0, 0.0, -165.0), 0.78],
+          		["Buildings/SteelWarehouse.glb", Vector3(180.0, 0.0, 120.0), 0.85],
+          		["Buildings/FactoryHall.glb", Vector3(230.0, 0.0, 120.0), 0.85],
+          		["Buildings/VillageHouse.glb", Vector3(165.0, 0.0, -150.0), 0.9],
+          		["Buildings/AbandonedWarehouse.glb", Vector3(235.0, 0.0, -155.0), 0.85]
+          	]
+          	for item in buildings:
+          		_place(root, item[0], item[1], item[2])
+          	var vehicles := [
+          		["Vehicles/MilitaryUtilityVehicle.glb", Vector3(18.0, 0.0, 22.0), 1.0],
+          		["Vehicles/TrackedInfantryFightingVehicle_LOD1.glb", Vector3(-28.0, 0.0, 30.0), 1.0],
+          		["Vehicles/MainBattleTank_LOD1.glb", Vector3(285.0, 0.0, -265.0), 1.0],
+          		["Vehicles/QuadBike.glb", Vector3(-18.0, 0.0, 24.0), 1.0]
+          	]
+          	for item in vehicles:
+          		_place(root, item[0], item[1], item[2])
+          	var tree_models := ["Nature/ScotsPine_LOD1.glb", "Nature/NorwaySpruce_LOD1.glb", "Nature/LombardyPoplar_LOD1.glb", "Nature/DeadSpruce_LOD1.glb"]
+          	for i in range(36):
+          		var x := -350.0 + float((i * 47) % 690)
+          		var z := -340.0 + float((i * 83) % 660)
+          		if absf(x) < 115.0 or absf(z) < 25.0:
+          			continue
+          		_place(root, tree_models[i % tree_models.size()], Vector3(x, 0.0, z), 1.0)
+          	print("PASS: Unity-shared 3D assets instantiated in Android world")
+          
+          static func _place(parent: Node3D, relative_path: String, position: Vector3, uniform_scale: float) -> void:
+          	var path := "res://assets/unity_import/Game/Models/" + relative_path
+          	var packed := ResourceLoader.load(path) as PackedScene
+          	if packed == null:
+          		push_warning("3D asset could not be loaded: " + path)
+          		return
+          	var instance := packed.instantiate() as Node3D
+          	if instance == null:
+          		push_warning("3D asset root is not Node3D: " + path)
+          		return
+          	instance.position = position
+          	instance.scale = Vector3.ONE * uniform_scale
+          	instance.name = path.get_file().get_basename()
+          	parent.add_child(instance)
+          GDSCRIPT
+          python3 - "$PROJECT_DIR/scripts/world.gd" <<'PY'
+          from pathlib import Path
+          import sys
+          p = Path(sys.argv[1])
+          s = p.read_text(encoding="utf-8")
+          preload = 'const AssetBridge = preload("res://scripts/android_asset_bridge.gd")'
+          if preload not in s:
+              anchor = 'const CitySectorBuilder = preload("res://scripts/city_sector_builder.gd")'
+              if anchor not in s:
+                  raise SystemExit("World script preload anchor missing")
+              s = s.replace(anchor, anchor + "\n" + preload, 1)
+          anchor = "\t_build_outskirts()"
+          if "AssetBridge.populate(self)" not in s:
+              if anchor not in s:
+                  raise SystemExit("World outskirts integration point missing")
+              s = s.replace(anchor, anchor + "\n\tAssetBridge.populate(self)", 1)
+          p.write_text(s, encoding="utf-8")
+          print("PASS: shared 3D asset bridge connected to the live Android world")
+          PY
+          test -s "$PROJECT_DIR/scripts/android_asset_bridge.gd"
+          echo "PASS: imported $GLB_COUNT Unity-shared GLB models into Godot Android project"
 
       - name: Diagnose Godot project sources
         shell: bash

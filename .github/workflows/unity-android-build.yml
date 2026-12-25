@@ -171,6 +171,36 @@ jobs:
           sha256sum release/NezlamnyiRubizh-FreeAssets.tar.gz
           du -h release/NezlamnyiRubizh-FreeAssets.tar.gz
 
+      - name: Validate C# syntax without Unity license
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet tree-sitter tree-sitter-c-sharp
+          python3 - <<'PY'
+          from pathlib import Path
+          from tree_sitter import Language, Parser
+          import tree_sitter_c_sharp
+
+          parser = Parser(Language(tree_sitter_c_sharp.language()))
+          sources = sorted(Path("UnityGame/Assets").rglob("*.cs"))
+          if not sources:
+              raise SystemExit("No Unity C# source files found")
+          failures = []
+          for path in sources:
+              source = path.read_bytes()
+              tree = parser.parse(source)
+              stack = [tree.root_node]
+              while stack:
+                  node = stack.pop()
+                  if node.type == "ERROR" or node.is_missing:
+                      failures.append(f"{path}:{node.start_point.row + 1}:{node.start_point.column + 1}: {node.type}")
+                  stack.extend(node.children)
+          if failures:
+              print("\\n".join(failures))
+              raise SystemExit(f"C# syntax validation failed: {len(failures)} issue(s)")
+          print(f"PASS: parsed {len(sources)} C# files without syntax errors")
+          PY
+
       - name: Publish free asset bundle
         uses: actions/upload-artifact@v4
         with:

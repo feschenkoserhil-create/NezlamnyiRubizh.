@@ -162,3 +162,11 @@
 - `NetworkSoldierVisuals` now derives a muzzle socket from the equipped 3D weapon render bounds (local +Z barrel direction) and passes it to `NetworkInfantryWeapon` on the authoritative server. Weapon switching replaces the muzzle reference together with the visual.
 - Commits: `9883b1ecc21d2866b249bca56be4c7d6ede8b2f6` and `30ad645ecc8df778072bc90273ef275fc60869a3`.
 - This aligns the server raycast origin with the selected weapon model in code. It is not a claim of tested hit registration: Unity import, weapon orientation, muzzle placement, recoil, and live client/server firing still require an actual Unity runtime session.
+
+## Rigged GLB asset inspection and CI preflight (2026-12-25)
+
+- Downloaded the published free-asset bundle from workflow run `51728251432` (artifact `17826096995`, 56,848,059 bytes) and inspected the actual GLB files rather than relying only on filenames or file-size checks.
+- Confirmed all 12 soldier GLBs contain one skin, 17 joints, and embedded `Idle`, `Walk`, and `Run` animations. Confirmed all downloaded weapon, vehicle, and building GLBs contain mesh data.
+- Ran the same GLB 2.0 structure checks locally against the extracted artifact: all 12 soldier rigs passed and all model mesh checks passed.
+- Added this binary glTF structural validation to `.github/workflows/unity-android-build.yml` (commits `a4f67a1133a7844f6657af86f892a5a5264886a4` and `94891bd767e2c2ad063b136e626dd4a5c03e5480`). The CI check is still running for the latest workflow revision.
+- This verifies source asset structure only. Unity's GLB importer, Humanoid Avatar validity, material rendering, animation playback, and scene integration remain unverified until the Unity build job can pass its required license gate.

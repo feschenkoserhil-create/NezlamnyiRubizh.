@@ -127,11 +127,40 @@ namespace NezlamnyiRubizh.Player
                 if (Mathf.Abs(delta.x) > visibleRadius || Mathf.Abs(delta.z) > visibleRadius) continue;
                 float px = center.x + delta.x / visibleRadius * (size * 0.46f);
                 float py = center.y - delta.z / visibleRadius * (size * 0.46f);
-                GUI.color = sector.Controller == (byte)CombatFaction.ZSU
+                Color sectorColor = sector.Controller == (byte)CombatFaction.ZSU
                     ? new Color(0.35f, 0.62f, 1f, 1f)
-                    : new Color(1f, 0.5f, 0.2f, 1f);
-                GUI.DrawTexture(new Rect(px - 2f, py - 2f, 4f, 4f), Texture2D.whiteTexture);
+                    : sector.Controller == (byte)CombatFaction.Occupier
+                        ? new Color(1f, 0.5f, 0.2f, 1f)
+                        : new Color(0.82f, 0.86f, 0.82f, 1f);
+                GUI.color = sectorColor;
+                GUI.DrawTexture(new Rect(px - 3.5f, py - 3.5f, 7f, 7f), Texture2D.whiteTexture);
+
+                // Server-replicated capture pressure is shown as a small bar under each objective.
+                if (sector.Progress > 0.001f)
+                {
+                    GUI.color = new Color(0.05f, 0.05f, 0.05f, 0.9f);
+                    GUI.DrawTexture(new Rect(px - 5f, py + 5f, 10f, 2f), Texture2D.whiteTexture);
+                    GUI.color = sector.Controller == (byte)CombatFaction.ZSU
+                        ? new Color(1f, 0.5f, 0.2f, 1f)
+                        : new Color(0.35f, 0.62f, 1f, 1f);
+                    GUI.DrawTexture(new Rect(px - 5f, py + 5f, 10f * Mathf.Clamp01(sector.Progress), 2f),
+                        Texture2D.whiteTexture);
+                }
             }
+
+            // Compact legend: friendly/enemy players and ZSU/occupier/neutral sectors.
+            GUI.color = new Color(0.025f, 0.04f, 0.035f, 0.88f);
+            GUI.DrawTexture(new Rect(x + 4f, y + size - 22f, size - 8f, 17f), Texture2D.whiteTexture);
+            GUI.color = new Color(0.25f, 0.9f, 0.4f, 1f);
+            GUI.DrawTexture(new Rect(x + 9f, y + size - 16f, 5f, 5f), Texture2D.whiteTexture);
+            GUI.color = new Color(0.95f, 0.28f, 0.22f, 1f);
+            GUI.DrawTexture(new Rect(x + 49f, y + size - 16f, 5f, 5f), Texture2D.whiteTexture);
+            GUI.color = new Color(0.35f, 0.62f, 1f, 1f);
+            GUI.DrawTexture(new Rect(x + 91f, y + size - 16f, 5f, 5f), Texture2D.whiteTexture);
+            GUI.color = new Color(1f, 0.5f, 0.2f, 1f);
+            GUI.DrawTexture(new Rect(x + 125f, y + size - 16f, 5f, 5f), Texture2D.whiteTexture);
+            GUI.color = new Color(0.82f, 0.86f, 0.82f, 1f);
+            GUI.DrawTexture(new Rect(x + 150f, y + size - 16f, 5f, 5f), Texture2D.whiteTexture);
 
             GUI.color = Color.yellow;
             GUI.DrawTexture(new Rect(center.x - 3f, center.y - 3f, 6f, 6f), Texture2D.whiteTexture);

@@ -96,9 +96,13 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   await new Promise(resolve=>setTimeout(resolve,120));
   const restarted=await connect("zsu");
   const freshState=await waitForState(restarted.ws);
-  assert.equal(freshState.match.phase,"active");
+  assert.equal(freshState.match.phase,"waiting");
   assert.equal(freshState.match.remaining,1200);
   assert.deepEqual(freshState.match.tickets,{zsu:300,occupier:300});
   assert.ok(freshState.sectors.every(sector=>sector.owner===null&&sector.progress===0));
   assert.ok(freshState.vehicles.every(vehicle=>vehicle.health===vehicle.maxHealth));
+  const freshRed=await connect("occupier");
+  const newRound=await waitForState(restarted.ws);
+  assert.equal(newRound.match.phase,"active");
+  assert.equal(newRound.players.length,2);
 });

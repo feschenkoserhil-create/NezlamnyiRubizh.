@@ -14,7 +14,7 @@ for(const [density,size] of Object.entries(densities)){
  await fs.writeFile(path.join(dir,"ic_launcher_round.png"),icon);
 }
 const adaptiveDir=path.join(android,"mipmap-anydpi-v26");await fs.mkdir(adaptiveDir,{recursive:true});
-const foreground=await sharp(source).resize(432,432,{fit:"contain",background:{r:0,g:0,b:0,alpha:0}}).png().toBuffer();
+const safeArtwork=await sharp(source).resize(288,288,{fit:"contain",background:{r:0,g:0,b:0,alpha:0}}).png().toBuffer();\nconst foreground=await sharp({create:{width:432,height:432,channels:4,background:{r:0,g:0,b:0,alpha:0}}}).composite([{input:safeArtwork,left:72,top:72}]).png().toBuffer();
 for(const file of ["ic_launcher_foreground.png","ic_launcher_round_foreground.png"])await fs.writeFile(path.join(android,"mipmap-xxxhdpi",file),foreground);
 const xml=`<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/nr_launcher_background"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>\n`;
 await fs.writeFile(path.join(adaptiveDir,"ic_launcher.xml"),xml);

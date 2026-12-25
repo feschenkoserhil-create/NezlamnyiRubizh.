@@ -204,7 +204,15 @@ jobs:
                   doc = read_glb(path)
                   if not doc.get("meshes"):
                       raise SystemExit(f"GLB has no renderable meshes: {path}")
-          print("PASS: GLB structure, all soldier skeletons/locomotion clips, and game meshes")
+          for filename in ("AssaultRifle.glb", "PumpShotgun.glb"):
+              path = os.path.join(os.environ["WEAPONS"], filename)
+              doc = read_glb(path)
+              node_names = {node.get("name", "").replace("_", "").replace("-", "").replace(" ", "").lower()
+                            for node in doc.get("nodes", [])}
+              if "muzzle" not in node_names:
+                  raise SystemExit(f"Imported weapon is missing its authored muzzle socket: {filename}")
+              print(f"PASS authored weapon muzzle socket: {filename}")
+          print("PASS: GLB structure, all soldier skeletons/locomotion clips, weapon muzzle sockets, and game meshes")
           PY
           cat > "$CREDITS/THIRD_PARTY_NOTICES.txt" <<'EOF'
           SOLDIER MODELS

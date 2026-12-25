@@ -79,8 +79,18 @@ namespace NezlamnyiRubizh.Combat
         [SerializeField, Min(0.01f)] private float tracerDuration = 0.075f;
         [SerializeField, Min(0.001f)] private float tracerWidth = 0.012f;
         [SerializeField] private Color tracerColor = new Color(1f, 0.78f, 0.35f, 0.9f);
-        private LineRenderer activeTracer;
-        private Coroutine tracerRoutine;
+        private sealed class ActiveTracer
+        {
+            public LineRenderer Renderer;
+            public float ExpiresAt;
+        }
+
+        private readonly System.Collections.Generic.List<LineRenderer> tracerPool =
+            new System.Collections.Generic.List<LineRenderer>(8);
+        private readonly System.Collections.Generic.List<ActiveTracer> activeTracers =
+            new System.Collections.Generic.List<ActiveTracer>(8);
+        private Material tracerMaterial;
+        private Coroutine tracerCleanupRoutine;
 
         private readonly RaycastHit[] serverHitBuffer = new RaycastHit[32];
         private float nextAllowedShot;
@@ -129,13 +139,17 @@ namespace NezlamnyiRubizh.Combat
                 reloadRoutine = null;
             }
             if (IsServer) reloading.Value = false;
-            if (tracerRoutine != null)
+            if (tracerCleanupRoutine != null)
             {
-                StopCoroutine(tracerRoutine);
-                tracerRoutine = null;
+                StopCoroutine(tracerCleanupRoutine);
+                tracerCleanupRoutine = null;
             }
-            if (activeTracer != null) Destroy(activeTracer.gameObject);
-            activeTracer = null;
+            activeTracers.Clear();
+            foreach (LineRenderer tracer in tracerPool)
+                if (tracer != null) Destroy(tracer.gameObject);
+            tracerPool.Clear();
+            if (tracerMaterial != null) Destroy(tracerMaterial);
+            tracerMaterial = null;
         }
 
         private void OnOwnerDied()
@@ -346,33 +360,74 @@ namespace NezlamnyiRubizh.Combat
 
         private void ShowTracer(Vector3 start, Vector3 end)
         {
-            if (activeTracer == null)
+            LineRenderer tracer = null;
+            for (int i = 0; i < tracerPool.Count; i++)
+            {
+                LineRenderer candidate = tracerPool[i];
+                if (candidate != null && !candidate.enabled)
+                {
+                    tracer = candidate;
+                    break;
+                }
+            }
+
+            if (tracer == null)
             {
                 GameObject tracerObject = new GameObject("ReplicatedShotTracer");
-                activeTracer = tracerObject.AddComponent<LineRenderer>();
-                activeTracer.positionCount = 2;
-                activeTracer.useWorldSpace = true;
-                activeTracer.numCapVertices = 2;
-                activeTracer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                activeTracer.receiveShadows = false;
-                activeTracer.material = new Material(Shader.Find("Sprites/Default"));
-                activeTracer.startColor = tracerColor;
-                activeTracer.endColor = tracerColor;
-                activeTracer.startWidth = tracerWidth;
-                activeTracer.endWidth = tracerWidth * 0.35f;
+                tracerObject.transform.SetParent(transform, false);
+                tracer = tracerObject.AddComponent<LineRenderer>();
+                tracer.positionCount = 2;
+                tracer.useWorldSpace = true;
+                tracer.numCapVertices = 2;
+                tracer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                tracer.receiveShadows = false;
+                if (tracerMaterial == null)
+                {
+                    Shader shader = Shader.Find("Sprites/Default");
+                    if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
+                    if (shader != null)
+                    {
+                        tracerMaterial = new Material(shader);
+                        tracerMaterial.name = "Runtime Shot Tracer (Shared)";
+                    }
+                }
+                if (tracerMaterial != null) tracer.sharedMaterial = tracerMaterial;
+                tracer.startColor = tracerColor;
+                tracer.endColor = tracerColor;
+                tracer.startWidth = tracerWidth;
+                tracer.endWidth = tracerWidth * 0.35f;
+                tracerPool.Add(tracer);
             }
-            activeTracer.enabled = true;
-            activeTracer.SetPosition(0, start);
-            activeTracer.SetPosition(1, end);
-            if (tracerRoutine != null) StopCoroutine(tracerRoutine);
-            tracerRoutine = StartCoroutine(HideTracerAfterDelay());
+
+            tracer.SetPosition(0, start);
+            tracer.SetPosition(1, end);
+            tracer.enabled = true;
+            activeTracers.Add(new ActiveTracer
+            {
+                Renderer = tracer,
+                ExpiresAt = Time.time + tracerDuration
+            });
+
+            if (tracerCleanupRoutine == null)
+                tracerCleanupRoutine = StartCoroutine(CleanupExpiredTracers());
         }
 
-        private IEnumerator HideTracerAfterDelay()
+        private IEnumerator CleanupExpiredTracers()
         {
-            yield return new WaitForSeconds(tracerDuration);
-            if (activeTracer != null) activeTracer.enabled = false;
-            tracerRoutine = null;
+            while (activeTracers.Count > 0)
+            {
+                for (int i = activeTracers.Count - 1; i >= 0; i--)
+                {
+                    ActiveTracer entry = activeTracers[i];
+                    if (entry.Renderer == null || Time.time >= entry.ExpiresAt)
+                    {
+                        if (entry.Renderer != null) entry.Renderer.enabled = false;
+                        activeTracers.RemoveAt(i);
+                    }
+                }
+                if (activeTracers.Count > 0) yield return null;
+            }
+            tracerCleanupRoutine = null;
         }
 
         private IEnumerator ServerReloadRoutine()

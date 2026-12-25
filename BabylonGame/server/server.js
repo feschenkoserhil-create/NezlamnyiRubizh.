@@ -1,7 +1,8 @@
 import {createServer} from "node:http";
 import {WebSocketServer} from "ws";
 import {randomUUID} from "node:crypto";
-const port=Number(process.env.PORT||7777),maxPlayers=100,clients=new Map(),bots=[];let botCounter=0,waitingClock=0;\nfunction allPlayers(){return [...clients.values()].filter(p=>p.joined).concat(bots);}
+const port=Number(process.env.PORT||7777),maxPlayers=100,clients=new Map(),bots=[];let botCounter=0,waitingClock=0;
+function allPlayers(){return [...clients.values()].filter(p=>p.joined).concat(bots);}
 const vehicles=[{id:"utility",type:"utility",faction:"zsu",x:-18,z:12,spawnX:-18,spawnZ:12,yaw:0,health:700,maxHealth:700,occupant:null},{id:"ifv",type:"ifv",faction:"occupier",x:22,z:18,spawnX:22,spawnZ:18,yaw:0,health:1800,maxHealth:1800,occupant:null},{id:"tank",type:"tank",faction:"zsu",x:-52,z:24,spawnX:-52,spawnZ:24,yaw:0,health:2600,maxHealth:2600,occupant:null},{id:"pickup",type:"pickup",faction:"occupier",x:55,z:22,spawnX:55,spawnZ:22,yaw:0,health:500,maxHealth:500,occupant:null},{id:"quad",type:"quad",faction:"zsu",x:-95,z:48,spawnX:-95,spawnZ:48,yaw:0,health:350,maxHealth:350,occupant:null},{id:"buggy",type:"buggy",faction:"occupier",x:105,z:58,spawnX:105,spawnZ:58,yaw:0,health:450,maxHealth:450,occupant:null},{id:"motorcycle",type:"motorcycle",faction:"zsu",x:-125,z:75,spawnX:-125,spawnZ:75,yaw:0,health:250,maxHealth:250,occupant:null}];
 const sectors=[{id:"A",x:-250,z:-220,owner:null,capturingFaction:null,progress:0},{id:"B",x:-80,z:210,owner:null,capturingFaction:null,progress:0},{id:"C",x:160,z:-150,owner:null,capturingFaction:null,progress:0},{id:"D",x:320,z:220,owner:null,capturingFaction:null,progress:0},{id:"E",x:540,z:-80,owner:null,capturingFaction:null,progress:0},{id:"F",x:700,z:340,owner:null,capturingFaction:null,progress:0}];
 const MATCH_DURATION=1200,STARTING_TICKETS=300;

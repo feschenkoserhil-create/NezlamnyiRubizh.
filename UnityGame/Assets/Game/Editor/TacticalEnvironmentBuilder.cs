@@ -186,6 +186,33 @@ namespace NezlamnyiRubizh.EditorTools
                 barrier.transform.localScale = new Vector3(3.6f, 1.3f, 0.9f);
                 barrier.GetComponent<Renderer>().sharedMaterial = concrete;
             }
+
+            // Supply crates add recognizable field logistics props at each objective.
+            Material crateMaterial = MakeMaterial("Sector_Supply_Crate", new Color(0.24f, 0.28f, 0.20f));
+            Material crateBandMaterial = MakeMaterial("Sector_Crate_Straps", new Color(0.12f, 0.14f, 0.12f));
+            for (int i = 0; i < 2; i++)
+            {
+                float angle = (i * 2.0f + 1.0f) * Mathf.PI / 2f;
+                float x = center.x + Mathf.Cos(angle) * 7.2f;
+                float z = center.z + Mathf.Sin(angle) * 7.2f;
+                float y = terrain.SampleHeight(x, z);
+                GameObject crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                crate.name = "SECTOR_SUPPLY_CRATE_" + sector.name + "_" + i;
+                crate.transform.SetParent(root, false);
+                crate.transform.position = new Vector3(x, y + 0.48f, z);
+                crate.transform.rotation = Quaternion.Euler(0f, -angle * Mathf.Rad2Deg, 0f);
+                crate.transform.localScale = new Vector3(1.15f, 0.92f, 0.88f);
+                crate.GetComponent<Renderer>().sharedMaterial = crateMaterial;
+
+                GameObject strap = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                strap.name = "CRATE_STRAP";
+                strap.transform.SetParent(crate.transform, false);
+                strap.transform.localPosition = Vector3.zero;
+                strap.transform.localScale = new Vector3(0.12f, 1.02f, 1.015f);
+                strap.GetComponent<Renderer>().sharedMaterial = crateBandMaterial;
+                Collider strapCollider = strap.GetComponent<Collider>();
+                if (strapCollider != null) UnityEngine.Object.DestroyImmediate(strapCollider);
+            }
         }
 
         private static void CreateTree(Transform parent, Mesh mesh, Vector3 position, float scale,

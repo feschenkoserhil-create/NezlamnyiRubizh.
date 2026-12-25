@@ -25,6 +25,8 @@ namespace NezlamnyiRubizh.Networking
         private readonly NetworkVariable<int> occupierScore = new NetworkVariable<int>(0);
         private readonly NetworkVariable<float> timeRemaining = new NetworkVariable<float>(1800f);
         private readonly NetworkVariable<byte> winner = new NetworkVariable<byte>((byte)MatchWinner.None);
+        private readonly NetworkVariable<bool> matchActive = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private float zsuMajorityTime;
         private float occupierMajorityTime;
         private float sampleTimer;
@@ -38,6 +40,7 @@ namespace NezlamnyiRubizh.Networking
         public int OccupierScore => occupierScore.Value;
         public float TimeRemaining => timeRemaining.Value;
         public MatchWinner Winner => (MatchWinner)winner.Value;
+        public bool MatchActive => matchActive.Value;
 
         public override void OnNetworkSpawn()
         {
@@ -102,11 +105,13 @@ namespace NezlamnyiRubizh.Networking
             CountLivingFactionPlayers(out int livingZsu, out int livingOccupiers);
             if (livingZsu == 0 || livingOccupiers == 0)
             {
+                matchActive.Value = false;
                 zsuMajorityTime = 0f;
                 occupierMajorityTime = 0f;
                 return;
             }
 
+            matchActive.Value = true;
             timeRemaining.Value = Mathf.Max(0f, timeRemaining.Value - elapsed);
 
             // Preserve fractional score over short sample windows instead of rounding

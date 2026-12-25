@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using NezlamnyiRubizh.Player;
@@ -81,6 +82,7 @@ namespace NezlamnyiRubizh.Combat
             armed.Value = false;
             int count = Physics.OverlapSphereNonAlloc(transform.position, effectRadius,
                 overlaps, ~0, QueryTriggerInteraction.Ignore);
+            var damagedPlayers = new HashSet<CombatHealth>();
             for (int i = 0; i < count; i++)
             {
                 Collider hit = overlaps[i];
@@ -88,7 +90,8 @@ namespace NezlamnyiRubizh.Combat
                 FactionIdentity identity = hit.GetComponentInParent<FactionIdentity>();
                 if (identity == null || identity.Faction == ownerFaction) continue;
                 CombatHealth health = identity.GetComponent<CombatHealth>();
-                if (health == null || health.IsDead || health.IsSpawnProtected) continue;
+                if (health == null || health.IsDead || health.IsSpawnProtected ||
+                    !damagedPlayers.Add(health)) continue;
                 health.ApplyServerDamage(gameDamage, triggeringClientId);
             }
             PlayDetonationClientRpc();

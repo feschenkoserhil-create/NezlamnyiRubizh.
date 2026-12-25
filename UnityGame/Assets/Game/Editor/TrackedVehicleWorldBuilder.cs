@@ -44,7 +44,7 @@ namespace NezlamnyiRubizh.EditorTools
 
             string prefabPath = PrefabFolder + "/" + prefabName + ".prefab";
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            float modelBottomOffset = 0f;
+            float modelBottomOffset = GetBounds(modelPrefab).min.y;
             if (prefab == null)
             {
             var root = new GameObject(prefabName);

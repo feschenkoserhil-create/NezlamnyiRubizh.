@@ -9,6 +9,7 @@ using Unity.Netcode.Transports.UTP;
 using NezlamnyiRubizh.Networking;
 using NezlamnyiRubizh.World;
 using NezlamnyiRubizh.UI;
+using NezlamnyiRubizh.Items;
 
 namespace NezlamnyiRubizh.EditorTools
 {
@@ -107,6 +108,7 @@ namespace NezlamnyiRubizh.EditorTools
             PlaceVehicle(motorcyclePrefab, scene, "OCCUPIER_MOTORCYCLE_SIDECAR", new Vector2(720f, 540f), 205f, terrain);
             PlaceVehicle(motorcyclePrefab, scene, "CENTRAL_MOTORCYCLE_SIDECAR", new Vector2(380f, -300f), 145f, terrain);
             MobileHudBuilder.Build();
+            BuildConsumablePickups(scene, terrain);
 
             var session = new GameObject("ONLINE SESSION");
             session.AddComponent<OnlineSessionController>();
@@ -185,6 +187,57 @@ namespace NezlamnyiRubizh.EditorTools
         }
 
 
+
+
+        private static void BuildConsumablePickups(Scene scene, TacticalWorldGenerator terrain)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Material cigaretteMaterial = new Material(shader) { name = "Loot_Cigarette_Paper", color = new Color(0.82f, 0.79f, 0.68f) };
+            Material drinkMaterial = new Material(shader) { name = "Loot_Energy_Drink_Blue", color = new Color(0.08f, 0.42f, 0.82f) };
+            Vector2[] locations =
+            {
+                new Vector2(-600f, -500f), new Vector2(-420f, -260f), new Vector2(-180f, 80f),
+                new Vector2(80f, -120f), new Vector2(260f, 180f), new Vector2(420f, -340f),
+                new Vector2(620f, 420f), new Vector2(760f, -540f), new Vector2(-760f, 420f),
+                new Vector2(-300f, 620f), new Vector2(540f, 620f), new Vector2(120f, 540f)
+            };
+            for (int i = 0; i < locations.Length; i++)
+            {
+                bool drink = (i % 2) == 1;
+                var root = new GameObject(drink ? "LOOT_ENERGY_DRINK" : "LOOT_CIGARETTE_PACK");
+                root.transform.position = new Vector3(locations[i].x,
+                    terrain.SampleHeight(locations[i].x, locations[i].y) + 0.85f, locations[i].y);
+                root.AddComponent<NetworkObject>();
+                SphereCollider trigger = root.AddComponent<SphereCollider>();
+                trigger.isTrigger = true;
+                trigger.radius = 1.35f;
+                NetworkConsumablePickup pickup = root.AddComponent<NetworkConsumablePickup>();
+                pickup.Configure(drink ? ConsumablePickupType.EnergyDrink : ConsumablePickupType.Cigarettes,
+                    drink ? 1 : 3);
+
+                GameObject item = GameObject.CreatePrimitive(drink ? PrimitiveType.Cylinder : PrimitiveType.Cube);
+                item.name = "3D_ITEM_MESH";
+                item.transform.SetParent(root.transform, false);
+                item.transform.localPosition = new Vector3(0f, 0.12f, 0f);
+                item.transform.localRotation = Quaternion.Euler(0f, i * 31f, drink ? 0f : 8f);
+                item.transform.localScale = drink ? new Vector3(0.28f, 0.42f, 0.28f) : new Vector3(0.38f, 0.18f, 0.24f);
+                Collider itemCollider = item.GetComponent<Collider>();
+                if (itemCollider != null) Object.DestroyImmediate(itemCollider);
+                item.GetComponent<Renderer>().sharedMaterial = drink ? drinkMaterial : cigaretteMaterial;
+                var labelObject = new GameObject("LOOT_LABEL");
+                labelObject.transform.SetParent(root.transform, false);
+                labelObject.transform.localPosition = new Vector3(0f, 0.75f, 0f);
+                labelObject.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                TextMesh label = labelObject.AddComponent<TextMesh>();
+                label.text = drink ? "ЕНЕРГЕТИК" : "ЦИГАРКИ";
+                label.anchor = TextAnchor.MiddleCenter;
+                label.alignment = TextAlignment.Center;
+                label.fontSize = 32;
+                label.characterSize = 0.07f;
+                label.color = Color.white;
+            }
+            AssetDatabase.SaveAssets();
+        }
 
         private static void PlaceVehicle(GameObject prefab, Scene scene, string objectName,
             Vector2 position, float yaw, TacticalWorldGenerator terrain)

@@ -162,6 +162,7 @@ namespace NezlamnyiRubizh.EditorTools
             var matchObject = new GameObject("NETWORK MATCH DIRECTOR");
             matchObject.AddComponent<NetworkObject>();
             matchObject.AddComponent<NetworkMatchDirector>();
+            matchObject.AddComponent<NetworkFrontlineCampaignController>();
 
             // Civilian NPC population is intentionally disabled; the world contains combatants only.
 

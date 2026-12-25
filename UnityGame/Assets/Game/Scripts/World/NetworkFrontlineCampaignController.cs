@@ -1,0 +1,128 @@
+using Unity.Netcode;
+using UnityEngine;
+using NezlamnyiRubizh.Player;
+
+namespace NezlamnyiRubizh.World
+{
+    public enum FrontlineCampaignPhase : byte
+    {
+        Stalemate = 0,
+        ZsuAdvance = 1,
+        OccupierAdvance = 2
+    }
+
+    /// <summary>
+    /// Server-authoritative live campaign summary built from the existing networked
+    /// capture points. It tracks territory, contested sectors, logistics reserves
+    /// and which faction currently has the strategic initiative.
+    /// </summary>
+    [RequireComponent(typeof(NetworkObject))]
+    public sealed class NetworkFrontlineCampaignController : NetworkBehaviour
+    {
+        [SerializeField, Min(0.5f)] private float updateInterval = 5f;
+        [SerializeField, Min(1f)] private float logisticsPointInterval = 60f;
+        [SerializeField, Min(1)] private int initiativeThreshold = 2;
+
+        private readonly NetworkVariable<int> zsuControlled = new NetworkVariable<int>(0);
+        private readonly NetworkVariable<int> occupierControlled = new NetworkVariable<int>(0);
+        private readonly NetworkVariable<int> contestedSectors = new NetworkVariable<int>(0);
+        private readonly NetworkVariable<int> zsuLogistics = new NetworkVariable<int>(0);
+        private readonly NetworkVariable<int> occupierLogistics = new NetworkVariable<int>(0);
+        private readonly NetworkVariable<byte> phase = new NetworkVariable<byte>(
+            (byte)FrontlineCampaignPhase.Stalemate);
+
+        private SectorCapturePoint[] sectors = System.Array.Empty<SectorCapturePoint>();
+        private float updateTimer;
+        private float zsuLogisticsRemainder;
+        private float occupierLogisticsRemainder;
+
+        public int ZsuControlledSectors => zsuControlled.Value;
+        public int OccupierControlledSectors => occupierControlled.Value;
+        public int ContestedSectors => contestedSectors.Value;
+        public int ZsuLogistics => zsuLogistics.Value;
+        public int OccupierLogistics => occupierLogistics.Value;
+        public FrontlineCampaignPhase Phase => (FrontlineCampaignPhase)phase.Value;
+
+        public override void OnNetworkSpawn()
+        {
+            if (!IsServer) return;
+            RefreshSectorCache();
+            RecalculateCampaign(0f);
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            sectors = System.Array.Empty<SectorCapturePoint>();
+        }
+
+        private void RefreshSectorCache()
+        {
+            sectors = FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None);
+        }
+
+        private void Update()
+        {
+            if (!IsServer) return;
+
+            updateTimer += Time.deltaTime;
+            if (updateTimer < updateInterval) return;
+
+            float elapsed = updateTimer;
+            updateTimer = 0f;
+            if (sectors == null || sectors.Length == 0)
+                RefreshSectorCache();
+
+            RecalculateCampaign(elapsed);
+        }
+
+        private void RecalculateCampaign(float elapsed)
+        {
+            int zsu = 0;
+            int occupier = 0;
+            int contested = 0;
+
+            foreach (SectorCapturePoint sector in sectors)
+            {
+                if (sector == null || !sector.IsSpawned) continue;
+
+                if (sector.Controller == (byte)CombatFaction.ZSU) zsu++;
+                else if (sector.Controller == (byte)CombatFaction.Occupier) occupier++;
+
+                if (sector.Progress > 0.001f) contested++;
+            }
+
+            zsuControlled.Value = zsu;
+            occupierControlled.Value = occupier;
+            contestedSectors.Value = contested;
+
+            // Logistics are a strategic campaign reserve earned by holding territory.
+            // They are intentionally tracked here; spending them is a separate gameplay system.
+            if (elapsed > 0f && logisticsPointInterval > 0f)
+            {
+                zsuLogisticsRemainder += zsu * elapsed / logisticsPointInterval;
+                occupierLogisticsRemainder += occupier * elapsed / logisticsPointInterval;
+
+                int zsuEarned = Mathf.FloorToInt(zsuLogisticsRemainder);
+                int occupierEarned = Mathf.FloorToInt(occupierLogisticsRemainder);
+                if (zsuEarned > 0)
+                {
+                    zsuLogistics.Value += zsuEarned;
+                    zsuLogisticsRemainder -= zsuEarned;
+                }
+                if (occupierEarned > 0)
+                {
+                    occupierLogistics.Value += occupierEarned;
+                    occupierLogisticsRemainder -= occupierEarned;
+                }
+            }
+
+            int advantage = zsu - occupier;
+            if (advantage >= initiativeThreshold)
+                phase.Value = (byte)FrontlineCampaignPhase.ZsuAdvance;
+            else if (advantage <= -initiativeThreshold)
+                phase.Value = (byte)FrontlineCampaignPhase.OccupierAdvance;
+            else
+                phase.Value = (byte)FrontlineCampaignPhase.Stalemate;
+        }
+    }
+}

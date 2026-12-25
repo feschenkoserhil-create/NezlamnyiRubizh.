@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 
@@ -14,7 +15,7 @@ namespace NezlamnyiRubizh.EditorTools
     {
         private const string TextureFolder = "Assets/Game/Textures/Uniforms";
         private const string MaterialFolder = "Assets/Game/GeneratedMaterials/Uniforms";
-        private const int TextureSize = 256;
+        private const int TextureSize = 512;
 
         public static Material[] BuildAll()
         {
@@ -126,15 +127,29 @@ namespace NezlamnyiRubizh.EditorTools
             }
             texture.SetPixels32(pixels);
             texture.Apply(true, false);
-
-            Texture2D oldTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
-            if (oldTexture != null)
+            File.WriteAllBytes(texturePath, texture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(texture);
+            AssetDatabase.ImportAsset(texturePath, ImportAssetOptions.ForceUpdate);
+            Texture2D importedTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+            if (importedTexture == null)
+                throw new InvalidOperationException("Could not import generated faction fabric texture: " + texturePath);
+            TextureImporter albedoImporter = AssetImporter.GetAtPath(texturePath) as TextureImporter;
+            if (albedoImporter != null)
             {
-                EditorUtility.CopySerialized(texture, oldTexture);
-                UnityEngine.Object.DestroyImmediate(texture);
-                texture = oldTexture;
+                albedoImporter.textureType = TextureImporterType.Default;
+                albedoImporter.sRGBTexture = true;
+                albedoImporter.mipmapEnabled = true;
+                albedoImporter.wrapMode = TextureWrapMode.Repeat;
+                albedoImporter.filterMode = FilterMode.Trilinear;
+                albedoImporter.anisoLevel = 8;
+                albedoImporter.SaveAndReimport();
             }
-            else AssetDatabase.CreateAsset(texture, texturePath);
+
+            string normalPath = TextureFolder + "/" + name + "_Fabric_Normal.png";
+            BuildAndImportFabricNormal(normalPath, style);
+            Texture2D normalTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath);
+            if (normalTexture == null)
+                throw new InvalidOperationException("Could not import generated fabric normal map: " + normalPath);
 
             string materialPath = MaterialFolder + "/" + name + ".mat";
             Material material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
@@ -146,14 +161,82 @@ namespace NezlamnyiRubizh.EditorTools
                 AssetDatabase.CreateAsset(material, materialPath);
             }
             material.shader = shader;
-            if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
+            if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", importedTexture);
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
-            if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", texture);
+            if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", importedTexture);
             if (material.HasProperty("_Color")) material.SetColor("_Color", Color.white);
-            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.12f);
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.08f);
+            if (material.HasProperty("_BumpMap")) material.SetTexture("_BumpMap", normalTexture);
+            if (material.HasProperty("_BumpScale")) material.SetFloat("_BumpScale", 0.42f);
+            material.EnableKeyword("_NORMALMAP");
             material.enableInstancing = true;
             EditorUtility.SetDirty(material);
             return material;
+        }
+
+
+        private static void BuildAndImportFabricNormal(string path, int style)
+        {
+            int size = TextureSize;
+            var height = new float[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x / (float)size;
+                    float v = y / (float)size;
+                    float weaveA = Mathf.Sin((x + (style * 3)) * Mathf.PI * 0.5f);
+                    float weaveB = Mathf.Sin((y + (style * 5)) * Mathf.PI * 0.5f);
+                    float micro = Mathf.Sin((x * 0.173f) + (y * 0.119f) + style * 2.1f) *
+                                  Mathf.Sin((y * 0.151f) - (x * 0.087f));
+                    float macro = style == 0
+                        ? Mathf.Sin(u * size / 8f * Mathf.PI) * Mathf.Sin(v * size / 8f * Mathf.PI)
+                        : Mathf.Sin(u * 43f * Mathf.PI * 2f + style) *
+                          Mathf.Sin(v * 37f * Mathf.PI * 2f + style * 0.7f);
+                    height[y * size + x] = weaveA * 0.10f + weaveB * 0.10f +
+                        micro * 0.045f + macro * 0.055f;
+                }
+
+            var pixels = new Color[size * size];
+            const float strength = 2.2f;
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    int left = y * size + ((x - 1 + size) % size);
+                    int right = y * size + ((x + 1) % size);
+                    int down = ((y - 1 + size) % size) * size + x;
+                    int up = ((y + 1) % size) * size + x;
+                    float dx = (height[right] - height[left]) * strength;
+                    float dy = (height[up] - height[down]) * strength;
+                    Vector3 normal = new Vector3(-dx, -dy, 1f).normalized;
+                    pixels[y * size + x] = new Color(
+                        normal.x * 0.5f + 0.5f,
+                        normal.y * 0.5f + 0.5f,
+                        normal.z * 0.5f + 0.5f, 1f);
+                }
+
+            var normal = new Texture2D(size, size, TextureFormat.RGBA32, true, true)
+            {
+                name = System.IO.Path.GetFileNameWithoutExtension(path),
+                wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Trilinear,
+                anisoLevel = 8
+            };
+            normal.SetPixels(pixels);
+            normal.Apply(true, false);
+            File.WriteAllBytes(path, normal.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(normal);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.NormalMap;
+                importer.sRGBTexture = false;
+                importer.mipmapEnabled = true;
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.filterMode = FilterMode.Trilinear;
+                importer.anisoLevel = 8;
+                importer.SaveAndReimport();
+            }
         }
 
         private static void EnsureFolder(string parent, string name)

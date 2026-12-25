@@ -170,3 +170,11 @@
 - Ran the same GLB 2.0 structure checks locally against the extracted artifact: all 12 soldier rigs passed and all model mesh checks passed.
 - Added this binary glTF structural validation to `.github/workflows/unity-android-build.yml` (commits `a4f67a1133a7844f6657af86f892a5a5264886a4` and `94891bd767e2c2ad063b136e626dd4a5c03e5480`). The CI check is still running for the latest workflow revision.
 - This verifies source asset structure only. Unity's GLB importer, Humanoid Avatar validity, material rendering, animation playback, and scene integration remain unverified until the Unity build job can pass its required license gate.
+
+## Curated soldier animation set (2026-12-25)
+
+- Restored the requested lean animation set: exactly 15 gameplay-relevant clips. The mannequin reference and unrelated zombie, sword, punch, dance, and formal clips are excluded from the packaged project.
+- The 15 selected clips are: Action_interact, Action_pick_up_from_a_table, Death_fall_backwards, Dodge_roll, Hit_knockback, Hit_to_the_chest, Hit_to_the_head, Idle_crouching, Jump_in_the_air, Jump_landing, Jump_take_off, Move_get_up_from_the_ground, Run_sprint, Walk_carrying, Walk_crouched_forwards.
+- Standing Idle/Walk/Run are already embedded in each of the 12 soldier GLBs and were confirmed in the asset-level GLB inspection. The selected FBX pack supplies crouched locomotion and additional gameplay actions.
+- Both free-asset workflows now curate and verify exactly 15 FBX clips. The editor validator now expects exactly 15 imported animation models and at least 15 usable clips.
+- The 15-file selection was checked against the downloaded CC0 archive: every requested filename exists. The older free-asset workflow completed successfully with the curation; the latest Unity Android workflow's syntax validation is running.

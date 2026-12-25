@@ -161,31 +161,75 @@ namespace NezlamnyiRubizh.Player
         private void AttachFactionTape()
         {
             if (activeVisual == null || factionIdentity == null) return;
-            Transform upperArm = FindBone(activeVisual.transform, "upperarm_l", "leftarm");
-            Transform lowerArm = FindBone(activeVisual.transform, "lowerarm_l", "leftforearm");
-            if (upperArm == null || lowerArm == null) return;
-
-            Vector3 armEnd = upperArm.InverseTransformPoint(lowerArm.position);
-            if (armEnd.sqrMagnitude < 0.0001f) return;
-            Vector3 axis = armEnd.normalized;
             Color[] colors = factionIdentity.Faction == CombatFaction.Occupier
                 ? new[] { new Color(0.78f, 0.08f, 0.08f), new Color(0.92f, 0.92f, 0.86f) }
                 : new[] { new Color(0.05f, 0.25f, 0.78f), new Color(0.98f, 0.78f, 0.08f),
                     new Color(0.12f, 0.48f, 0.20f) };
 
+            // Fabric identification tape is wrapped around both upper arms, not shown as a floating UI marker.
+            AttachTapeToArm(activeVisual.transform, "upperarm_l", "lowerarm_l", colors);
+            AttachTapeToArm(activeVisual.transform, "upperarm_r", "lowerarm_r", colors);
+        }
+
+        private void AttachTapeToArm(Transform root, string upperName, string lowerName, Color[] colors)
+        {
+            Transform upperArm = FindBone(root, upperName, upperName == "upperarm_l" ? "leftarm" : "rightarm");
+            Transform lowerArm = FindBone(root, lowerName, upperName == "upperarm_l" ? "leftforearm" : "rightforearm");
+            if (upperArm == null || lowerArm == null) return;
+
+            Vector3 armEnd = upperArm.InverseTransformPoint(lowerArm.position);
+            if (armEnd.sqrMagnitude < 0.0001f) return;
+            Vector3 axis = armEnd.normalized;
             for (int i = 0; i < colors.Length; i++)
             {
-                GameObject band = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                band.name = "FACTION_TAPE_" + i;
+                GameObject band = new GameObject("FACTION_CLOTH_TAPE_" + i);
                 band.transform.SetParent(upperArm, false);
-                float centered = i - (colors.Length - 1) * 0.5f;
-                band.transform.localPosition = armEnd * 0.48f + axis * (centered * 0.045f);
+                band.transform.localPosition = armEnd * (0.40f + i * 0.075f);
                 band.transform.localRotation = Quaternion.FromToRotation(Vector3.up, axis);
-                band.transform.localScale = new Vector3(0.105f, 0.012f, 0.105f);
-                Collider bandCollider = band.GetComponent<Collider>();
-                if (bandCollider != null) Destroy(bandCollider);
-                band.GetComponent<Renderer>().sharedMaterial = GetTapeMaterial(colors[i]);
+
+                MeshFilter filter = band.AddComponent<MeshFilter>();
+                MeshRenderer renderer = band.AddComponent<MeshRenderer>();
+                filter.sharedMesh = CreateTapeMesh(0.058f, 0.010f, 32);
+                renderer.sharedMaterial = GetTapeMaterial(colors[i]);
             }
+        }
+
+        private static Mesh CreateTapeMesh(float armRadius, float halfWidth, int segments)
+        {
+            var vertices = new Vector3[segments * 2];
+            var uvs = new Vector2[vertices.Length];
+            var triangles = new int[segments * 6];
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = (i / (float)segments) * Mathf.PI * 2f;
+                float x = Mathf.Cos(angle) * armRadius;
+                float z = Mathf.Sin(angle) * armRadius;
+                vertices[i * 2] = new Vector3(x, -halfWidth, z);
+                vertices[i * 2 + 1] = new Vector3(x, halfWidth, z);
+                uvs[i * 2] = new Vector2(i / (float)segments, 0f);
+                uvs[i * 2 + 1] = new Vector2(i / (float)segments, 1f);
+
+                int next = (i + 1) % segments;
+                int index = i * 6;
+                int a = i * 2;
+                int b = a + 1;
+                int c = next * 2;
+                int d = c + 1;
+                triangles[index] = a;
+                triangles[index + 1] = b;
+                triangles[index + 2] = c;
+                triangles[index + 3] = c;
+                triangles[index + 4] = b;
+                triangles[index + 5] = d;
+            }
+
+            var mesh = new Mesh { name = "WrappedClothFactionTape" };
+            mesh.vertices = vertices;
+            mesh.uv = uvs;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private static Transform FindBone(Transform root, string primary, string fallback)
@@ -207,8 +251,9 @@ namespace NezlamnyiRubizh.Player
             {
                 Shader shader = Shader.Find("Universal Render Pipeline/Lit");
                 if (shader == null) shader = Shader.Find("Standard");
-                material = new Material(shader) { name = "FactionTape_" + key, color = color,
+                material = new Material(shader) { name = "FactionClothTape_" + key, color = color,
                     enableInstancing = true };
+                if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.12f);
                 tapeMaterials[key] = material;
             }
             return material;

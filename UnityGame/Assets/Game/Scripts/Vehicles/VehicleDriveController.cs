@@ -320,21 +320,45 @@ namespace NezlamnyiRubizh.Vehicles
 
         private void UpdateWheelVisuals()
         {
-            if (wheelMeshes == null) return;
+            if (wheelMeshes == null || wheelMeshes.Length == 0) return;
+
+            if (differentialTrackDrive)
+            {
+                // Tracked prefabs store left and right road wheels in separate
+                // WheelCollider arrays. Their visual order is left bank first,
+                // followed by right bank, matching TrackedVehicleWorldBuilder.
+                int leftCount = leftTrackWheels != null ? leftTrackWheels.Length : 0;
+                int rightCount = rightTrackWheels != null ? rightTrackWheels.Length : 0;
+                int leftVisualCount = Mathf.Min(leftCount, wheelMeshes.Length);
+                for (int i = 0; i < leftVisualCount; i++)
+                    ApplyWheelVisual(leftTrackWheels[i], wheelMeshes[i], i);
+
+                int rightVisualStart = leftCount;
+                int rightVisualCount = Mathf.Min(rightCount,
+                    Mathf.Max(0, wheelMeshes.Length - rightVisualStart));
+                for (int i = 0; i < rightVisualCount; i++)
+                    ApplyWheelVisual(rightTrackWheels[i],
+                        wheelMeshes[rightVisualStart + i], rightVisualStart + i);
+                return;
+            }
+
             int count = Mathf.Min(wheelMeshes.Length, frontWheels.Length + rearWheels.Length);
             for (int i = 0; i < count; i++)
             {
-                WheelCollider wheel = i < frontWheels.Length ? frontWheels[i] : rearWheels[i - frontWheels.Length];
-                Transform visual = wheelMeshes[i];
-                if (wheel != null && visual != null)
-                {
-                    wheel.GetWorldPose(out Vector3 pos, out Quaternion rot);
-                    Quaternion visualRotation = wheelMeshRotationOffsets != null &&
-                        i < wheelMeshRotationOffsets.Length
-                        ? rot * wheelMeshRotationOffsets[i] : rot;
-                    visual.SetPositionAndRotation(pos, visualRotation);
-                }
+                WheelCollider wheel = i < frontWheels.Length
+                    ? frontWheels[i] : rearWheels[i - frontWheels.Length];
+                ApplyWheelVisual(wheel, wheelMeshes[i], i);
             }
+        }
+
+        private void ApplyWheelVisual(WheelCollider wheel, Transform visual, int visualIndex)
+        {
+            if (wheel == null || visual == null) return;
+            wheel.GetWorldPose(out Vector3 position, out Quaternion rotation);
+            Quaternion visualRotation = wheelMeshRotationOffsets != null &&
+                visualIndex < wheelMeshRotationOffsets.Length
+                ? rotation * wheelMeshRotationOffsets[visualIndex] : rotation;
+            visual.SetPositionAndRotation(position, visualRotation);
         }
     }
 }

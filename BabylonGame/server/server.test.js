@@ -115,6 +115,15 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   const signalPacket=await relayedSignal;
   assert.equal(signalPacket.from,blue.data.id);
   assert.equal(signalPacket.signal.test,"squad-radio-signal");
+  const candidatePackets=[];
+  const candidateBurst=new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error("rapid ICE candidate relay timeout")),2000);
+    const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="rtc_signal"&&packet.signal?.candidate){candidatePackets.push(packet.signal.candidate);if(candidatePackets.length===3){clearTimeout(timer);blue2.ws.off("message",handler);resolve();}}};
+    blue2.ws.on("message",handler);
+  });
+  for(let n=0;n<3;n++){await new Promise(resolve=>setTimeout(resolve,12));blue.ws.send(JSON.stringify({type:"rtc_signal",to:blue2.data.id,signal:{candidate:{candidate:"candidate-"+n}}}));}
+  await candidateBurst;
+  assert.deepEqual(candidatePackets.map(candidate=>candidate.candidate),["candidate-0","candidate-1","candidate-2"]);
   await new Promise(resolve=>setTimeout(resolve,40));
   let crossFactionSignal=false;
   const crossFactionHandler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="rtc_signal")crossFactionSignal=true;};

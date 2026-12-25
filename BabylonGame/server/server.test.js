@@ -39,7 +39,7 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.notEqual(blue.data.id,red.data.id);
   const state=await waitForState(blue.ws);
   assert.equal(state.players.length,2);
-  assert.equal(state.vehicles.length,4);
+  assert.equal(state.vehicles.length,7);
   assert.ok(state.vehicles.every(v=>v.health===v.maxHealth&&v.health>0));
   assert.equal(state.sectors.length,6);
   assert.equal(state.match.phase,"active");

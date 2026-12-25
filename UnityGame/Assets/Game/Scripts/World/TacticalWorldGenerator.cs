@@ -3,33 +3,45 @@ using UnityEngine;
 namespace NezlamnyiRubizh.World
 {
     /// <summary>
-    /// Deterministic, runtime-generated terrain foundation. This is a terrain system,
-    /// not a substitute for the authored Ukrainian settlement/map assets planned next.
+    /// Deterministic 2 km tactical terrain with layered macro, ridge and erosion-like
+    /// detail. The generated mesh is persisted by the editor scene builder.
     /// </summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider))]
     public sealed class TacticalWorldGenerator : MonoBehaviour
     {
         [Header("Terrain dimensions (metres)")]
         [Min(128)] public int worldSize = 2048;
-        [Range(32, 256)] public int resolution = 128;
-        [Min(1f)] public float heightScale = 42f;
+        [Range(64, 512)] public int resolution = 256;
+        [Min(1f)] public float heightScale = 34f;
         [Min(0.0001f)] public float noiseScale = 0.0018f;
-        [Range(0f, 1f)] public float roughness = 0.35f;
+        [Range(0f, 1f)] public float roughness = 0.42f;
+        [Range(0f, 1f)] public float detailStrength = 0.34f;
         public int seed = 24122026;
 
         [Header("Surface palette")]
-        public Color lowland = new Color(0.24f, 0.29f, 0.19f);
-        public Color fields = new Color(0.39f, 0.37f, 0.22f);
-        public Color highland = new Color(0.31f, 0.34f, 0.28f);
+        public Color lowland = new Color(0.22f, 0.28f, 0.18f);
+        public Color fields = new Color(0.43f, 0.39f, 0.23f);
+        public Color highland = new Color(0.31f, 0.34f, 0.29f);
+        public Color rock = new Color(0.39f, 0.39f, 0.36f);
 
         public float SampleHeight(float worldX, float worldZ)
         {
             float ox = seed * 0.0137f;
             float oz = seed * 0.0211f;
-            float broad = Mathf.PerlinNoise((worldX + ox) * noiseScale, (worldZ + oz) * noiseScale);
-            float detail = Mathf.PerlinNoise((worldX - oz) * noiseScale * 4.7f, (worldZ + ox) * noiseScale * 4.7f);
-            float ridges = 1f - Mathf.Abs(2f * Mathf.PerlinNoise((worldX + 900f) * noiseScale * 1.8f, (worldZ - 500f) * noiseScale * 1.8f) - 1f);
-            return Mathf.Max(0f, (broad * 0.68f + detail * roughness * 0.18f + ridges * 0.14f) * heightScale - heightScale * 0.36f);
+            float nx = (worldX + ox) * noiseScale;
+            float nz = (worldZ + oz) * noiseScale;
+            float broad = Mathf.PerlinNoise(nx, nz);
+            float hills = Mathf.PerlinNoise(nx * 2.35f + 17.3f, nz * 2.35f - 8.1f);
+            float detail = Mathf.PerlinNoise(nx * 7.8f - 31.7f, nz * 7.8f + 12.4f);
+            float micro = Mathf.PerlinNoise(nx * 19.5f + 4.2f, nz * 19.5f - 26.8f);
+            float ridgeNoise = Mathf.PerlinNoise(nx * 1.55f + 73f, nz * 1.55f - 41f);
+            float ridges = 1f - Mathf.Abs(2f * ridgeNoise - 1f);
+            float erosion = Mathf.PerlinNoise(nx * 4.1f + hills * 0.7f, nz * 4.1f + broad * 0.6f);
+            float combined = broad * 0.49f + hills * 0.20f +
+                             ridges * 0.13f + erosion * 0.10f +
+                             detail * roughness * 0.06f +
+                             micro * detailStrength * 0.02f;
+            return Mathf.Max(0f, (combined * 1.18f - 0.43f) * heightScale);
         }
 
         [ContextMenu("Generate terrain")]
@@ -50,10 +62,15 @@ namespace NezlamnyiRubizh.World
                 float pz = z * step - worldSize * 0.5f;
                 float h = SampleHeight(px, pz);
                 vertices[i] = new Vector3(px, h, pz);
-                uv[i] = new Vector2((float)x / resolution, (float)z / resolution);
-                float blend = Mathf.InverseLerp(2f, heightScale * 0.55f, h);
-                colors[i] = Color.Lerp(lowland, fields, Mathf.Clamp01(blend * 1.6f));
-                colors[i] = Color.Lerp(colors[i], highland, Mathf.Clamp01((blend - 0.58f) * 1.8f));
+                uv[i] = new Vector2(px / 18f, pz / 18f);
+
+                float elevation = Mathf.InverseLerp(1.5f, heightScale * 0.68f, h);
+                float biomeNoise = Mathf.PerlinNoise((px + seed) * 0.0027f, (pz - seed) * 0.0027f);
+                float dry = Mathf.SmoothStep(0.48f, 0.76f, biomeNoise);
+                Color baseColor = Color.Lerp(lowland, fields, dry * 0.72f);
+                baseColor = Color.Lerp(baseColor, highland, Mathf.Clamp01((elevation - 0.42f) * 1.4f));
+                float fleck = (Mathf.PerlinNoise(px * 0.035f, pz * 0.035f) - 0.5f) * 0.09f;
+                colors[i] = baseColor + new Color(fleck, fleck * 0.94f, fleck * 0.72f);
             }
 
             int t = 0;
@@ -68,8 +85,10 @@ namespace NezlamnyiRubizh.World
                 triangles[t++] = b; triangles[t++] = c; triangles[t++] = d;
             }
 
-            var mesh = new Mesh { name = "TacticalTerrain_Procedural" };
-            mesh.indexFormat = vertices.Length > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
+            var mesh = new Mesh { name = "TacticalTerrain_Procedural_256" };
+            mesh.indexFormat = vertices.Length > 65535
+                ? UnityEngine.Rendering.IndexFormat.UInt32
+                : UnityEngine.Rendering.IndexFormat.UInt16;
             mesh.vertices = vertices;
             mesh.triangles = triangles;
             mesh.colors = colors;
@@ -78,9 +97,6 @@ namespace NezlamnyiRubizh.World
             mesh.RecalculateBounds();
 
 #if UNITY_EDITOR
-            // The scene bootstrap generates terrain before saving the scene. Persist
-            // this mesh as a real project asset so the saved scene never references
-            // a transient editor-only mesh object.
             if (!Application.isPlaying)
             {
                 if (!UnityEditor.AssetDatabase.IsValidFolder("Assets/Game"))

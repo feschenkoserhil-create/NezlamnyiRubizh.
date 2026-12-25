@@ -56,7 +56,8 @@ namespace NezlamnyiRubizh.Player
         private void StartHost()
         {
             if (session == null) { SetStatus("ПОМИЛКА: НЕМАЄ МЕРЕЖЕВОГО КОНТРОЛЕРА"); return; }
-            session.SetServerAddress("0.0.0.0", 7777);
+            // Host-local client connects through loopback; Unity Transport still binds 0.0.0.0 inside StartHost().
+            session.SetServerAddress("127.0.0.1", 7777);
             SetStatus(session.StartHost() ? "СТВОРЮЄТЬСЯ КІМНАТА · UDP 7777" : "НЕ ВДАЛОСЯ СТВОРИТИ КІМНАТУ");
         }
 

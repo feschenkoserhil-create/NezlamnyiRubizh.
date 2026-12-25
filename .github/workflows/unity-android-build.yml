@@ -122,6 +122,59 @@ jobs:
             test "$magic" = "676c5446" || { echo "::error::Not a binary glTF file: $file"; exit 1; }
             echo "$file $size bytes (GLB header verified)"
           done
+          # Inspect the actual binary glTF structure before publishing assets:
+          # soldier rigs must contain a skin and baked Idle/Walk/Run clips;
+          # all imported game models must contain renderable meshes.
+          python3 - <<'PY'
+          import glob, json, os, struct, sys
+
+          def read_glb(path):
+              with open(path, "rb") as stream:
+                  data = stream.read()
+              if len(data) < 20:
+                  raise ValueError("file is too short")
+              magic, version, declared = struct.unpack_from("<III", data, 0)
+              if magic != 0x46546C67 or version != 2 or declared != len(data):
+                  raise ValueError("invalid GLB 2.0 header/length")
+              offset = 12
+              while offset + 8 <= len(data):
+                  length, kind = struct.unpack_from("<II", data, offset)
+                  offset += 8
+                  chunk = data[offset:offset + length]
+                  if len(chunk) != length:
+                      raise ValueError("truncated GLB chunk")
+                  offset += length
+                  if kind == 0x4E4F534A:
+                      return json.loads(chunk.decode("utf-8").rstrip(" \\t\\r\\n\\0"))
+              raise ValueError("missing JSON chunk")
+
+          soldier_files = sorted(glob.glob(os.path.join(os.environ["SOLDIERS"], "*.glb")))
+          if len(soldier_files) != 12:
+              raise SystemExit(f"Expected 12 soldier GLBs, found {len(soldier_files)}")
+          for path in soldier_files:
+              doc = read_glb(path)
+              skins = doc.get("skins", [])
+              joints = skins[0].get("joints", []) if skins else []
+              animation_names = {a.get("name", "").lower() for a in doc.get("animations", [])}
+              missing = {"idle", "walk", "run"} - animation_names
+              if not doc.get("meshes") or len(skins) != 1 or len(joints) < 15 or missing:
+                  raise SystemExit(
+                      f"Invalid rigged soldier GLB {os.path.basename(path)}: "
+                      f"meshes={len(doc.get('meshes', []))}, skins={len(skins)}, "
+                      f"joints={len(joints)}, missing locomotion={sorted(missing)}"
+                  )
+              print(f"PASS soldier rig: {os.path.basename(path)} ({len(joints)} joints; Idle/Walk/Run)")
+          for pattern in (
+              os.path.join(os.environ["WEAPONS"], "*.glb"),
+              os.path.join(os.environ["VEHICLES"], "*.glb"),
+              os.path.join(os.environ["BUILDINGS"], "*.glb"),
+          ):
+              for path in glob.glob(pattern):
+                  doc = read_glb(path)
+                  if not doc.get("meshes"):
+                      raise SystemExit(f"GLB has no renderable meshes: {path}")
+          print("PASS: GLB structure, all soldier skeletons/locomotion clips, and game meshes")
+          PY
           cat > "$CREDITS/THIRD_PARTY_NOTICES.txt" <<'EOF'
           SOLDIER MODELS
           Twelve rigged GLB soldier models (Infantry Soldier, Winter Soldier, Desert Soldier,

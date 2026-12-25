@@ -33,8 +33,14 @@ namespace NezlamnyiRubizh.EditorTools
             Material sandbagMaterial = MakeMaterial("Sandbag_Olive", new Color(0.39f, 0.39f, 0.27f));
             Material barrierMaterial = MakeMaterial("Cover_Concrete", new Color(0.42f, 0.43f, 0.39f));
             Mesh treeMesh = LoadOrCreateTreeMesh();
-            GameObject poplarModel = LoadNatureModel("LombardyPoplar_LOD1.glb");
-            GameObject juniperModel = LoadNatureModel("CommonJuniper_LOD1.glb");
+            GameObject[] forestSpecies =
+            {
+                LoadNatureModel("ScotsPine_LOD1.glb"),
+                LoadNatureModel("NorwaySpruce_LOD1.glb"),
+                LoadNatureModel("LombardyPoplar_LOD1.glb"),
+                LoadNatureModel("CommonJuniper_LOD1.glb"),
+                LoadNatureModel("DeadSpruce_LOD1.glb")
+            };
 
             var forests = new[]
             {
@@ -59,16 +65,20 @@ namespace NezlamnyiRubizh.EditorTools
                     float x = Mathf.Clamp(center.x + Mathf.Cos(angle) * radius, -990f, 990f);
                     float z = Mathf.Clamp(center.z + Mathf.Sin(angle) * radius, -990f, 990f);
                     Vector3 position = new Vector3(x, terrain.SampleHeight(x, z), z);
-                    float scale = 0.78f + (float)rng.NextDouble() * 0.52f;
+                    int species = treeIndex % forestSpecies.Length;
+                    float scale = species == 3
+                        ? 0.72f + (float)rng.NextDouble() * 0.45f
+                        : species == 4
+                            ? 0.48f + (float)rng.NextDouble() * 0.24f
+                            : 0.42f + (float)rng.NextDouble() * 0.20f;
                     float yaw = (float)rng.NextDouble() * 360f;
-                    int species = treeIndex % 4;
-                    GameObject importedSpecies = species == 0 ? poplarModel :
-                        species == 1 ? juniperModel : null;
+                    GameObject importedSpecies = forestSpecies[species];
                     if (importedSpecies != null)
                         CreateImportedTree(root.transform, importedSpecies, position,
                             scale, yaw, treeIndex);
                     else
-                        CreateTree(root.transform, treeMesh, position, scale,
+                        CreateTree(root.transform, treeMesh, position,
+                            0.78f + (float)rng.NextDouble() * 0.52f,
                             yaw, treeMaterial, trunkMaterial, treeIndex);
                     treeIndex++;
                 }

@@ -230,6 +230,35 @@ namespace NezlamnyiRubizh.EditorTools
             CreateInteriorCube(parent, "INTERIOR_DOOR_FRAME",
                 new Vector3(centerX, floorY + wallHeight - 0.12f, centerZ - depth * 0.5f),
                 new Vector3(1.55f, 0.24f, 0.28f), trimMaterial);
+
+            // Furnish the walkable room so entering a building does not reveal an empty greybox.
+            Material furniture = GetInteriorMaterial("Interior_Furniture_Wood", new Color(0.25f, 0.20f, 0.14f));
+            Material metal = GetInteriorMaterial("Interior_Furniture_Metal", new Color(0.20f, 0.22f, 0.21f));
+            Material fabric = GetInteriorMaterial("Interior_Fabric_Olive", new Color(0.28f, 0.31f, 0.23f));
+
+            // Compact table with four legs.
+            CreateInteriorCube(parent, "INTERIOR_TABLE_TOP",
+                new Vector3(centerX, floorY + 0.82f, centerZ + depth * 0.12f),
+                new Vector3(width * 0.42f, 0.10f, 0.58f), furniture);
+            for (int leg = 0; leg < 4; leg++)
+            {
+                float lx = (leg % 2 == 0 ? -1f : 1f) * width * 0.18f;
+                float lz = (leg < 2 ? -1f : 1f) * 0.21f;
+                CreateInteriorCube(parent, "INTERIOR_TABLE_LEG",
+                    new Vector3(centerX + lx, floorY + 0.40f, centerZ + depth * 0.12f + lz),
+                    new Vector3(0.07f, 0.78f, 0.07f), metal);
+            }
+
+            // Storage shelf, field locker and a simple bench along the side wall.
+            CreateInteriorCube(parent, "INTERIOR_STORAGE_SHELF",
+                new Vector3(centerX - width * 0.36f, floorY + 1.05f, centerZ + depth * 0.12f),
+                new Vector3(0.34f, 2.05f, 0.72f), furniture);
+            CreateInteriorCube(parent, "INTERIOR_FIELD_LOCKER",
+                new Vector3(centerX + width * 0.34f, floorY + 0.62f, centerZ + depth * 0.20f),
+                new Vector3(0.58f, 1.20f, 0.66f), metal);
+            CreateInteriorCube(parent, "INTERIOR_BENCH",
+                new Vector3(centerX, floorY + 0.48f, centerZ - depth * 0.18f),
+                new Vector3(1.45f, 0.12f, 0.42f), fabric);
         }
 
         private static void CreateInteriorCube(Transform parent, string name, Vector3 position,

@@ -133,7 +133,7 @@ namespace NezlamnyiRubizh.Networking
                 foreach (NetworkClient client in manager.ConnectedClientsList)
                 {
                     if (client.PlayerObject == null || !client.PlayerObject.IsSpawned) continue;
-                    if (Vector3.Distance(client.PlayerObject.transform.position, candidate.position) < 2f)
+                    if ((client.PlayerObject.transform.position - candidate.position).sqrMagnitude < 4f)
                         count++;
                 }
                 if (count < bestCount)

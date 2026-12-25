@@ -14,6 +14,7 @@ namespace NezlamnyiRubizh.Player
     public sealed class NetworkPlayerRespawn : NetworkBehaviour
     {
         [SerializeField, Min(1f)] private float respawnDelay = 8f;
+        [SerializeField, Min(0)] private int logisticsCostPerRespawn = 1;
         [SerializeField] private NetworkPlayerSpawnCoordinator spawnCoordinator;
         private CombatHealth health;
         private ThirdPersonMotor motor;
@@ -61,12 +62,28 @@ namespace NezlamnyiRubizh.Player
 
                 if (spawnCoordinator != null)
                 {
-                    if (motor != null) motor.ResetMotion();
-                    if (spawnCoordinator.RefreshPlayerSpawn(OwnerClientId))
+                    NetworkFrontlineCampaignController campaign =
+                        FindFirstObjectByType<NetworkFrontlineCampaignController>();
+                    FactionIdentity identity = GetComponent<FactionIdentity>();
+                    bool hasCampaignCost = campaign != null && identity != null &&
+                                           logisticsCostPerRespawn > 0;
+                    bool canAfford = !hasCampaignCost ||
+                        campaign.CanAffordRespawn(identity.Faction, logisticsCostPerRespawn);
+
+                    if (canAfford)
                     {
-                        health.RestoreServerHealth();
-                        respawnRoutine = null;
-                        yield break;
+                        if (motor != null) motor.ResetMotion();
+                        if (spawnCoordinator.RefreshPlayerSpawn(OwnerClientId))
+                        {
+                            // Charge only after a valid faction spawn is confirmed.
+                            if (!hasCampaignCost ||
+                                campaign.TrySpendRespawn(identity.Faction, logisticsCostPerRespawn))
+                            {
+                                health.RestoreServerHealth();
+                                respawnRoutine = null;
+                                yield break;
+                            }
+                        }
                     }
                 }
 

@@ -47,7 +47,30 @@ namespace NezlamnyiRubizh.World
         {
             if (!IsServer) return;
             RefreshSectorCache();
+            // Opening reserves keep the first casualties from being blocked.
+            zsuLogistics.Value = Mathf.Max(zsuLogistics.Value, 20);
+            occupierLogistics.Value = Mathf.Max(occupierLogistics.Value, 20);
             RecalculateCampaign(0f);
+        }
+
+        public bool CanAffordRespawn(CombatFaction faction, int cost)
+        {
+            if (!IsServer || cost <= 0) return true;
+            return faction == CombatFaction.ZSU
+                ? zsuLogistics.Value >= cost
+                : occupierLogistics.Value >= cost;
+        }
+
+        public bool TrySpendRespawn(CombatFaction faction, int cost)
+        {
+            if (!IsServer || cost <= 0) return true;
+            if (!CanAffordRespawn(faction, cost)) return false;
+
+            if (faction == CombatFaction.ZSU)
+                zsuLogistics.Value -= cost;
+            else
+                occupierLogistics.Value -= cost;
+            return true;
         }
 
         public override void OnNetworkDespawn()

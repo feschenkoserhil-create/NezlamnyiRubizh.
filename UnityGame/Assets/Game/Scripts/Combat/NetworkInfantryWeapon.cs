@@ -338,6 +338,7 @@ namespace NezlamnyiRubizh.Combat
 
         private void OnReplicatedShot(int previous, int current)
         {
+            if (!IsClient) return;
             ShowTracer(replicatedShotStart.Value, replicatedShotEnd.Value);
             NetworkSoldierVisuals visuals = GetComponent<NetworkSoldierVisuals>();
             if (visuals != null) visuals.PlayWeaponMuzzleFlash();

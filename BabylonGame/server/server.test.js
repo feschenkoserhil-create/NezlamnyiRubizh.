@@ -41,6 +41,19 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.equal(state.players.length,2);
   assert.equal(state.vehicles.length,4);
   assert.equal(state.sectors.length,6);
+
+  // The server must accept plausible movement and reject a client-side teleport.
+  blue.ws.send(JSON.stringify({type:"move",x:-349.8,z:0,yaw:0}));
+  await new Promise(resolve=>setTimeout(resolve,180));
+  const moved=await waitForState(blue.ws);
+  const movedPlayer=moved.players.find(p=>p.id===blue.data.id);
+  assert.ok(Math.abs(movedPlayer.x-(-349.8))<0.01);
+  blue.ws.send(JSON.stringify({type:"move",x:900,z:900,yaw:0}));
+  await new Promise(resolve=>setTimeout(resolve,180));
+  const afterTeleport=await waitForState(blue.ws);
+  const protectedPlayer=afterTeleport.players.find(p=>p.id===blue.data.id);
+  assert.ok(Math.abs(protectedPlayer.x-(-349.8))<0.01);
+  assert.ok(Math.abs(protectedPlayer.z)<0.01);
   const health=await fetch(base+"/health").then(r=>r.json());
   assert.equal(health.mode,"online-only");
   assert.equal(health.players,2);

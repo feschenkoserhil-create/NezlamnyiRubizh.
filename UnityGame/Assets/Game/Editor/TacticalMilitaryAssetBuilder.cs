@@ -55,7 +55,7 @@ namespace NezlamnyiRubizh.EditorTools
             Add(terrain, "LombardyPoplar_LOD1.glb", "POPLAR_ROAD_TREE_03", -460f, 360f, 350f, 1f, NatureFolder);
             Add(terrain, "LombardyPoplar_LOD1.glb", "POPLAR_ROAD_TREE_04", 360f, 180f, 180f, 1f, NatureFolder);
             Add(terrain, "LombardyPoplar_LOD1.glb", "POPLAR_ROAD_TREE_05", 380f, 210f, 190f, 1f, NatureFolder);
-            Add(terrain, "CommonJuniper_LOD1.glb", "JUNIPER_COVER_01", -720f, -430f, 20f, 1f, NatureFolder);
+            Add(terrain, "NorwaySpruce_LOD1.glb", "SPRUCE_COVER_01", -720f, -430f, 20f, 1f, NatureFolder);
             Add(terrain, "CommonJuniper_LOD1.glb", "JUNIPER_COVER_02", -690f, -410f, 120f, 1f, NatureFolder);
             Add(terrain, "CommonJuniper_LOD1.glb", "JUNIPER_COVER_03", 710f, 430f, 220f, 1f, NatureFolder);
             Add(terrain, "CommonJuniper_LOD1.glb", "JUNIPER_COVER_04", 680f, 410f, 320f, 1f, NatureFolder);

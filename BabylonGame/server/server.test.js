@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import WebSocket from "ws";
+
+const port=18777;
+const base=`http://127.0.0.1:${port}`;
+let child;
+const sockets=[];
+async function waitForServer(){
+  for(let i=0;i<60;i++){
+    try{const r=await fetch(base+"/health");if(r.ok)return}catch{}
+    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  throw new Error("server did not become ready");
+}
+function connect(faction){
+  return new Promise((resolve,reject)=>{
+    const ws=new WebSocket(`ws://127.0.0.1:${port}`);
+    sockets.push(ws);
+    const timer=setTimeout(()=>reject(new Error("welcome timeout")),4000);
+    ws.on("error",reject);
+    ws.on("message",raw=>{
+      const d=JSON.parse(raw.toString());
+      if(d.type==="welcome"){clearTimeout(timer);resolve({ws,data:d})}
+    });
+    ws.on("open",()=>ws.send(JSON.stringify({type:"join",protocol:1,faction})));
+  });
+}
+
+test("online-only server handshake, factions and health endpoint",async t=>{
+  child=spawn(process.execPath,["server/server.js"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port)},stdio:"ignore"});
+  t.after(()=>{for(const ws of sockets)try{ws.close()}catch{};child?.kill("SIGTERM")});
+  await waitForServer();
+  const [blue,red]=await Promise.all([connect("zsu"),connect("occupier")]);
+  assert.equal(blue.data.accepted,true);
+  assert.equal(red.data.accepted,true);
+  assert.notEqual(blue.data.id,red.data.id);
+  const health=await fetch(base+"/health").then(r=>r.json());
+  assert.equal(health.mode,"online-only");
+  assert.equal(health.players,2);
+  assert.equal(health.maxPlayers,100);
+  const missing=await fetch(base+"/not-a-route");
+  assert.equal(missing.status,404);
+});

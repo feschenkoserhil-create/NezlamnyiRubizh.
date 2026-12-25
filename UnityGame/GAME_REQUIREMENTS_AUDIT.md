@@ -142,3 +142,9 @@
 - Source-level checks across the modified C# files found balanced braces and confirmed the scene-builder/validator hooks, 35 building placements, LOD2 asset entries and PBR texture entries. This is not a C# compilation or Unity runtime test.
 - GitHub Actions run #184 (51695501523) successfully downloaded, verified and packaged the CC0 building models, LOD2 variants and PBR textures; the asset-install step also succeeded. The Android job then stopped at Verify project and required Unity license secret because UNITY_LICENSE is not configured. Scene generation, Unity import validation, dedicated-server build, Android APK build and device testing were skipped.
 - No completed Unity scene import, runtime multiplayer test, dedicated-server package or APK is claimed. Unity Personal activation is still required in the GitHub Actions secret before those steps can run.
+
+## Soldier rig and animation validation hardening (2026-12-25)
+
+- The tactical-world validator now checks every primary soldier model slot and every expanded faction-roster entry for an imported, valid Humanoid Avatar. A non-Humanoid or missing Avatar is reported as a blocking issue because the shared locomotion controller cannot safely retarget generic clips across unrelated rigs.
+- The validator also inspects the assigned Animator Controller: it requires the Float `MoveSpeed`, Bool `Grounded`, and Int `Stance` parameters, a default locomotion BlendTree driven by `MoveSpeed`, and valid Idle, Walk, and Run clips.
+- This is a validation improvement, not proof that the current downloaded GLB/FBX models pass. The actual imported avatars, clip retargeting, stance transitions, weapon-holding poses, and animation playback still require Unity import/runtime validation after the Unity license gate is available.

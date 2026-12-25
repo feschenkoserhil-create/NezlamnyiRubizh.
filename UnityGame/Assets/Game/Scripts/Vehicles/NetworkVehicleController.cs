@@ -272,11 +272,43 @@ namespace NezlamnyiRubizh.Vehicles
             foreach (Renderer target in paintRenderers)
             {
                 if (target == null) continue;
+
+                // Paint only exterior body panels. Preserve glass, tyres, lights,
+                // seats, weapons, trim and interior materials.
+                bool isBodyPanel = HasPaintableBodyMaterial(target);
+                if (!isBodyPanel) continue;
+
                 target.GetPropertyBlock(paintBlock);
                 paintBlock.SetColor("_Color", tint);
                 paintBlock.SetColor("_BaseColor", tint);
                 target.SetPropertyBlock(paintBlock);
             }
+        }
+
+        private static bool HasPaintableBodyMaterial(Renderer target)
+        {
+            string objectName = target.name.ToLowerInvariant();
+            bool bodyObject = objectName.Contains("body") || objectName.Contains("hull") ||
+                objectName.Contains("chassis") || objectName.Contains("fender") ||
+                objectName.Contains("door") || objectName.Contains("bonnet") ||
+                objectName.Contains("hood") || objectName.Contains("turret");
+            Material[] materials = target.sharedMaterials;
+            for (int i = 0; i < materials.Length; i++)
+            {
+                Material material = materials[i];
+                if (material == null) continue;
+                string name = material.name.ToLowerInvariant();
+                bool protectedSurface = name.Contains("glass") || name.Contains("window") ||
+                    name.Contains("tire") || name.Contains("tyre") || name.Contains("rubber") ||
+                    name.Contains("wheel") || name.Contains("light") || name.Contains("lamp") ||
+                    name.Contains("chrome") || name.Contains("metal_trim") ||
+                    name.Contains("seat") || name.Contains("interior");
+                bool namedBody = name.Contains("body") || name.Contains("paint") ||
+                    name.Contains("hull") || name.Contains("vehicle") ||
+                    name.Contains("carpaint") || name.Contains("exterior");
+                if (!protectedSurface && (namedBody || bodyObject)) return true;
+            }
+            return false;
         }
 
         private void RefreshEngineAudio()

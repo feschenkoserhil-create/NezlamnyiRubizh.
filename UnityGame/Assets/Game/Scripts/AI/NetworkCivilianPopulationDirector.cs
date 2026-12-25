@@ -13,9 +13,9 @@ namespace NezlamnyiRubizh.AI
     public sealed class NetworkCivilianPopulationDirector : NetworkBehaviour
     {
         [SerializeField] private NetworkObject[] civilianPrefabs = new NetworkObject[4];
-        [SerializeField, Range(1, 12)] private int civiliansPerCity = 7;
-        [SerializeField, Range(1, 8)] private int civiliansPerHamlet = 3;
-        [SerializeField, Min(1)] private int maximumPopulation = 72;
+        [SerializeField, Range(1, 3)] private int civiliansPerCity = 1;
+        [SerializeField, Range(1, 2)] private int civiliansPerHamlet = 1;
+        [SerializeField, Range(1, 16)] private int maximumPopulation = 12;
         [SerializeField, Min(1f)] private float cityRadius = 42f;
         [SerializeField, Min(1f)] private float hamletRadius = 18f;
         [SerializeField, Min(0f)] private float spawnInterval = 0.08f;
@@ -73,7 +73,7 @@ namespace NezlamnyiRubizh.AI
                 }
             }
 
-            Debug.Log("[CivilianPopulation] Spawned " + spawned + " network civilians across nine cities and three hamlets.");
+            Debug.Log("[CivilianPopulation] Spawned a low-density population of " + spawned + " network civilians across the map.");
         }
 
         private bool TrySpawnNear(Vector3 center, float radius)

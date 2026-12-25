@@ -323,6 +323,53 @@ namespace NezlamnyiRubizh.EditorTools
             ApplyRoadPbr(localShoulder, "Ground002", new Vector2(5.5f, 13.3f));
             AddRoad(district.transform, terrain, localRoad, localShoulder,
                 new Vector2(cx - 110f, cz), new Vector2(cx + 110f, cz), 5.5f);
+            BuildStreetLights(district.transform, terrain, cx, cz, name);
+        }
+
+        private static void BuildStreetLights(Transform parent, TacticalWorldGenerator terrain,
+            float centerX, float centerZ, string districtName)
+        {
+            Material poleMaterial = MakeMaterial("StreetLight_Pole", new Color(0.16f, 0.17f, 0.16f));
+            Material lampMaterial = MakeMaterial("StreetLight_Emitter", new Color(1f, 0.78f, 0.42f));
+            if (lampMaterial.HasProperty("_EmissionColor"))
+            {
+                lampMaterial.EnableKeyword("_EMISSION");
+                lampMaterial.SetColor("_EmissionColor", new Color(1f, 0.48f, 0.12f) * 1.8f);
+                EditorUtility.SetDirty(lampMaterial);
+            }
+
+            for (int i = 0; i < 5; i++)
+            {
+                float x = centerX - 92f + i * 46f;
+                float z = centerZ + 5.2f;
+                float ground = terrain.SampleHeight(x, z);
+                GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                pole.name = "STREET_LIGHT_POLE_" + districtName + "_" + i;
+                pole.transform.SetParent(parent, false);
+                pole.transform.position = new Vector3(x, ground + 4.1f, z);
+                pole.transform.localScale = new Vector3(0.12f, 4.1f, 0.12f);
+                pole.GetComponent<Renderer>().sharedMaterial = poleMaterial;
+                Collider poleCollider = pole.GetComponent<Collider>();
+                if (poleCollider != null) UnityEngine.Object.DestroyImmediate(poleCollider);
+
+                GameObject arm = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                arm.name = "STREET_LIGHT_ARM";
+                arm.transform.SetParent(pole.transform, false);
+                arm.transform.localPosition = new Vector3(0f, 0.92f, -0.38f);
+                arm.transform.localScale = new Vector3(0.10f, 0.10f, 0.85f);
+                arm.GetComponent<Renderer>().sharedMaterial = poleMaterial;
+                Collider armCollider = arm.GetComponent<Collider>();
+                if (armCollider != null) UnityEngine.Object.DestroyImmediate(armCollider);
+
+                GameObject emitter = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                emitter.name = "STREET_LIGHT_EMITTER";
+                emitter.transform.SetParent(pole.transform, false);
+                emitter.transform.localPosition = new Vector3(0f, 0.88f, -0.72f);
+                emitter.transform.localScale = new Vector3(0.22f, 0.10f, 0.28f);
+                emitter.GetComponent<Renderer>().sharedMaterial = lampMaterial;
+                Collider emitterCollider = emitter.GetComponent<Collider>();
+                if (emitterCollider != null) UnityEngine.Object.DestroyImmediate(emitterCollider);
+            }
         }
 
         private static void Hamlet(Transform root, TacticalWorldGenerator terrain,

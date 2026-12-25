@@ -65,6 +65,21 @@ jobs:
           curl -fL --retry 3 "https://tevy.dev/models/abandoned-fuel-station/v1/lod1.glb" -o "$BUILDINGS/AbandonedFuelStation_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/wooden-crate/v1/lod1.glb" -o "$PROPS/WoodenCrate_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/mossy-granite-rocks/v1/lod1.glb" -o "$NATURE/MossyGraniteRocks_LOD1.glb"
+          # Seven authored city building families, each with a matching distant LOD2 mesh.
+          curl -fL --retry 3 "https://tevy.dev/models/apartment-block/v2/lod0.glb" -o "$BUILDINGS/ApartmentBlock.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/apartment-block/v2/lod2.glb" -o "$BUILDINGS/ApartmentBlock_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/public-housing-slab/v1/lod0.glb" -o "$BUILDINGS/PublicHousingSlab.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/public-housing-slab/v1/lod2.glb" -o "$BUILDINGS/PublicHousingSlab_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/corner-shop-block/v2/lod0.glb" -o "$BUILDINGS/CornerShopBlock.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/corner-shop-block/v2/lod2.glb" -o "$BUILDINGS/CornerShopBlock_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/warehouse/v2/lod0.glb" -o "$BUILDINGS/SteelWarehouse.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/warehouse/v2/lod2.glb" -o "$BUILDINGS/SteelWarehouse_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/factory-hall/v1/lod0.glb" -o "$BUILDINGS/FactoryHall.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/factory-hall/v1/lod2.glb" -o "$BUILDINGS/FactoryHall_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/village-house/v2/lod0.glb" -o "$BUILDINGS/VillageHouse.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/village-house/v2/lod2.glb" -o "$BUILDINGS/VillageHouse_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/abandoned-warehouse/v2/lod0.glb" -o "$BUILDINGS/AbandonedWarehouse.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/abandoned-warehouse/v2/lod2.glb" -o "$BUILDINGS/AbandonedWarehouse_LOD2.glb"
           # Eastern/Central European forest species. LOD1 keeps the mobile mesh budget reasonable.
           curl -fL --retry 3 "https://tevy.dev/models/scots-pine/v1/lod1.glb" -o "$NATURE/ScotsPine_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/norway-spruce/v1/lod1.glb" -o "$NATURE/NorwaySpruce_LOD1.glb"
@@ -112,7 +127,7 @@ jobs:
           for file in "$SOLDIERS"/*.glb "$WEAPONS"/*.glb "$VEHICLES"/*.glb "$NATURE"/*.glb "$BUILDINGS"/*.glb "$PROPS"/*.glb; do
             test -s "$file"
             size="$(wc -c < "$file")"
-            test "$size" -gt 100000
+            if [[ "$file" == *_LOD2.glb ]]; then test "$size" -gt 50000; else test "$size" -gt 100000; fi
             magic="$(od -An -tx1 -N4 "$file" | tr -d ' \\n')"
             test "$magic" = "676c5446" || { echo "::error::Not a binary glTF file: $file"; exit 1; }
             echo "$file $size bytes (GLB header verified)"
@@ -138,6 +153,11 @@ jobs:
           Quad-Rotor Recon Drone, Military Guard Tower, Earth-Filled Barrier Block,
           Aircraft Hangar, Abandoned Fuel Station, Wooden Crate and Mossy Granite Rocks
           by tevy.dev. CC0 1.0. Pinned LOD1 GLB downloads from https://tevy.dev/models/
+
+          CITY AND INDUSTRIAL BUILDINGS
+          Apartment Block, Public Housing Slab, Corner Shop Block, Steel Warehouse,
+          Factory Hall, Two-Storey Wooden House and Abandoned Warehouse by tevy.dev.
+          CC0 1.0. Pinned LOD0/LOD2 GLB pairs from https://tevy.dev/models/
 
           HUMANOID ANIMATIONS
           KinemIQ Free Game Animations (15 selected gameplay-relevant soldier clips), CC0 1.0, source:

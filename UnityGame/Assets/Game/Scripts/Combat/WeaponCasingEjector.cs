@@ -12,6 +12,7 @@ namespace NezlamnyiRubizh.Combat
         [SerializeField, Range(2, 16)] private int poolSize = 8;
         [SerializeField, Min(0.5f)] private float casingLifetime = 3.2f;
         [SerializeField, Min(0.01f)] private float ejectionImpulse = 0.9f;
+        [SerializeField, Min(5f)] private float maxEffectDistance = 55f;
         private Rigidbody[] bodies;
         private Collider[] colliders;
         private Transform[] casings;
@@ -74,6 +75,15 @@ namespace NezlamnyiRubizh.Combat
         public void Eject()
         {
             if (!isActiveAndEnabled) return;
+
+            // Shells are local visual effects only. Avoid simulating distant shots,
+            // and never create physics effects on a headless/dedicated server.
+            Camera viewCamera = Camera.main;
+            if (viewCamera == null) return;
+            float maxDistanceSqr = maxEffectDistance * maxEffectDistance;
+            if ((viewCamera.transform.position - transform.position).sqrMagnitude > maxDistanceSqr)
+                return;
+
             EnsurePool();
             int index = nextIndex++ % bodies.Length;
             Rigidbody body = bodies[index];

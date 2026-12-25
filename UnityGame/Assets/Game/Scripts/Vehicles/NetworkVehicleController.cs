@@ -139,8 +139,16 @@ namespace NezlamnyiRubizh.Vehicles
             CombatHealth playerHealth = client.PlayerObject.GetComponent<CombatHealth>();
             if (playerHealth != null && playerHealth.IsDead) return;
 
-            float distance = Vector3.Distance(client.PlayerObject.transform.position, transform.position);
-            if (distance > enterRadius) return;
+            // A player can occupy only one vehicle at a time. Without this guard,
+            // a second enter request could reparent the player while the first
+            // vehicle still considers that client its driver.
+            NetworkVehicleController occupiedVehicle =
+                client.PlayerObject.GetComponentInParent<NetworkVehicleController>();
+            if (occupiedVehicle != null && occupiedVehicle != this) return;
+
+            float distanceSquared =
+                (client.PlayerObject.transform.position - transform.position).sqrMagnitude;
+            if (distanceSquared > enterRadius * enterRadius) return;
             if (driverSeat == null)
             {
                 Debug.LogError("Network vehicle has no driver seat anchor; entry rejected.");

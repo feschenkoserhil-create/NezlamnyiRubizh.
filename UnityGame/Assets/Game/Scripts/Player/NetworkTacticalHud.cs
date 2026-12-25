@@ -279,6 +279,7 @@ namespace NezlamnyiRubizh.Player
             string hp = health != null ? Mathf.CeilToInt(health.CurrentHealth) + "/" +
                 Mathf.CeilToInt(health.MaxHealth) : "—";
             string ammo = weapon != null ? weapon.Magazine + " / " + weapon.ReserveAmmo : "—";
+            string protection = health != null && health.IsSpawnProtected ? "  •  ЗАХИСТ" : "";
             string weaponName = weapon == null ? "—" :
                 weapon.SelectedWeapon == InfantryWeaponClass.Marksman ? "DMR" :
                 weapon.SelectedWeapon == InfantryWeaponClass.Shotgun ? "ДРОБОВИК" : "АВТОМАТ";
@@ -288,7 +289,7 @@ namespace NezlamnyiRubizh.Player
             GUI.Label(new Rect(x + 12, bottomY - 20f, width - 24, 18),
                 "ЗБРОЯ  " + weaponName, lineStyle);
             GUI.Label(new Rect(x + 12, bottomY, width - 24, 20),
-                "ЗДОРОВ'Я  " + hp + "     БОЄПРИПАСИ  " + ammo, headingStyle);
+                "ЗДОРОВ'Я  " + hp + "     БОЄПРИПАСИ  " + ammo + protection, headingStyle);
 
             if (health != null && health.IsDead)
             {

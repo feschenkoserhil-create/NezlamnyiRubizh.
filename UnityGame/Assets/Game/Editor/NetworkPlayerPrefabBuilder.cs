@@ -8,6 +8,7 @@ using UnityEditor.Animations;
 using NezlamnyiRubizh.Player;
 using NezlamnyiRubizh.Combat;
 using NezlamnyiRubizh.Items;
+using NezlamnyiRubizh.World;
 
 namespace NezlamnyiRubizh.EditorTools
 {
@@ -135,6 +136,7 @@ namespace NezlamnyiRubizh.EditorTools
             root.AddComponent<NetworkPlayerRespawn>();
             root.AddComponent<NetworkRadioTransmitter>();
             root.AddComponent<NetworkCamouflageShop>();
+            root.AddComponent<NetworkBuildingInterior>();
             root.AddComponent<NetworkConsumableSystem>();
             root.AddComponent<NetworkTacticalHud>();
             NetworkThirdPersonInputRelay relay = root.AddComponent<NetworkThirdPersonInputRelay>();

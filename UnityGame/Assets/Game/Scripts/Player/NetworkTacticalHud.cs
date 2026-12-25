@@ -178,8 +178,9 @@ namespace NezlamnyiRubizh.Player
                 identity.Branch == UnitBranch.SBU ? "СБУ" :
                 identity.Branch == UnitBranch.Occupier ? "Окупанти" : "ЗСУ";
             string callsign = identity != null ? identity.Callsign : "Боєць";
+            string combatRecord = health != null ? "  •  K/D " + health.Kills + "/" + health.Deaths : "";
             GUI.Label(new Rect(x + 12, y + 34, width - 24, 22),
-                factionName + "  •  " + callsign, lineStyle);
+                factionName + "  •  " + callsign + combatRecord, lineStyle);
             if (matchDirector == null) matchDirector = FindFirstObjectByType<NetworkMatchDirector>();
             if (matchDirector != null)
             {

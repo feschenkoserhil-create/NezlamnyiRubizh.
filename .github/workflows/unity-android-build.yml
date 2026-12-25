@@ -105,7 +105,7 @@ jobs:
           test -s "$ANIMATIONS/FBX/Idle_crouching.fbx"
           test -s "$ANIMATIONS/FBX/Walk_crouched_forwards.fbx"
           ! find "$ANIMATIONS" -type f | grep -Eiq 'mannequin|zombie|sword|punch|dance|formal'
-          test "$(find "$ANIMATIONS" -type f -name '*.fbx' | wc -l)" -eq 14
+          test "$(find "$ANIMATIONS" -type f -name '*.fbx' | wc -l)" -eq 15
           for model in InfantrySoldier WinterSoldier DesertSoldier CombatMedic TankCrewman MilitaryPilot RadioOperator FieldOfficer Paratrooper JungleScout NavySailor CombatEngineer; do
             test -s "$SOLDIERS/${model}.glb" || { echo "::error::Missing soldier model: ${model}.glb"; exit 1; }
           done

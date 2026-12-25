@@ -62,6 +62,8 @@ namespace NezlamnyiRubizh.EditorTools
                 }
             }
 
+            BuildBrushAndRockBelts(root.transform, terrain, rng);
+
             SectorCapturePoint[] sectors = UnityEngine.Object.FindObjectsByType<SectorCapturePoint>(
                 FindObjectsSortMode.None);
             foreach (SectorCapturePoint sector in sectors)
@@ -71,6 +73,77 @@ namespace NezlamnyiRubizh.EditorTools
             Debug.Log("[Nezlamnyi Rubizh] Environment dressing generated: " +
                 treeIndex + " pine trees and " + sectors.Length + " sector cover sites.");
             AssetDatabase.SaveAssets();
+        }
+
+
+        // Dense low-cost undergrowth and rock outcrops break up the flat ground
+        // between forest patches and provide readable visual landmarks at distance.
+        private static void BuildBrushAndRockBelts(Transform root, TacticalWorldGenerator terrain,
+            System.Random rng)
+        {
+            Material brushMaterial = MakeMaterial("Field_Brush_Green", new Color(0.19f, 0.27f, 0.16f));
+            Material dryBrushMaterial = MakeMaterial("Field_Brush_Dry", new Color(0.34f, 0.31f, 0.20f));
+            Material rockMaterial = MakeMaterial("Field_Rock", new Color(0.31f, 0.33f, 0.32f));
+            Vector3[] belts =
+            {
+                new Vector3(-610f, 0f, -180f), new Vector3(-180f, 0f, 390f),
+                new Vector3(260f, 0f, 610f), new Vector3(620f, 0f, 180f),
+                new Vector3(410f, 0f, -620f), new Vector3(-420f, 0f, 650f),
+                new Vector3(-720f, 0f, 430f), new Vector3(760f, 0f, -520f)
+            };
+
+            int bushCount = 0;
+            int rockCount = 0;
+            for (int belt = 0; belt < belts.Length; belt++)
+            {
+                Vector3 center = belts[belt];
+                for (int i = 0; i < 26; i++)
+                {
+                    float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
+                    float radius = 18f + (float)rng.NextDouble() * 72f;
+                    float x = Mathf.Clamp(center.x + Mathf.Cos(angle) * radius, -990f, 990f);
+                    float z = Mathf.Clamp(center.z + Mathf.Sin(angle) * radius, -990f, 990f);
+                    float y = terrain.SampleHeight(x, z);
+                    GameObject bush = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    bush.name = "FIELD_BRUSH_" + bushCount.ToString("000");
+                    bush.transform.SetParent(root, false);
+                    bush.transform.position = new Vector3(x, y + 0.45f, z);
+                    bush.transform.rotation = Quaternion.Euler(
+                        (float)rng.NextDouble() * 18f, (float)rng.NextDouble() * 360f, 0f);
+                    float size = 0.65f + (float)rng.NextDouble() * 0.9f;
+                    bush.transform.localScale = new Vector3(size * 1.4f, size, size * 1.2f);
+                    bush.GetComponent<Renderer>().sharedMaterial =
+                        (i % 4 == 0) ? dryBrushMaterial : brushMaterial;
+                    SphereCollider sphere = bush.GetComponent<SphereCollider>();
+                    sphere.radius = 0.5f;
+                    bushCount++;
+                }
+
+                for (int i = 0; i < 5; i++)
+                {
+                    float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
+                    float radius = 25f + (float)rng.NextDouble() * 62f;
+                    float x = Mathf.Clamp(center.x + Mathf.Cos(angle) * radius, -990f, 990f);
+                    float z = Mathf.Clamp(center.z + Mathf.Sin(angle) * radius, -990f, 990f);
+                    float y = terrain.SampleHeight(x, z);
+                    GameObject rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    rock.name = "ROCK_OUTCROP_" + rockCount.ToString("000");
+                    rock.transform.SetParent(root, false);
+                    rock.transform.position = new Vector3(x, y + 0.35f, z);
+                    rock.transform.rotation = Quaternion.Euler(
+                        (float)rng.NextDouble() * 25f, (float)rng.NextDouble() * 360f,
+                        (float)rng.NextDouble() * 12f);
+                    float sx = 0.8f + (float)rng.NextDouble() * 1.5f;
+                    float sy = 0.45f + (float)rng.NextDouble() * 0.8f;
+                    float sz = 0.8f + (float)rng.NextDouble() * 1.4f;
+                    rock.transform.localScale = new Vector3(sx, sy, sz);
+                    rock.GetComponent<Renderer>().sharedMaterial = rockMaterial;
+                    rockCount++;
+                }
+            }
+
+            Debug.Log("[Nezlamnyi Rubizh] Field dressing generated: " + bushCount +
+                " brush clusters and " + rockCount + " rock outcrops.");
         }
 
         private static void BuildSectorCover(Transform root, SectorCapturePoint sector,

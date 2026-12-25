@@ -73,6 +73,8 @@ namespace NezlamnyiRubizh.Player
             new System.Collections.Generic.List<GameObject>();
         private static readonly System.Collections.Generic.Dictionary<string, Material> equipmentMaterials =
             new System.Collections.Generic.Dictionary<string, Material>();
+        private static readonly System.Collections.Generic.Dictionary<string, Material> weaponDetailMaterials =
+            new System.Collections.Generic.Dictionary<string, Material>();
         private CamouflageSuitVisual camouflageVisual;
         private static readonly System.Collections.Generic.Dictionary<string, Material> tapeMaterials =
             new System.Collections.Generic.Dictionary<string, Material>();
@@ -765,6 +767,159 @@ namespace NezlamnyiRubizh.Player
             activeWeapon.transform.localPosition = weaponLocalPosition;
             activeWeapon.transform.localRotation = Quaternion.Euler(weaponLocalEulerAngles);
             activeWeapon.transform.localScale = weaponLocalScale;
+            AttachWeaponSight(activeWeapon.transform, selected);
+        }
+
+        private void AttachWeaponSight(Transform weaponRoot, InfantryWeaponClass weaponClass)
+        {
+            if (weaponRoot == null) return;
+
+            // Derive the optic position from the imported weapon mesh bounds so the
+            // sight follows different rifle/marksman/shotgun models without fixed asset offsets.
+            Bounds bounds = new Bounds(Vector3.zero, Vector3.zero);
+            bool hasBounds = false;
+            Renderer[] renderers = weaponRoot.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer source = renderers[i];
+                if (source == null) continue;
+                Bounds world = source.bounds;
+                Vector3 c = world.center;
+                Vector3 e = world.extents;
+                for (int corner = 0; corner < 8; corner++)
+                {
+                    Vector3 point = c + new Vector3(
+                        (corner & 1) == 0 ? -e.x : e.x,
+                        (corner & 2) == 0 ? -e.y : e.y,
+                        (corner & 4) == 0 ? -e.z : e.z);
+                    Vector3 local = weaponRoot.InverseTransformPoint(point);
+                    if (!hasBounds) { bounds = new Bounds(local, Vector3.zero); hasBounds = true; }
+                    else bounds.Encapsulate(local);
+                }
+            }
+
+            float width = hasBounds ? Mathf.Max(0.08f, bounds.size.x) : 0.18f;
+            float length = hasBounds ? Mathf.Max(0.25f, bounds.size.z) : 0.75f;
+            float top = hasBounds ? bounds.max.y : 0.08f;
+            float centerZ = hasBounds ? bounds.center.z : 0f;
+            float opticZ = centerZ + length * (weaponClass == InfantryWeaponClass.Marksman ? 0.04f : 0.12f);
+            float scale = Mathf.Clamp(width / 0.22f, 0.65f, 1.35f);
+
+            Material rail = GetWeaponDetailMaterial(new Color(0.055f, 0.062f, 0.055f), 0.32f);
+            Material housing = GetWeaponDetailMaterial(new Color(0.09f, 0.105f, 0.09f), 0.48f);
+            Material glass = GetWeaponDetailMaterial(new Color(0.12f, 0.28f, 0.31f, 0.78f), 0.82f);
+            Material emitter = GetWeaponDetailMaterial(new Color(0.68f, 0.12f, 0.08f), 0.24f);
+
+            AddWeaponSightPart(weaponRoot, "OPTIC_PICATINNY_RAIL", PrimitiveType.Cube,
+                new Vector3(0f, top + 0.012f * scale, opticZ),
+                new Vector3(width * 0.34f, 0.024f * scale, length * 0.20f), rail);
+
+            if (weaponClass == InfantryWeaponClass.Marksman)
+            {
+                float tubeRadius = 0.043f * scale;
+                float tubeLength = Mathf.Clamp(length * 0.20f, 0.13f, 0.23f);
+                float sightY = top + 0.075f * scale;
+                AddWeaponSightPart(weaponRoot, "MARKSMAN_SCOPE_TUBE", PrimitiveType.Cylinder,
+                    new Vector3(0f, sightY, opticZ), new Vector3(tubeRadius, tubeLength * 0.5f, tubeRadius),
+                    housing, Quaternion.Euler(90f, 0f, 0f));
+                AddWeaponSightPart(weaponRoot, "SCOPE_OBJECTIVE_LENS", PrimitiveType.Cylinder,
+                    new Vector3(0f, sightY, opticZ + tubeLength * 0.48f),
+                    new Vector3(tubeRadius * 0.82f, 0.008f, tubeRadius * 0.82f), glass,
+                    Quaternion.Euler(90f, 0f, 0f));
+                AddWeaponSightPart(weaponRoot, "SCOPE_EYPIECE_LENS", PrimitiveType.Cylinder,
+                    new Vector3(0f, sightY, opticZ - tubeLength * 0.48f),
+                    new Vector3(tubeRadius * 0.72f, 0.008f, tubeRadius * 0.72f), glass,
+                    Quaternion.Euler(90f, 0f, 0f));
+                AddWeaponSightPart(weaponRoot, "SCOPE_TURRET", PrimitiveType.Cylinder,
+                    new Vector3(0f, sightY + tubeRadius, opticZ),
+                    new Vector3(tubeRadius * 0.42f, 0.018f, tubeRadius * 0.42f), rail);
+            }
+            else if (weaponClass == InfantryWeaponClass.MakarovPM)
+            {
+                // Compact iron sights are modeled as front and rear posts on the slide.
+                float sightY = top + 0.025f * scale;
+                AddWeaponSightPart(weaponRoot, "PISTOL_REAR_SIGHT", PrimitiveType.Cube,
+                    new Vector3(0f, sightY, opticZ - length * 0.10f),
+                    new Vector3(0.055f * scale, 0.025f * scale, 0.025f * scale), rail);
+                AddWeaponSightPart(weaponRoot, "PISTOL_FRONT_SIGHT", PrimitiveType.Cube,
+                    new Vector3(0f, sightY, opticZ + length * 0.13f),
+                    new Vector3(0.025f * scale, 0.035f * scale, 0.025f * scale), emitter);
+            }
+            else if (weaponClass == InfantryWeaponClass.Shotgun)
+            {
+                float sightY = top + 0.055f * scale;
+                AddWeaponSightPart(weaponRoot, "SHOTGUN_GHOST_RING_BASE", PrimitiveType.Cube,
+                    new Vector3(0f, sightY - 0.02f * scale, opticZ),
+                    new Vector3(0.045f * scale, 0.035f * scale, 0.055f * scale), rail);
+                AddWeaponSightPart(weaponRoot, "SHOTGUN_GHOST_RING", PrimitiveType.Cylinder,
+                    new Vector3(0f, sightY + 0.012f * scale, opticZ),
+                    new Vector3(0.035f * scale, 0.008f * scale, 0.035f * scale), housing);
+                AddWeaponSightPart(weaponRoot, "SHOTGUN_FRONT_BEAD", PrimitiveType.Sphere,
+                    new Vector3(0f, top + 0.025f * scale, opticZ + length * 0.28f),
+                    Vector3.one * (0.018f * scale), emitter);
+            }
+            else
+            {
+                float sightY = top + 0.065f * scale;
+                AddWeaponSightPart(weaponRoot, "RED_DOT_SIGHT_HOUSING", PrimitiveType.Cube,
+                    new Vector3(0f, sightY, opticZ),
+                    new Vector3(0.105f * scale, 0.075f * scale, 0.12f * scale), housing);
+                AddWeaponSightPart(weaponRoot, "RED_DOT_FRONT_LENS", PrimitiveType.Cube,
+                    new Vector3(0f, sightY, opticZ + 0.062f * scale),
+                    new Vector3(0.075f * scale, 0.048f * scale, 0.006f * scale), glass);
+                AddWeaponSightPart(weaponRoot, "RED_DOT_REAR_LENS", PrimitiveType.Cube,
+                    new Vector3(0f, sightY, opticZ - 0.062f * scale),
+                    new Vector3(0.075f * scale, 0.048f * scale, 0.006f * scale), glass);
+                AddWeaponSightPart(weaponRoot, "RED_DOT_EMITTER", PrimitiveType.Sphere,
+                    new Vector3(0f, sightY, opticZ - 0.02f * scale),
+                    Vector3.one * (0.008f * scale), emitter);
+            }
+        }
+
+        private static void AddWeaponSightPart(Transform parent, string name, PrimitiveType shape,
+            Vector3 localPosition, Vector3 localScale, Material material, Quaternion? rotation = null)
+        {
+            GameObject part = GameObject.CreatePrimitive(shape);
+            part.name = name;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localRotation = rotation ?? Quaternion.identity;
+            part.transform.localScale = localScale;
+            Collider collider = part.GetComponent<Collider>();
+            if (collider != null) Destroy(collider);
+            Renderer renderer = part.GetComponent<Renderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = true;
+        }
+
+        private static Material GetWeaponDetailMaterial(Color color, float smoothness)
+        {
+            string key = ColorUtility.ToHtmlStringRGBA(color) + "_" + smoothness.ToString("0.00");
+            if (!weaponDetailMaterials.TryGetValue(key, out Material material) || material == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (shader == null) shader = Shader.Find("Standard");
+                material = new Material(shader)
+                {
+                    name = "WeaponDetail_" + key,
+                    color = color,
+                    enableInstancing = true
+                };
+                if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0.28f);
+                if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
+                if (material.HasProperty("_Surface") && color.a < 0.99f)
+                {
+                    material.SetFloat("_Surface", 1f);
+                    material.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                    material.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                    material.SetInt("_ZWrite", 0);
+                    material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                    material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+                }
+                weaponDetailMaterials[key] = material;
+            }
+            return material;
         }
 
         private static Transform FindWeaponSocket(Transform root)

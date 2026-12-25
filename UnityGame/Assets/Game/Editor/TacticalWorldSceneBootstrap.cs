@@ -161,10 +161,10 @@ namespace NezlamnyiRubizh.EditorTools
             if (!Application.isBatchMode)
                 EditorUtility.DisplayDialog(
                     "Scene created",
-                    "TacticalWorld.unity, a network soldier prefab, three 4x4 vehicles, two quad bikes, a dune buggy and a motorcycle with sidecar were created. The scene includes online session/match systems, mobile touch controls, faction spawns and 16 sectors. Soldier models are assigned from the free rigged GLB assets downloaded by CI.",
+                    "TacticalWorld.unity, a network soldier prefab, seven network vehicles and 35 authored CC0 city/industrial buildings were created. The scene includes roads, settlement districts, forests, sector cover, online match systems, Android touch controls, faction spawns and 16 capture sectors. Soldier and building models are imported from free licensed GLB assets downloaded by CI.",
                     "OK");
             Debug.Log("[Nezlamnyi Rubizh] TacticalWorld scene created: " + ScenePath +
-                ". Terrain, roads, settlement districts, 16 sector points, lighting, faction spawns, squad roster, match director, registered player prefab, three networked 4x4s and Android touch UI are authored. Runtime tests remain required.");
+                ". Terrain, roads, settlement districts, 35 textured CC0 buildings, forest cover, 16 sector points, lighting, faction spawns, squad roster, match director, registered player prefab, seven networked vehicles and Android touch UI are authored. Runtime tests remain required.");
         }
 
 

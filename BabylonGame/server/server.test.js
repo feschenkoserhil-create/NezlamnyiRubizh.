@@ -39,7 +39,7 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.notEqual(blue.data.id,red.data.id);
   const state=await waitForState(blue.ws);
   assert.equal(state.players.length,2);
-  assert.equal(state.vehicles.length,4);
+  assert.equal(state.vehicles.length,4);\n  assert.ok(state.vehicles.every(v=>v.health===v.maxHealth&&v.health>0));
   assert.equal(state.sectors.length,6);
   assert.equal(state.match.phase,"active");
   assert.equal(state.match.remaining,1200);
@@ -59,6 +59,12 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   const protectedPlayer=afterTeleport.players.find(p=>p.id===blue.data.id);
   assert.ok(Math.abs(protectedPlayer.x-(-349.8))<0.01);
   assert.ok(Math.abs(protectedPlayer.z)<0.01);
+  // Role changes are authoritative and set the matching weapon loadout.
+  const rolePacket=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("role packet timeout")),2000);const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="combat"&&packet.role==="marksman"){clearTimeout(timer);blue.ws.off("message",handler);resolve(packet)}};blue.ws.on("message",handler);});
+  blue.ws.send(JSON.stringify({type:"class",role:"marksman"}));
+  const roleState=await rolePacket;
+  assert.equal(roleState.weapon,"dmr");
+  assert.equal(roleState.ammo,10);
   const health=await fetch(base+"/health").then(r=>r.json());
   assert.equal(health.mode,"online-only");
   assert.equal(health.players,2);

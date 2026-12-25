@@ -79,6 +79,11 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   const speedState=await waitForState(blue.ws);
   const speedPlayer=speedState.players.find(p=>p.id===blue.data.id);
   assert.ok(speedPlayer.x-speedStart<=5.4,"movement budget must prevent packet-rate speed exploits");
+  const beforeMapEdge=speedPlayer.x;
+  blue.ws.send(JSON.stringify({type:"move",x:1801,z:0,yaw:0}));
+  await new Promise(resolve=>setTimeout(resolve,120));
+  const edgeState=await waitForState(blue.ws);
+  assert.equal(edgeState.players.find(p=>p.id===blue.data.id).x,beforeMapEdge,"server must enforce the 3.6 km map boundary");
   // Role changes are authoritative and set the matching weapon loadout.
   const rolePacket=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("role packet timeout")),2000);const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="combat"&&packet.role==="marksman"){clearTimeout(timer);blue.ws.off("message",handler);resolve(packet)}};blue.ws.on("message",handler);});
   blue.ws.send(JSON.stringify({type:"class",role:"marksman"}));

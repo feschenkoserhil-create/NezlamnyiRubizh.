@@ -161,10 +161,10 @@ namespace NezlamnyiRubizh.EditorTools
             if (!Application.isBatchMode)
                 EditorUtility.DisplayDialog(
                     "Scene created",
-                    "TacticalWorld.unity, a network soldier prefab, seven network vehicles and 35 authored CC0 city/industrial buildings were created. The scene includes roads, settlement districts, forests, sector cover, online match systems, Android touch controls, faction spawns and 16 capture sectors. Soldier and building models are imported from free licensed GLB assets downloaded by CI.",
+                    "TacticalWorld.unity, a network soldier prefab, seven network vehicles and 35 authored CC0 city/industrial buildings were created. The generated scene includes a 2 km terrain, PBR ground/road surfaces, 35 imported CC0 building instances with LODs and colliders, procedural forest/sector cover, 16 capture sectors, seven networked wheeled vehicles, three imported weapon models, online match systems, Android touch controls and faction spawns. The currently assigned four soldier GLBs are generic fictional-uniform rig bases only; they are NOT final ZSU Pixel/Multicam or opposing-faction uniforms. Faction-accurate soldier assets remain a separate required art integration step.",
                     "OK");
             Debug.Log("[Nezlamnyi Rubizh] TacticalWorld scene created: " + ScenePath +
-                ". Terrain, roads, settlement districts, 35 textured CC0 buildings, forest cover, 16 sector points, lighting, faction spawns, squad roster, match director, registered player prefab, seven networked vehicles and Android touch UI are authored. Runtime tests remain required.");
+                ". 2 km terrain, PBR roads/ground, 35 CC0 building instances with LODs/colliders, forest cover, 16 sector points, faction spawns, squad roster, match director, registered player prefab, seven networked vehicles, three weapon models and Android touch UI are authored. Current soldier GLBs are generic rig bases, not final faction uniforms. Runtime tests remain required.");
         }
 
 

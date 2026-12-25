@@ -11,8 +11,14 @@ namespace NezlamnyiRubizh.Combat
         private NetworkVariable<float> health = new NetworkVariable<float>(100f,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private bool dead;
+        private readonly NetworkVariable<int> kills = new NetworkVariable<int>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<int> deaths = new NetworkVariable<int>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public event Action Died;
 
+        public int Kills => kills.Value;
+        public int Deaths => deaths.Value;
         public float CurrentHealth => IsSpawned ? health.Value : localHealth;
         public float MaxHealth => maxHealth;
         private float localHealth = 100f;
@@ -28,14 +34,14 @@ namespace NezlamnyiRubizh.Combat
             if (IsSpawned) { if (IsServer) ApplyServerDamage(amount); return; }
             if (dead || amount <= 0f) return;
             localHealth = Mathf.Max(0f, localHealth - amount);
-            if (localHealth <= 0f) Die();
+            if (localHealth <= 0f) Die(ulong.MaxValue);
         }
 
-        public void ApplyServerDamage(float amount)
+        public void ApplyServerDamage(float amount, ulong attackerClientId = ulong.MaxValue)
         {
             if (!IsServer || dead || amount <= 0f) return;
             health.Value = Mathf.Max(0f, health.Value - amount);
-            if (health.Value <= 0f) Die();
+            if (health.Value <= 0f) Die(attackerClientId);
         }
 
         public void RestoreServerHealth()
@@ -45,10 +51,23 @@ namespace NezlamnyiRubizh.Combat
             health.Value = maxHealth;
         }
 
-        private void Die()
+        private void Die(ulong attackerClientId)
         {
             if (dead) return;
             dead = true;
+            if (IsSpawned && IsServer)
+            {
+                deaths.Value++;
+                if (attackerClientId != ulong.MaxValue && attackerClientId != OwnerClientId &&
+                    NetworkManager.Singleton != null &&
+                    NetworkManager.Singleton.ConnectedClients.TryGetValue(attackerClientId, out NetworkClient attacker) &&
+                    attacker.PlayerObject != null)
+                {
+                    CombatHealth attackerHealth = attacker.PlayerObject.GetComponent<CombatHealth>();
+                    if (attackerHealth != null && !attackerHealth.IsDead)
+                        attackerHealth.kills.Value++;
+                }
+            }
             Died?.Invoke();
             if (destroyOnDeath)
             {

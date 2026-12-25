@@ -11,8 +11,6 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private KeyCode keyboardToggle = KeyCode.V;
         [SerializeField] private bool showTouchButton = true;
         private Camera targetCamera;
-        private Shader previousReplacement;
-        private bool previousReplacementEnabled;
         private bool active;
 
         public bool IsActive => active;
@@ -41,14 +39,11 @@ namespace NezlamnyiRubizh.Player
             if (enabled == active) return;
             if (enabled)
             {
-                previousReplacement = targetCamera.GetComponent<Camera>().GetReplacementShader(out previousReplacementEnabled);
                 targetCamera.SetReplacementShader(thermalShader, "RenderType");
             }
             else
             {
                 targetCamera.ResetReplacementShader();
-                if (previousReplacementEnabled && previousReplacement != null)
-                    targetCamera.SetReplacementShader(previousReplacement, "RenderType");
             }
             active = enabled;
         }

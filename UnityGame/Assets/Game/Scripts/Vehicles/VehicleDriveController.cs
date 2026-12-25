@@ -83,6 +83,10 @@ namespace NezlamnyiRubizh.Vehicles
             body.interpolation = RigidbodyInterpolation.Interpolate;
             ConfigureWheelFriction(frontWheels);
             ConfigureWheelFriction(rearWheels);
+            // Tracked vehicles use dedicated left/right WheelCollider banks rather
+            // than the road-wheel arrays; configure their grip and suspension too.
+            ConfigureWheelFriction(leftTrackWheels);
+            ConfigureWheelFriction(rightTrackWheels);
             int visualCount = wheelMeshes != null ? wheelMeshes.Length : 0;
             wheelMeshRotationOffsets = new Quaternion[visualCount];
             for (int i = 0; i < visualCount; i++)
@@ -127,6 +131,9 @@ namespace NezlamnyiRubizh.Vehicles
                 // Tracked vehicles steer by varying left/right track speed rather than
                 // turning front wheels. The network controller still supplies the same
                 // normalized throttle/steering values used by the mobile driving HUD.
+                // Distribute engine torque across each track bank. Applying the
+                // full side torque to every road wheel multiplies total engine output
+                // by the number of colliders and makes tracked vehicles uncontrollable.
                 ApplyTrackTorque(leftTrackWheels, torque * (1f - steering), brake);
                 ApplyTrackTorque(rightTrackWheels, torque * (1f + steering), brake);
             }
@@ -159,12 +166,18 @@ namespace NezlamnyiRubizh.Vehicles
         private void ApplyTrackTorque(WheelCollider[] trackWheels, float trackTorque, float braking)
         {
             if (trackWheels == null) return;
+            int activeWheels = 0;
+            foreach (WheelCollider wheel in trackWheels)
+                if (wheel != null) activeWheels++;
+            if (activeWheels == 0) return;
+
             float appliedBrake = Mathf.Max(braking, handbrake ? 1f : 0f) * brakeTorque;
+            float torquePerWheel = trackTorque / activeWheels;
             foreach (WheelCollider wheel in trackWheels)
             {
                 if (wheel == null) continue;
                 wheel.steerAngle = 0f;
-                wheel.motorTorque = trackTorque;
+                wheel.motorTorque = torquePerWheel;
                 wheel.brakeTorque = appliedBrake;
             }
         }

@@ -1,4 +1,5 @@
 using UnityEngine;
+using NezlamnyiRubizh.World;
 
 namespace NezlamnyiRubizh.Vehicles
 {
@@ -20,6 +21,11 @@ namespace NezlamnyiRubizh.Vehicles
         [Header("Vehicle lighting")]
         [SerializeField] private Renderer[] brakeLightRenderers;
         [SerializeField] private Renderer[] reverseLightRenderers;
+        [SerializeField] private Renderer[] headlightRenderers;
+        [SerializeField] private Light[] headlampLights;
+        [SerializeField] private Color headlightOffColor = new Color(0.12f, 0.12f, 0.10f);
+        [SerializeField] private Color headlightOnColor = new Color(0.92f, 0.88f, 0.72f);
+        [SerializeField, Min(0f)] private float headlightEmission = 1.8f;
         [SerializeField] private Color brakeOffColor = new Color(0.12f, 0.012f, 0.008f);
         [SerializeField] private Color brakeOnColor = new Color(1f, 0.025f, 0.008f);
         [SerializeField] private Color reverseOffColor = new Color(0.16f, 0.16f, 0.15f);
@@ -41,6 +47,8 @@ namespace NezlamnyiRubizh.Vehicles
         private bool handbrake;
         private MaterialPropertyBlock brakeBlock;
         private MaterialPropertyBlock reverseBlock;
+        private MaterialPropertyBlock headlightBlock;
+        private NetworkWorldTimeController worldTime;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -57,6 +65,8 @@ namespace NezlamnyiRubizh.Vehicles
             body = GetComponent<Rigidbody>();
             brakeBlock = new MaterialPropertyBlock();
             reverseBlock = new MaterialPropertyBlock();
+            headlightBlock = new MaterialPropertyBlock();
+            worldTime = FindObjectOfType<NetworkWorldTimeController>();
             DiscoverVehicleLights();
             if (frontWheels == null) frontWheels = System.Array.Empty<WheelCollider>();
             if (rearWheels == null) rearWheels = System.Array.Empty<WheelCollider>();
@@ -118,6 +128,17 @@ namespace NezlamnyiRubizh.Vehicles
             Renderer[] all = GetComponentsInChildren<Renderer>(true);
             var brakes = new System.Collections.Generic.List<Renderer>();
             var reverses = new System.Collections.Generic.List<Renderer>();
+            var headlights = new System.Collections.Generic.List<Renderer>();
+            var lamps = new System.Collections.Generic.List<Light>();
+            Light[] allLights = GetComponentsInChildren<Light>(true);
+            foreach (Light lamp in allLights)
+            {
+                if (lamp == null) continue;
+                string lightName = lamp.name.ToLowerInvariant();
+                if (lightName.Contains("headlight") || lightName.Contains("head_light") ||
+                    lightName.Contains("headlamp") || lightName.Contains("front_light"))
+                    lamps.Add(lamp);
+            }
             foreach (Renderer renderer in all)
             {
                 if (renderer == null) continue;
@@ -128,11 +149,18 @@ namespace NezlamnyiRubizh.Vehicles
                 else if (n.Contains("reverselight") || n.Contains("reverse_light") ||
                     n.Contains("backup_light"))
                     reverses.Add(renderer);
+                else if (n.Contains("headlight") || n.Contains("head_light") ||
+                    n.Contains("frontlight") || n.Contains("front_light"))
+                    headlights.Add(renderer);
             }
             if (brakeLightRenderers == null || brakeLightRenderers.Length == 0)
                 brakeLightRenderers = brakes.ToArray();
             if (reverseLightRenderers == null || reverseLightRenderers.Length == 0)
                 reverseLightRenderers = reverses.ToArray();
+            if (headlightRenderers == null || headlightRenderers.Length == 0)
+                headlightRenderers = headlights.ToArray();
+            if (headlampLights == null || headlampLights.Length == 0)
+                headlampLights = lamps.ToArray();
         }
 
         private void UpdateVehicleLights()
@@ -143,6 +171,19 @@ namespace NezlamnyiRubizh.Vehicles
                 braking ? brakeEmission : 0f);
             ApplyLampState(reverseLightRenderers, reverseBlock, reversing ? reverseOnColor : reverseOffColor,
                 reversing ? reverseEmission : 0f);
+
+            // Every client derives this from the same replicated world clock, so
+            // headlamps switch together at dawn/dusk/night without extra network traffic.
+            bool lowLight = worldTime != null &&
+                (worldTime.Phase == WorldTimePhase.Night ||
+                 worldTime.Phase == WorldTimePhase.Dawn ||
+                 worldTime.Phase == WorldTimePhase.Dusk);
+            ApplyLampState(headlightRenderers, headlightBlock,
+                lowLight ? headlightOnColor : headlightOffColor,
+                lowLight ? headlightEmission : 0f);
+            if (headlampLights != null)
+                foreach (Light lamp in headlampLights)
+                    if (lamp != null && lamp.enabled != lowLight) lamp.enabled = lowLight;
         }
 
         private static void ApplyLampState(Renderer[] renderers, MaterialPropertyBlock block,

@@ -1,10 +1,12 @@
 #if UNITY_EDITOR
 using System;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine.AI;
+using UnityEditor.Animations;
 using NezlamnyiRubizh.AI;
 
 namespace NezlamnyiRubizh.EditorTools
@@ -80,6 +82,18 @@ namespace NezlamnyiRubizh.EditorTools
             model.transform.localPosition = Vector3.zero;
             model.transform.localRotation = Quaternion.identity;
             model.transform.localScale = Vector3.one;
+
+            Animator animator = model.GetComponentInChildren<Animator>(true);
+            if (animator == null) animator = model.AddComponent<Animator>();
+            RuntimeAnimatorController locomotion = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(
+                "Assets/Game/Animations/SoldierLocomotion.controller");
+            if (locomotion != null)
+            {
+                animator.runtimeAnimatorController = locomotion;
+                animator.applyRootMotion = false;
+            }
+            if (animator.avatar == null)
+                animator.avatar = AssetDatabase.LoadAllAssetsAtPath(modelPath).OfType<Avatar>().FirstOrDefault();
 
             RemoveObviousMilitaryEquipment(model.transform);
             ApplyCivilianPalette(model.transform, index);

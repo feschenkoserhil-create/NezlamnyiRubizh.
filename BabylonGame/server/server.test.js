@@ -86,6 +86,7 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   const reloaded=await reloadedPacket;
   assert.equal(reloaded.reserveAmmo,29);
   const waitPacket=(socket,type)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error(type+" packet timeout")),2000);const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type===type){clearTimeout(timer);socket.off("message",handler);resolve(packet)}};socket.on("message",handler);});
+  await new Promise(resolve=>setTimeout(resolve,40));
   const blueRadioPeer=waitPacket(blue.ws,"radio_peer"),blue2RadioPeer=waitPacket(blue2.ws,"radio_peer");
   blue.ws.send(JSON.stringify({type:"radio_join"}));
   assert.equal((await blueRadioPeer).id,blue2.data.id);

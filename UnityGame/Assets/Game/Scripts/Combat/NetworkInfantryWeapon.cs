@@ -274,7 +274,7 @@ namespace NezlamnyiRubizh.Combat
                 FactionIdentity targetFaction = hit.collider.GetComponentInParent<FactionIdentity>();
                 if (target != null && !target.IsDead &&
                     (faction == null || targetFaction == null || !faction.IsFriendlyTo(targetFaction)))
-                    target.ApplyServerDamage(damage);
+                    target.ApplyServerDamage(damage, OwnerClientId);
                 return hit.point;
             }
             return origin + direction * range;

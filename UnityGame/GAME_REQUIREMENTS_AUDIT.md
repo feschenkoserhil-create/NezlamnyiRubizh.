@@ -155,3 +155,10 @@
 - The validator requires the server-authoritative weapon muzzle transform and all four player weapon visuals: assault rifle, DMR, shotgun and generated Makarov PM.
 - The validator now checks that the scene contains an OnlineSessionController configured for 100 places, connection approval is enabled, and the NGO tick rate is at least 30 Hz.
 - GitHub Actions run #403 (ID `51727802639`, commit `3c3126aec7fdba946601ee4a32428cad2b7a9097`) passed the free-asset acquisition and syntax-only validation stages. The free asset artifact was published (56,846,888 bytes; SHA-256 `8d3cbb5717b388961e9ceff743c9d37b349af92ccc4db0edc5299b6159955ba4`). The Unity job is still subject to the missing `UNITY_LICENSE` gate; no Unity import, scene validation, APK build, dedicated-server build, or multiplayer load test is claimed.
+
+## Weapon hit-origin alignment correction (2026-12-25)
+
+- The player prefab previously assigned a fixed server muzzle transform on the character root. That was only a fallback position and could diverge from the currently equipped imported weapon model.
+- `NetworkSoldierVisuals` now derives a muzzle socket from the equipped 3D weapon render bounds (local +Z barrel direction) and passes it to `NetworkInfantryWeapon` on the authoritative server. Weapon switching replaces the muzzle reference together with the visual.
+- Commits: `9883b1ecc21d2866b249bca56be4c7d6ede8b2f6` and `30ad645ecc8df778072bc90273ef275fc60869a3`.
+- This aligns the server raycast origin with the selected weapon model in code. It is not a claim of tested hit registration: Unity import, weapon orientation, muzzle placement, recoil, and live client/server firing still require an actual Unity runtime session.

@@ -20,6 +20,7 @@ namespace NezlamnyiRubizh.EditorTools
 
         public static void Build(TacticalWorldGenerator terrain)
         {
+            GradLauncherWorldBuilder.Build(terrain);
             Add(terrain, "MainBattleTank_LOD1.glb", "ZSU_MAIN_BATTLE_TANK", -590f, -500f, 28f, 1f);
             Add(terrain, "MainBattleTank_LOD1.glb", "OCCUPIER_MAIN_BATTLE_TANK", 650f, 520f, 208f, 1f);
             Add(terrain, "TrackedInfantryFightingVehicle_LOD1.glb", "ZSU_TRACKED_IFV", -485f, -565f, 18f, 1f);

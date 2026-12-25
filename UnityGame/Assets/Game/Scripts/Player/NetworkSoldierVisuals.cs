@@ -776,6 +776,7 @@ namespace NezlamnyiRubizh.Player
             activeWeapon.transform.localRotation = Quaternion.Euler(weaponLocalEulerAngles);
             activeWeapon.transform.localScale = weaponLocalScale;
             AttachWeaponSight(activeWeapon.transform, selected);
+            activeWeapon.AddComponent<WeaponCasingEjector>();
         }
 
         private void AttachWeaponSight(Transform weaponRoot, InfantryWeaponClass weaponClass)
@@ -949,6 +950,8 @@ namespace NezlamnyiRubizh.Player
         public void PlayWeaponMuzzleFlash()
         {
             if (activeWeapon == null) return;
+            WeaponCasingEjector casingEjector = activeWeapon.GetComponent<WeaponCasingEjector>();
+            if (casingEjector != null) casingEjector.Eject();
             Renderer[] renderers = activeWeapon.GetComponentsInChildren<Renderer>(true);
             Bounds bounds = new Bounds(Vector3.zero, Vector3.zero);
             bool hasBounds = false;

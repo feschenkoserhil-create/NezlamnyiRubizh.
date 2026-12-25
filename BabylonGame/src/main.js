@@ -1,5 +1,5 @@
 import "./style.css";
-import {Engine,Scene,Mesh,Vector3,Color4,HemisphericLight,DirectionalLight,MeshBuilder,StandardMaterial,Color3,FreeCamera,Scalar,TransformNode,DynamicTexture} from "@babylonjs/core";
+import {Engine,Scene,Mesh,VertexData,Vector3,Color4,HemisphericLight,DirectionalLight,MeshBuilder,StandardMaterial,Color3,FreeCamera,Scalar,TransformNode,DynamicTexture} from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import {SceneLoader} from "@babylonjs/core/Loading/sceneLoader.js";
 const $=id=>document.getElementById(id),canvas=$("world"),minimapContext=$("minimap").getContext("2d");
@@ -16,7 +16,7 @@ const ground=MeshBuilder.CreateGround("terrain",{width:1800,height:1800,subdivis
 const terrainPositions=ground.getVerticesData("position"),terrainIndices=ground.getIndices();
 const terrainHeight=(x,z)=>1.5*Math.sin(x*.0042)*Math.cos(z*.0035)+.8*Math.sin((x+z)*.008)+2.8*Math.exp(-Math.pow((x+420)/210,2)-Math.pow((z-300)/280,2))+2.2*Math.exp(-Math.pow((x-520)/250,2)-Math.pow((z+360)/230,2));
 for(let i=0;i<terrainPositions.length;i+=3){terrainPositions[i+1]=terrainHeight(terrainPositions[i],terrainPositions[i+2]);}
-ground.updateVerticesData("position",terrainPositions);ground.refreshBoundingInfo();
+ground.updateVerticesData("position",terrainPositions);const terrainNormals=[];VertexData.ComputeNormals(terrainPositions,terrainIndices,terrainNormals);ground.updateVerticesData("normal",terrainNormals);ground.refreshBoundingInfo();
 const waterMat=makeMaterial("river_water","#315f70");waterMat.diffuseColor=new Color3(.12,.32,.42);waterMat.alpha=.88;
 const riverPath=[];for(let i=0;i<=90;i++){const z=-880+i*19.5,x=155+Math.sin(i*.105)*115;const y=terrainHeight(x,z)+.18;riverPath.push([new Vector3(x-12,y,z),new Vector3(x+12,y,z)]);}
 const river=MeshBuilder.CreateRibbon("main_river",{pathArray:riverPath,sideOrientation:MeshBuilder.DOUBLESIDE},scene);river.material=waterMat;river.isPickable=false;

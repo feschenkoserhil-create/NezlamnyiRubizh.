@@ -37,6 +37,7 @@ namespace NezlamnyiRubizh.Player
         {
             transmitting.OnValueChanged -= OnTransmitStateChanged;
             if (ownerHealth != null) ownerHealth.Died -= OnOwnerDied;
+            localTransmitRequested = false;
             // A client can disconnect while transmitting. Clear the replicated
             // channel state on the server so the squad radio cannot remain stuck open.
             if (IsServer && transmitting.Value)
@@ -70,7 +71,15 @@ namespace NezlamnyiRubizh.Player
         private void RequestTransmitStateRpc(bool requestedState, RpcParams rpcParams = default)
         {
             if (!IsServer || rpcParams.Receive.SenderClientId != OwnerClientId) return;
-            transmitting.Value = requestedState;
+
+            // A delayed "start transmitting" packet must never reopen the radio
+            // after the owner has died. Death is checked again on the server,
+            // rather than trusting the client's local Toggle() guard.
+            if (requestedState && ownerHealth != null && ownerHealth.IsDead)
+                requestedState = false;
+
+            if (transmitting.Value != requestedState)
+                transmitting.Value = requestedState;
         }
 
         private void OnTransmitStateChanged(bool previous, bool current)

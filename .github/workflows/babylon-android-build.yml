@@ -1,9 +1,6 @@
 name: Babylon Online 3D Android
 on:
   workflow_dispatch:
-  push:
-    branches: [babylon-online-3d]
-    paths: ["BabylonGame/**",".github/workflows/babylon-android-build.yml"]
 permissions:
   contents: read
 jobs:
@@ -59,6 +56,9 @@ jobs:
       - name: Create Capacitor Android project
         working-directory: BabylonGame
         run: npx cap add android
+      - name: Generate launcher icons from approved original artwork
+        working-directory: BabylonGame
+        run: npm run android:icons
       - name: Build debug APK
         working-directory: BabylonGame/android
         run: ./gradlew assembleDebug --no-daemon
@@ -67,7 +67,10 @@ jobs:
           APK="BabylonGame/android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           file "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep "com.nezlamnyi.rubizh"
+          BADGING="$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK")"
+          echo "$BADGING" | grep "com.nezlamnyi.rubizh"
+          echo "$BADGING" | grep "application-label:'Незламний рубіж'"
+          echo "$BADGING" | grep "application-icon"
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:

@@ -5,9 +5,11 @@ namespace NezlamnyiRubizh.World
 {
     public enum WorldTimePhase : byte { Dawn = 0, Day = 1, Dusk = 2, Night = 3 }
 
-    /// <summary>Server-authoritative shared world clock and lighting cycle.</summary>
-    [RequireComponent(typeof(NetworkObject))]
-    public sealed class NetworkWorldTimeController : NetworkBehaviour
+    /// <summary>
+    /// Shared world clock driven by Netcode server time. Every client derives the
+    /// same lighting phase without requiring a dynamically spawned NetworkObject.
+    /// </summary>
+    public sealed class NetworkWorldTimeController : MonoBehaviour
     {
         [SerializeField] private Light sun;
         [SerializeField, Min(120f)] private float fullDaySeconds = 1800f;
@@ -17,20 +19,17 @@ namespace NezlamnyiRubizh.World
         [SerializeField, Range(0f, 1f)] private float nightAmbient = 0.035f;
         [SerializeField, Range(0f, 1f)] private float dayAmbient = 0.55f;
 
-        private readonly NetworkVariable<float> normalizedTime = new NetworkVariable<float>(
-            0.28f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private float normalizedTime;
+        public float NormalizedTime => normalizedTime;
 
-        public float NormalizedTime => normalizedizedTimeSafe;
-        private float normalizedizedTimeSafe => normalizedTime.Value;
         public WorldTimePhase Phase
         {
             get
             {
-                float t = normalizedTime.Value;
-                if (t < 0.22f) return WorldTimePhase.Night;
-                if (t < 0.30f) return WorldTimePhase.Dawn;
-                if (t < 0.72f) return WorldTimePhase.Day;
-                if (t < 0.80f) return WorldTimePhase.Dusk;
+                if (normalizedTime < 0.22f) return WorldTimePhase.Night;
+                if (normalizedTime < 0.30f) return WorldTimePhase.Dawn;
+                if (normalizedTime < 0.72f) return WorldTimePhase.Day;
+                if (normalizedTime < 0.80f) return WorldTimePhase.Dusk;
                 return WorldTimePhase.Night;
             }
         }
@@ -51,37 +50,22 @@ namespace NezlamnyiRubizh.World
             }
         }
 
-        public override void OnNetworkSpawn()
-        {
-            if (IsServer) normalizedTime.Value = startingTime;
-            normalizedTime.OnValueChanged += OnTimeChanged;
-            ApplyLighting();
-        }
-
-        public override void OnNetworkDespawn()
-        {
-            normalizedTime.OnValueChanged -= OnTimeChanged;
-        }
-
         private void Update()
         {
-            if (IsServer && IsSpawned)
-            {
-                normalizedTime.Value = Mathf.Repeat(normalizedTime.Value + Time.deltaTime / fullDaySeconds, 1f);
-            }
+            double sharedSeconds = NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening
+                ? NetworkManager.Singleton.ServerTime.Time
+                : Time.timeAsDouble;
+            normalizedTime = Mathf.Repeat(startingTime + (float)(sharedSeconds / fullDaySeconds), 1f);
             ApplyLighting();
         }
-
-        private void OnTimeChanged(float previous, float current) => ApplyLighting();
 
         private void ApplyLighting()
         {
             if (sun == null) return;
-            float t = normalizedTime.Value;
-            float daylight = Mathf.Clamp01((Mathf.Sin((t - 0.25f) * Mathf.PI * 2f) + 0.12f) / 0.72f);
-            sun.transform.rotation = Quaternion.Euler((t * 360f) - 90f, 32f, 0f);
-            sun.intensity = Mathf.Lerp(0.015f, 1.2f, daylight) * Mathf.Max(0.02f, sunIntensity.Evaluate(t));
-            sun.color = sunColor.Evaluate(t);
+            float daylight = Mathf.Clamp01((Mathf.Sin((normalizedTime - 0.25f) * Mathf.PI * 2f) + 0.12f) / 0.72f);
+            sun.transform.rotation = Quaternion.Euler((normalizedTime * 360f) - 90f, 32f, 0f);
+            sun.intensity = Mathf.Lerp(0.015f, 1.2f, daylight) * Mathf.Max(0.02f, sunIntensity.Evaluate(normalizedTime));
+            sun.color = sunColor.Evaluate(normalizedTime);
             RenderSettings.ambientIntensity = Mathf.Lerp(nightAmbient, dayAmbient, daylight);
             RenderSettings.fogColor = Color.Lerp(new Color(0.018f, 0.028f, 0.065f), new Color(0.56f, 0.59f, 0.58f), daylight);
         }

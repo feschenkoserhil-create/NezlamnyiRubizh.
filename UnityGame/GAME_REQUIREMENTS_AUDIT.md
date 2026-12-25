@@ -126,3 +126,19 @@
 - The scene-generation pass now creates and persists a 1024×1024 deterministic ground albedo texture with multi-scale field/soil variation and a reusable URP Lit material under `Assets/Game/GeneratedMaterials`.
 - The generated material is assigned to the tactical terrain mesh renderer during editor scene generation; the texture is actual terrain content, not archive padding.
 - Source changes committed, but Unity import, shader compatibility, Android texture compression, and on-device visual/performance checks remain unverified until a licensed Unity CI run succeeds.
+
+
+## Tactical world art and multiplayer reliability update (2026-12-25)
+- Added TacticalBuildingAssetBuilder to the scene-generation pipeline. It imports seven CC0 building models (apartment block, Soviet-style public housing slab, corner shop, steel warehouse, factory hall, village house and damaged warehouse) and places 35 authored buildings across the nine named cities and four fictional occupier regions.
+- Each authored building now has high-detail LOD1 and low-detail LOD2 GLB variants, a distance-based LODGroup, and static mesh collision on the high-detail geometry. The scene validator checks all 35 buildings, their two populated LOD levels and collision meshes.
+- Added CC0 ambientCG 1K PBR maps: Grass 002 for terrain albedo/normal, Ground 002 for gravel shoulders, and Asphalt 016 for roads. The asset workflow downloads and extracts only the required color and OpenGL normal maps; the scene builders configure sRGB/normal-map import, repeat tiling, trilinear filtering and anisotropic filtering. The validator checks the imported maps and assigned URP materials.
+- TacticalWorldSceneBootstrap now calls the authored building pass after settlement/road generation and before forest/sector-cover generation.
+- Match flow correction: the match clock and scoring pause until at least one living player is connected on each faction. The majority victory requirement is now 13 of 16 sectors held for 90 seconds, avoiding an automatic opening win from the initial 10:6 map control. HUD displays whether the round is waiting for both sides or active.
+- Added five-second server-authoritative spawn protection. It is shown in the HUD and ends immediately when the player fires or enters a vehicle.
+- Faction choice is available for a 30-second initial/respawn window, then locked for that life. Death opens the next choice window, preventing repeated live faction switching and spawn teleport abuse.
+- Faction spawn selection prefers points outside a 55 m enemy radius; if every point is contested, it chooses the point farthest from the nearest enemy, with occupancy used as a tie-breaker.
+- Weapon raycasts use a reusable 32-hit non-allocating buffer, with a RaycastAll fallback only when the buffer is saturated so the closest blocking hit is not lost. Vehicle entry prevents one player from occupying two vehicles, and occupied drivers are released when a vehicle despawns.
+- Added finite-value damage validation and retained server-authoritative kill/death counters in the HUD.
+- Source-level checks across the modified C# files found balanced braces and confirmed the scene-builder/validator hooks, 35 building placements, LOD2 asset entries and PBR texture entries. This is not a C# compilation or Unity runtime test.
+- GitHub Actions run #184 (51695501523) successfully downloaded, verified and packaged the CC0 building models, LOD2 variants and PBR textures; the asset-install step also succeeded. The Android job then stopped at Verify project and required Unity license secret because UNITY_LICENSE is not configured. Scene generation, Unity import validation, dedicated-server build, Android APK build and device testing were skipped.
+- No completed Unity scene import, runtime multiplayer test, dedicated-server package or APK is claimed. Unity Personal activation is still required in the GitHub Actions secret before those steps can run.

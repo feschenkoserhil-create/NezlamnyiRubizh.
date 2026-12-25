@@ -31,7 +31,7 @@ function assignSquads(){
  }
 }
 
-const http=createServer((req,res)=>{if(req.method!=="GET"||(req.url!=="/"&&req.url!=="/health")){res.writeHead(404);res.end();return}res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});res.end(JSON.stringify({game:"Nezlamnyi Rubizh",mode:"online-only",players:allPlayers().length,maxPlayers,protocol:1}))});
+const http=createServer((req,res)=>{if(req.method!=="GET"||(req.url!=="/"&&req.url!=="/health")){res.writeHead(404);res.end();return}res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});res.end(JSON.stringify({game:"Nezlamnyi Rubizh",mode:"online-only",players:allPlayers().length,realPlayers:[...clients.values()].filter(p=>p.joined).length,npcPlayers:bots.length,maxPlayers,protocol:1}))});
 const wss=new WebSocketServer({server:http,maxPayload:32768});
 let shuttingDown=false;
 function gracefulShutdown(signal){

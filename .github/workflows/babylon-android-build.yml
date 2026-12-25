@@ -44,6 +44,9 @@ jobs:
       - name: Test online game server
         working-directory: BabylonGame
         run: npm test
+      - name: Test 100 real WebSocket clients
+        working-directory: BabylonGame
+        run: npm run test:load
       - name: Build web bundle
         working-directory: BabylonGame
         run: npm run build

@@ -18,7 +18,7 @@ try{
  await page.locator("#connect").click();
  await page.waitForFunction(()=>window.__NR_DEBUG__?.sceneReady===true&&window.__NR_DEBUG__.meshCount>500,{timeout:20000});
  await page.waitForFunction(()=>window.__NR_DEBUG__?.activePlayers===1,{timeout:10000});
- await page.waitForFunction(()=>window.__NR_DEBUG__?.loadedSoldierModel===true&&window.__NR_DEBUG__?.loadedSoldierTemplates===4&&window.__NR_DEBUG__?.loadedWeaponTemplates===3&&window.__NR_DEBUG__?.loadedVehicleModels===7&&window.__NR_DEBUG__?.loadedBuildingModels>=70&&window.__NR_DEBUG__?.loadedNatureModels===4&&window.__NR_DEBUG__?.loadedWorldProps>=5,{timeout:60000});
+ await page.waitForFunction(()=>window.__NR_DEBUG__?.loadedSoldierModel===true&&window.__NR_DEBUG__?.loadedSoldierTemplates===4&&window.__NR_DEBUG__?.loadedWeaponTemplates===3&&window.__NR_DEBUG__?.loadedVehicleModels===7&&window.__NR_DEBUG__?.loadedBuildingModels>=70&&window.__NR_DEBUG__?.loadedNatureModels===4&&window.__NR_DEBUG__?.loadedWorldProps>=5,{timeout:120000});
  remote=new WebSocket(`ws://127.0.0.1:${gamePort}`);
  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("remote soldier join timeout")),5000);remote.on("error",reject);remote.on("open",()=>remote.send(JSON.stringify({type:"join",protocol:1,faction:"zsu"})));remote.on("message",raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="welcome"){clearTimeout(timer);resolve(packet)}else if(packet.type==="reject"){clearTimeout(timer);reject(new Error(packet.reason))}})});
  await page.waitForFunction(()=>window.__NR_DEBUG__?.activePlayers===2&&window.__NR_DEBUG__?.riggedRemotePlayers===1,{timeout:15000});

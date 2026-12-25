@@ -253,6 +253,15 @@ namespace NezlamnyiRubizh.EditorTools
             string modelPath = "Assets/Game/Models/Soldiers/" + modelFile;
             if (!System.IO.File.Exists(modelPath)) return null;
 
+            GameObject soldierModel = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            Animator modelAnimator = soldierModel != null
+                ? soldierModel.GetComponentInChildren<Animator>(true) : null;
+            Avatar soldierAvatar = modelAnimator != null ? modelAnimator.avatar : null;
+            if (soldierAvatar == null || !soldierAvatar.isValid || !soldierAvatar.isHuman)
+                throw new System.InvalidOperationException(
+                    "The base soldier model must import with a valid Humanoid Avatar before locomotion clips can be retargeted: " + modelPath);
+
+            ConfigureAnimationImports(soldierAvatar);
             AnimationClip[] clips = FindAvailableAnimationClips(modelPath);
             AnimationClip idle = clips.FirstOrDefault(clip => clip.name.ToLowerInvariant().Contains("idle"));
             AnimationClip walk = clips.FirstOrDefault(clip => clip.name.ToLowerInvariant().Contains("walk"));
@@ -325,6 +334,47 @@ namespace NezlamnyiRubizh.EditorTools
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
             return controller;
+        }
+
+        private static void ConfigureAnimationImports(Avatar sourceAvatar)
+        {
+            const string animationFolder = "Assets/Game/Animations/CC0";
+            if (!AssetDatabase.IsValidFolder(animationFolder))
+                throw new System.IO.DirectoryNotFoundException(
+                    "The licensed CC0 animation package is missing: " + animationFolder);
+
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { animationFolder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                ModelImporter importer = AssetImporter.GetAtPath(path) as ModelImporter;
+                if (importer == null) continue;
+
+                bool changed = false;
+                if (!importer.importAnimation)
+                {
+                    importer.importAnimation = true;
+                    changed = true;
+                }
+                if (importer.animationType != ModelImporterAnimationType.Human)
+                {
+                    importer.animationType = ModelImporterAnimationType.Human;
+                    changed = true;
+                }
+                if (importer.avatarSetup != ModelImporterAvatarSetup.CopyFromOtherAvatar)
+                {
+                    importer.avatarSetup = ModelImporterAvatarSetup.CopyFromOtherAvatar;
+                    changed = true;
+                }
+                if (importer.sourceAvatar != sourceAvatar)
+                {
+                    importer.sourceAvatar = sourceAvatar;
+                    changed = true;
+                }
+
+                if (changed)
+                    importer.SaveAndReimport();
+            }
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         }
 
         private static AnimationClip[] FindAvailableAnimationClips(string soldierModelPath)

@@ -15,7 +15,7 @@ namespace NezlamnyiRubizh.Networking
     public sealed class NetworkMatchDirector : NetworkBehaviour
     {
         [SerializeField, Min(60f)] private float matchDurationSeconds = 1800f;
-        [SerializeField, Min(1)] private int sectorsForMajority = 9;
+        [SerializeField, Min(1)] private int sectorsForMajority = 13;
         [SerializeField, Min(5f)] private float majorityHoldSeconds = 90f;
         [SerializeField, Min(0.25f)] private float sampleInterval = 1f;
 
@@ -54,6 +54,26 @@ namespace NezlamnyiRubizh.Networking
             cachedSectors = FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None);
         }
 
+        private void CountLivingFactionPlayers(out int zsu, out int occupiers)
+        {
+            zsu = 0;
+            occupiers = 0;
+            if (NetworkManager.Singleton == null) return;
+
+            foreach (NetworkClient client in NetworkManager.Singleton.ConnectedClientsList)
+            {
+                NetworkObject player = client.PlayerObject;
+                if (player == null || !player.IsSpawned) continue;
+                CombatHealth health = player.GetComponent<CombatHealth>();
+                if (health != null && health.IsDead) continue;
+                FactionIdentity identity = player.GetComponent<FactionIdentity>();
+                if (identity == null) continue;
+
+                if (identity.Faction == CombatFaction.ZSU) zsu++;
+                else if (identity.Faction == CombatFaction.Occupier) occupiers++;
+            }
+        }
+
         private void Update()
         {
             if (!IsServer || winner.Value != (byte)MatchWinner.None) return;
@@ -62,8 +82,6 @@ namespace NezlamnyiRubizh.Networking
             if (sampleTimer < sampleInterval) return;
             float elapsed = sampleTimer;
             sampleTimer = 0f;
-            timeRemaining.Value = Mathf.Max(0f, timeRemaining.Value - elapsed);
-
             int zsu = 0;
             int occupier = 0;
             if (cachedSectors == null || cachedSectors.Length == 0)
@@ -77,6 +95,20 @@ namespace NezlamnyiRubizh.Networking
 
             zsuSectors.Value = zsu;
             occupierSectors.Value = occupier;
+
+            // A match must not run out its clock or award an uncontested victory
+            // while one faction has nobody connected and alive. The server keeps
+            // the current map state, then resumes scoring when both sides are present.
+            CountLivingFactionPlayers(out int livingZsu, out int livingOccupiers);
+            if (livingZsu == 0 || livingOccupiers == 0)
+            {
+                zsuMajorityTime = 0f;
+                occupierMajorityTime = 0f;
+                return;
+            }
+
+            timeRemaining.Value = Mathf.Max(0f, timeRemaining.Value - elapsed);
+
             // Preserve fractional score over short sample windows instead of rounding
             // every tick (which otherwise over-awards points at a 1-second interval).
             zsuScoreRemainder += zsu * elapsed;

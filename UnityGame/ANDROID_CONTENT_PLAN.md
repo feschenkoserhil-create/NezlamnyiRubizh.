@@ -43,3 +43,24 @@ The target range is a planning envelope. It must be revised using actual importe
 - Confirm the game can enter the online session after content initialization.
 - Keep low-memory Android devices in mind: stream world regions and avoid loading the entire world into RAM at once.
 - No dummy files, copied duplicates or arbitrary padding to inflate size.
+
+
+## Existing Unity scene 3D coverage — audited 2026-12-25
+
+The Unity scene builder is already implemented in Assets/Game/Editor/TacticalWorldSceneBootstrap.cs; do not replace it with a new placeholder scene. Its build pass calls the existing world, settlement, authored-building, environment and network-prefab builders.
+
+### Scene content authored by the current builder
+- Tactical terrain: 2,048 m square, 128 resolution, generated from a deterministic seed; ground PBR materials use CC0 Grass002, Ground002 and Asphalt016 color/normal maps.
+- Roads: five connected arterial road strips with gravel shoulders, conforming to terrain height.
+- Settlements: nine named city/town districts (Kyiv, Zaporizhzhia, Kharkiv, Dnipro, Lviv, Huliaipole, Berdiansk, Donetsk, Luhansk) plus three rural hamlets.
+- Imported architecture: 35 placements using seven CC0 GLB building types, each with collision meshes and high/low LOD groups.
+- Environment: seven forest patches with 280 procedurally meshed pine trees; sector cover at each of 16 capture points.
+- Vehicles: seven networked placements (three utility 4x4s, two quad bikes, one dune buggy, one motorcycle/sidecar) using the current network vehicle prefab builders.
+- Weapons: assault rifle, DMR and pump shotgun GLB models are downloaded by CI and assigned to the player visual prefab.
+- Infantry: 12 rigged generic Vinish.Dev soldier GLBs are prepared in the free asset bundle. Four are currently assigned to ZSU/occupier male/female slots for rig/animation testing only. They are not faction-accurate uniforms and must not be represented as final.
+- Runtime systems already wired by the scene bootstrap: NetworkManager/UnityTransport, player spawn coordinator, squad roster, match director, session UI, Android HUD and touch controls.
+
+### Build/verification truth
+- Run #200 successfully completed prepare-free-assets and uploaded the free asset bundle; its Android job still stopped at the explicit missing UNITY_LICENSE secret check. Thus the asset downloads and archive checks passed, but Unity Editor import, scene serialization, Android APK build and device testing were not reached.
+- The generated scene is authored by the Editor bootstrap at build time. A successful source-code commit or successful asset-preparation job alone is not proof that the Unity-generated .unity scene, prefabs or APK have been produced and tested.
+- Next integration priorities: acquire the permitted downloadable ZSU MM-14 and separate opposing-faction source files; inspect their actual rig/UV/material/license contents; replace the four generic character slots; then run Unity Editor import, scene build, validator, Android build and on-device visual/performance checks.

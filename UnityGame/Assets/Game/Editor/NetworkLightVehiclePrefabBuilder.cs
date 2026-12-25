@@ -153,6 +153,8 @@ namespace NezlamnyiRubizh.EditorTools
             networkData.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<VehicleInputBridge>();
             root.AddComponent<NetworkVehicleWheelVisualSync>();
+            AddTireDamage(root, new[] { front, rear, sidecarWheel },
+                new[] { frontVisual, rearVisual, sidecarWheelVisual.transform });
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             Object.DestroyImmediate(root);
@@ -279,6 +281,7 @@ namespace NezlamnyiRubizh.EditorTools
             networkData.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<VehicleInputBridge>();
             root.AddComponent<NetworkVehicleWheelVisualSync>();
+            AddTireDamage(root, front.Concat(rear).ToArray(), wheels);
 
             string prefabPath = PrefabFolder + "/" + prefabName + ".prefab";
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
@@ -287,6 +290,16 @@ namespace NezlamnyiRubizh.EditorTools
             AssetDatabase.Refresh();
             if (prefab == null) throw new System.InvalidOperationException("Could not save " + prefabName);
             return prefab;
+        }
+
+        private static void AddTireDamage(GameObject root, WheelCollider[] colliders,
+            Transform[] visuals)
+        {
+            NetworkVehicleTireDamage damage = root.AddComponent<NetworkVehicleTireDamage>();
+            var serialized = new SerializedObject(damage);
+            SetArray(serialized.FindProperty("wheels"), colliders);
+            SetArray(serialized.FindProperty("wheelMeshes"), visuals);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static AudioSource CreateAudioSource(Transform parent, string name, AudioClip clip, bool loop)

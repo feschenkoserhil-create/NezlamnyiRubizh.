@@ -21,6 +21,8 @@ namespace NezlamnyiRubizh.Player
         private float yaw;
         private float pitch = 12f;
         private bool aiming;
+        private bool firstPerson;
+        private NetworkSoldierVisuals localVisuals;
         private Camera attachedCamera;
         private float defaultFieldOfView;
         private float currentDistance;
@@ -40,7 +42,7 @@ namespace NezlamnyiRubizh.Player
         public void SetTarget(Transform value)
         {
             target = value;
-            if (target != null) yaw = target.eulerAngles.y;
+            if (target != null) { yaw = target.eulerAngles.y; localVisuals = target.GetComponent<NetworkSoldierVisuals>(); }
         }
 
         public void AddLookInput(Vector2 delta)
@@ -50,13 +52,22 @@ namespace NezlamnyiRubizh.Player
         }
 
         public void SetAiming(bool value) => aiming = value;
+        public bool IsFirstPerson => firstPerson;
+        public void ToggleViewMode() => SetFirstPerson(!firstPerson);
+        public void SetFirstPerson(bool value)
+        {
+            firstPerson = value;
+            if (localVisuals == null && target != null) localVisuals = target.GetComponent<NetworkSoldierVisuals>();
+            if (localVisuals != null) localVisuals.SetFirstPersonView(firstPerson);
+            currentDistance = firstPerson ? 0f : distance;
+        }
 
         private void LateUpdate()
         {
             if (target == null) return;
 
-            float targetDistance = aiming ? aimDistance : distance;
-            Vector3 targetOffset = aiming ? aimShoulderOffset : shoulderOffset;
+            float targetDistance = firstPerson ? 0f : (aiming ? aimDistance : distance);
+            Vector3 targetOffset = firstPerson ? Vector3.up * 1.62f : (aiming ? aimShoulderOffset : shoulderOffset);
             currentDistance = Mathf.Lerp(currentDistance, targetDistance,
                 1f - Mathf.Exp(-aimSharpness * Time.deltaTime));
             currentShoulderOffset = Vector3.Lerp(currentShoulderOffset, targetOffset,
@@ -70,12 +81,12 @@ namespace NezlamnyiRubizh.Player
 
             Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
             Vector3 pivot = target.position + Vector3.up * currentShoulderOffset.y +
-                target.right * currentShoulderOffset.x;
-            Vector3 desired = pivot - rotation * Vector3.forward * currentDistance;
+                (firstPerson ? target.forward * 0.06f : target.right * currentShoulderOffset.x);
+            Vector3 desired = firstPerson ? pivot : pivot - rotation * Vector3.forward * currentDistance;
             Vector3 direction = desired - pivot;
             float castDistance = direction.magnitude;
             Vector3 castDirection = castDistance > 0.001f ? direction / castDistance : -transform.forward;
-            int hitCount = Physics.SphereCastNonAlloc(pivot, 0.18f, castDirection,
+            int hitCount = firstPerson ? 0 : Physics.SphereCastNonAlloc(pivot, 0.18f, castDirection,
                 obstructionHits, castDistance, obstructionMask, QueryTriggerInteraction.Ignore);
             if (hitCount > 1)
                 Array.Sort(obstructionHits, 0, hitCount, Comparer<RaycastHit>.Create(hitDistanceComparison));

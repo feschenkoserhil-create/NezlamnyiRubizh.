@@ -1,0 +1,111 @@
+name: Package Complete Game Project
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - unity-3d-foundation
+    paths:
+      - ".github/workflows/package-game-project.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current Unity project
+        uses: actions/checkout@v4
+        with:
+          ref: unity-3d-foundation
+
+      - name: Download verified free 3D asset bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p package/UnityGame package/Legacy
+          curl -fL --retry 3 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/17818718975/zip" \
+            -o /tmp/free-assets.zip
+          unzip -t /tmp/free-assets.zip
+          mkdir -p /tmp/assets
+          unzip -q /tmp/free-assets.zip -d /tmp/assets
+          tar -tzf /tmp/assets/NezlamnyiRubizh-FreeAssets.tar.gz >/dev/null
+          mkdir -p /tmp/free-assets
+          tar -xzf /tmp/assets/NezlamnyiRubizh-FreeAssets.tar.gz -C /tmp/free-assets
+          cp -a UnityGame/. package/UnityGame/
+          mkdir -p package/UnityGame/Assets/Game package/UnityGame/Assets/StreamingAssets
+          cp -a /tmp/free-assets/Game/. package/UnityGame/Assets/Game/
+          if [ -f /tmp/free-assets/StreamingAssets/THIRD_PARTY_NOTICES.txt ]; then
+            cp /tmp/free-assets/StreamingAssets/THIRD_PARTY_NOTICES.txt package/UnityGame/Assets/StreamingAssets/
+          fi
+
+      - name: Include legacy Godot project as reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f Nezlamnyi_Rubizh_Godot_4_7_2_v70_fixed.zip ]; then
+            cp Nezlamnyi_Rubizh_Godot_4_7_2_v70_fixed.zip package/Legacy/
+          fi
+          cat > package/README_UA.txt <<'EOF'
+          НЕЗЛАМНИЙ РУБІЖ — ОБ'ЄДНАНИЙ ПРОЄКТ
+
+          ОСНОВНИЙ ПРОЄКТ:
+          UnityGame/ — поточна Unity-гілка unity-3d-foundation.
+          Містить код карти/генерації світу, солдатів, зброї, транспорту,
+          мобільного керування, HUD, онлайн-сесій та мережевих систем.
+
+          РЕСУРСИ:
+          UnityGame/Assets/Game/Models — GLB-моделі солдатів, зброї,
+          транспорту та будівель.
+          UnityGame/Assets/Game/Textures — PBR-текстури землі/доріг.
+          UnityGame/Assets/Game/Animations/CC0 — анімаційні FBX.
+          UnityGame/Assets/StreamingAssets — повідомлення про ліцензії.
+
+          LEGACY:
+          Legacy/ — старий Godot v70 архів, збережений як довідкова гілка.
+          Це не основна актуальна версія гри.
+
+          ВАЖЛИВО:
+          Архів містить вихідний Unity-проєкт та ресурси. Це не APK.
+          Android-збірка Unity ще потребує налаштованого UNITY_LICENSE
+          secret у GitHub Actions. Код/сцени мають пройти Unity import,
+          compile та runtime перевірку перед оголошенням готовими.
+          Універсальні моделі солдатів не є фінальною автентичною формою
+          ЗСУ або окупаційних військ.
+          EOF
+          find package/UnityGame/Assets/Game/Models -type f | sort > package/MODEL_INVENTORY.txt
+          find package/UnityGame/Assets/Game/Textures -type f | sort > package/TEXTURE_INVENTORY.txt
+          find package/UnityGame/Assets/Game/Animations -type f | sort > package/ANIMATION_INVENTORY.txt
+          test -s package/UnityGame/Assets/Game/Models/Soldiers/InfantrySoldier.glb
+          test -s package/UnityGame/Assets/Game/Models/Weapons/AssaultRifle.glb
+          test -s package/UnityGame/Assets/Game/Models/Vehicles/MilitaryUtilityVehicle.glb
+          test -s package/UnityGame/Assets/Game/Textures/Ground/Grass002/Grass002_1K-JPG_Color.jpg
+          test -s package/UnityGame/Assets/Game/Animations/CC0/FBX/Walk_forwards.fbx || find package/UnityGame/Assets/Game/Animations/CC0 -iname '*walk*.fbx' | grep -q .
+          echo "Unity source files: $(find package/UnityGame -type f | wc -l)"
+          echo "GLB models: $(find package/UnityGame/Assets/Game/Models -type f -name '*.glb' | wc -l)"
+          echo "PBR texture files: $(find package/UnityGame/Assets/Game/Textures -type f | wc -l)"
+          echo "Animation files: $(find package/UnityGame/Assets/Game/Animations -type f | wc -l)"
+
+      - name: Create and verify one ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip -qr Nezlamnyi_Rubizh_COMPLETE_Unity_3D_Online.zip package
+          unzip -t Nezlamnyi_Rubizh_COMPLETE_Unity_3D_Online.zip | tail -n 2
+          sha256sum Nezlamnyi_Rubizh_COMPLETE_Unity_3D_Online.zip
+          ls -lh Nezlamnyi_Rubizh_COMPLETE_Unity_3D_Online.zip
+
+      - name: Upload combined project ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nezlamnyi-Rubizh-COMPLETE-Unity-3D-Online
+          path: Nezlamnyi_Rubizh_COMPLETE_Unity_3D_Online.zip
+          if-no-files-found: error
+          retention-days: 30

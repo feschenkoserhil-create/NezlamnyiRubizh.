@@ -15,10 +15,15 @@ namespace NezlamnyiRubizh.Combat
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<int> deaths = new NetworkVariable<int>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<bool> spawnProtected = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        [SerializeField, Min(0f)] private float spawnProtectionSeconds = 5f;
+        private float spawnProtectionEndsAt;
         public event Action Died;
 
         public int Kills => kills.Value;
         public int Deaths => deaths.Value;
+        public bool IsSpawnProtected => spawnProtected.Value;
         public float CurrentHealth => IsSpawned ? health.Value : localHealth;
         public float MaxHealth => maxHealth;
         private float localHealth = 100f;
@@ -26,7 +31,36 @@ namespace NezlamnyiRubizh.Combat
 
         public override void OnNetworkSpawn()
         {
-            if (IsServer) health.Value = maxHealth;
+            if (IsServer)
+            {
+                health.Value = maxHealth;
+                dead = false;
+                BeginSpawnProtection();
+            }
+        }
+
+        private void Update()
+        {
+            if (!IsServer || !spawnProtected.Value || Time.time < spawnProtectionEndsAt) return;
+            spawnProtected.Value = false;
+        }
+
+        private void BeginSpawnProtection()
+        {
+            if (!IsServer || spawnProtectionSeconds <= 0f)
+            {
+                spawnProtected.Value = false;
+                return;
+            }
+            spawnProtectionEndsAt = Time.time + spawnProtectionSeconds;
+            spawnProtected.Value = true;
+        }
+
+        public void ClearSpawnProtection()
+        {
+            if (!IsServer || !spawnProtected.Value) return;
+            spawnProtected.Value = false;
+            spawnProtectionEndsAt = 0f;
         }
 
         public void ApplyLocalDamage(float amount)
@@ -39,7 +73,7 @@ namespace NezlamnyiRubizh.Combat
 
         public void ApplyServerDamage(float amount, ulong attackerClientId = ulong.MaxValue)
         {
-            if (!IsServer || dead || amount <= 0f) return;
+            if (!IsServer || dead || amount <= 0f || spawnProtected.Value) return;
             health.Value = Mathf.Max(0f, health.Value - amount);
             if (health.Value <= 0f) Die(attackerClientId);
         }
@@ -49,6 +83,7 @@ namespace NezlamnyiRubizh.Combat
             if (!IsServer || destroyOnDeath) return;
             dead = false;
             health.Value = maxHealth;
+            BeginSpawnProtection();
         }
 
         private void Die(ulong attackerClientId)

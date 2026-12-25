@@ -49,6 +49,7 @@ namespace NezlamnyiRubizh.Vehicles
         private MaterialPropertyBlock reverseBlock;
         private MaterialPropertyBlock headlightBlock;
         private NetworkWorldTimeController worldTime;
+        private bool simulationEnabled = true;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -83,6 +84,8 @@ namespace NezlamnyiRubizh.Vehicles
                     : Quaternion.identity;
         }
 
+        public void SetSimulationEnabled(bool enabled) => simulationEnabled = enabled;
+
         public void SetControls(float drive, float turn, float braking, bool parkingBrake)
         {
             throttle = Mathf.Clamp(drive, -1f, 1f);
@@ -93,6 +96,12 @@ namespace NezlamnyiRubizh.Vehicles
 
         private void FixedUpdate()
         {
+            if (!simulationEnabled)
+            {
+                UpdateVehicleLights();
+                return;
+            }
+
             float speedFactor = Mathf.InverseLerp(maxSpeedKph, 0f, SpeedKph);
             float torque = throttle * motorTorque * Mathf.Clamp01(speedFactor);
             float speedSteering = Mathf.Lerp(1f, highSpeedSteeringFactor,
@@ -174,6 +183,7 @@ namespace NezlamnyiRubizh.Vehicles
 
             // Every client derives this from the same replicated world clock, so
             // headlamps switch together at dawn/dusk/night without extra network traffic.
+            if (worldTime == null) worldTime = FindObjectOfType<NetworkWorldTimeController>();
             bool lowLight = worldTime != null &&
                 (worldTime.Phase == WorldTimePhase.Night ||
                  worldTime.Phase == WorldTimePhase.Dawn ||

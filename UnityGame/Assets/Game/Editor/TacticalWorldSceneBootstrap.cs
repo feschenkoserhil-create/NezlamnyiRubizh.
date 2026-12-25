@@ -86,6 +86,7 @@ namespace NezlamnyiRubizh.EditorTools
             Transform fallback = CreateSpawn("FALLBACK_SPAWN", new Vector3(0f, 0f, 0f), 0f, terrain);
             BuildSectorObjects(regions, terrain);
             TacticalSettlementBuilder.Build(terrain);
+            TacticalBuildingAssetBuilder.Build(terrain);
             TacticalEnvironmentBuilder.Build(terrain);
             PlaceVehicle(vehiclePrefab, scene, "ZSU_UTILITY_4X4", new Vector2(-640f, -620f), 32f, terrain);
             PlaceVehicle(vehiclePrefab, scene, "CENTRAL_UTILITY_4X4", new Vector2(440f, -220f), 145f, terrain);

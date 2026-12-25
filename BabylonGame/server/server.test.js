@@ -68,6 +68,16 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   const roleState=await rolePacket;
   assert.equal(roleState.weapon,"dmr");
   assert.equal(roleState.ammo,10);
+  assert.equal(roleState.reserveAmmo,30);
+  const waitCombat=(predicate)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("combat packet timeout")),2000);const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="combat"&&predicate(packet)){clearTimeout(timer);blue.ws.off("message",handler);resolve(packet)}};blue.ws.on("message",handler);});
+  const firedPacket=waitCombat(packet=>packet.ammo===9);
+  blue.ws.send(JSON.stringify({type:"fire",weapon:"dmr"}));
+  const fired=await firedPacket;
+  assert.equal(fired.reserveAmmo,30);
+  const reloadedPacket=waitCombat(packet=>packet.ammo===10&&packet.reserveAmmo===29);
+  blue.ws.send(JSON.stringify({type:"reload"}));
+  const reloaded=await reloadedPacket;
+  assert.equal(reloaded.reserveAmmo,29);
   const health=await fetch(base+"/health").then(r=>r.json());
   assert.equal(health.mode,"online-only");
   assert.equal(health.players,2);

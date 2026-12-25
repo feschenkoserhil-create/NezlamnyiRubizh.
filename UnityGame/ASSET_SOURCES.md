@@ -89,3 +89,10 @@ These are source candidates only. Sketchfab pages currently identify downloadabl
 
 ## Scene coverage clarification
 The existing Unity Editor scene builder authors terrain, PBR roads, nine settlements, 35 imported building placements, forest/sector cover, 16 capture points, seven networked vehicles and three imported weapon models. The four soldier slots currently use generic Vinish.Dev GLBs for rig/animation testing only; faction-accurate ZSU and opposing-faction uniforms remain pending. See ANDROID_CONTENT_PLAN.md for the audited scene inventory and CI limitations.
+
+
+## Expanded soldier roster and first faction cloth-material pass — 2026-12-25
+- Network soldier visuals now support 12 appearance variants per faction with server-replicated variant selection. The prefab builder loads all 12 already-prepared Vinish.Dev rigged GLBs into both faction rosters.
+- The editor material builder generates four separate tileable camouflage fabrics: ZSU digital pixel-inspired, ZSU Multicam-style, opposing field camouflage and opposing Multicam-style. Clothing slot replacement is name-filtered and logs when a model's material slots are not recognised.
+- This does not turn the generic Vinish.Dev fictional-uniform meshes into authentic ZSU or opposing-faction uniforms. The procedural Pixel-inspired texture is not a verified exact MM-14 pattern, and Multicam-style is not certified official Multicam. Real source models, insignia, gear details and visual inspection are still required.
+- The Unity scene validator now blocks on missing roster entries or any of the four generated faction fabric materials.

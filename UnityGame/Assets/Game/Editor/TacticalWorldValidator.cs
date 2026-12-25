@@ -44,8 +44,21 @@ namespace NezlamnyiRubizh.EditorTools
 
             NetworkManager manager = Object.FindFirstObjectByType<NetworkManager>();
             if (manager == null) errors.Add("NetworkManager is missing.");
-            else if (manager.NetworkConfig.PlayerPrefab == null)
-                errors.Add("NetworkManager has no registered PlayerPrefab.");
+            else
+            {
+                if (manager.NetworkConfig.PlayerPrefab == null)
+                    errors.Add("NetworkManager has no registered PlayerPrefab.");
+                if (!manager.NetworkConfig.ConnectionApproval)
+                    errors.Add("NetworkManager connection approval must be enabled for the 100-player admission cap.");
+                if (manager.NetworkConfig.TickRate < 30)
+                    errors.Add("NetworkManager tick rate is below the configured 30 Hz target.");
+            }
+
+            OnlineSessionController onlineSession = Object.FindFirstObjectByType<OnlineSessionController>();
+            if (onlineSession == null)
+                errors.Add("OnlineSessionController is missing from the playable scene.");
+            else if (onlineSession.MaxPlayers != 100)
+                errors.Add("OnlineSessionController must be configured for the target 100-player room.");
 
             TacticalWorldGenerator[] terrainGenerators =
                 Object.FindObjectsByType<TacticalWorldGenerator>(FindObjectsSortMode.None);

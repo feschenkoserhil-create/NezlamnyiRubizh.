@@ -32,13 +32,13 @@ namespace NezlamnyiRubizh.Networking
 
     /// <summary>
     /// Server-owned replicated squad roster. Automatically places each connected
-    /// player into the least-populated squad for their faction, up to four members.
+    /// player into the least-populated squad for their faction, up to seven members.
     /// UI can read Members and subscribe to Members.OnListChanged.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public sealed class NetworkSquadRoster : NetworkBehaviour
     {
-        [SerializeField, Min(1)] private int membersPerSquad = 4;
+        [SerializeField, Min(1)] private int membersPerSquad = 7;
         [SerializeField, Min(1)] private int maxSquadsPerFaction = 25;
         private readonly NetworkList<SquadRosterEntry> members = new NetworkList<SquadRosterEntry>();
 

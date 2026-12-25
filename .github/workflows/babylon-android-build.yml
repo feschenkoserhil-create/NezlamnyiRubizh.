@@ -47,6 +47,12 @@ jobs:
       - name: Test 100 real WebSocket clients
         working-directory: BabylonGame
         run: npm run test:load
+      - name: Install headless Chromium for 3D smoke test
+        working-directory: BabylonGame
+        run: npx playwright install --with-deps chromium
+      - name: Verify 3D world launches after online handshake
+        working-directory: BabylonGame
+        run: npm run test:browser
       - name: Build web bundle
         working-directory: BabylonGame
         run: npm run build

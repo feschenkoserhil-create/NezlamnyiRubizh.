@@ -233,6 +233,9 @@ namespace NezlamnyiRubizh.EditorTools
                 int buildingColliders = authoredBuildings.GetComponentsInChildren<MeshCollider>(true).Length;
                 if (buildingColliders < 35)
                     errors.Add("Expected collision meshes on authored buildings; found " + buildingColliders + ".");
+                int buildingLods = authoredBuildings.GetComponentsInChildren<LODGroup>(true).Length;
+                if (buildingLods != 35)
+                    errors.Add("Expected 35 distance-based building LOD groups; found " + buildingLods + ".");
             }
 
             foreach (string buildingModel in new[]
@@ -242,8 +245,11 @@ namespace NezlamnyiRubizh.EditorTools
             })
             {
                 string modelPath = "Assets/Game/Models/Buildings/" + buildingModel + ".glb";
+                string lowModelPath = "Assets/Game/Models/Buildings/" + buildingModel + "_LOD2.glb";
                 if (AssetDatabase.LoadAssetAtPath<GameObject>(modelPath) == null)
                     errors.Add("Required CC0 building model is missing or failed to import: " + modelPath);
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(lowModelPath) == null)
+                    errors.Add("Required CC0 building LOD2 model is missing or failed to import: " + lowModelPath);
             }
 
             GameObject environment = GameObject.Find("TACTICAL FORESTS AND COVER");

@@ -44,6 +44,7 @@ namespace NezlamnyiRubizh.EditorTools
 
             string prefabPath = PrefabFolder + "/" + prefabName + ".prefab";
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            float modelBottomOffset = 0f;
             if (prefab == null)
             {
             var root = new GameObject(prefabName);
@@ -65,6 +66,7 @@ namespace NezlamnyiRubizh.EditorTools
             model.transform.localScale = Vector3.one;
 
             Bounds bounds = GetBounds(model);
+            modelBottomOffset = bounds.min.y;
             var hullCollider = root.AddComponent<BoxCollider>();
             hullCollider.center = bounds.center;
             hullCollider.size = new Vector3(
@@ -142,7 +144,7 @@ namespace NezlamnyiRubizh.EditorTools
             GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             instance.name = sceneName;
             instance.transform.position = new Vector3(x,
-                terrain.SampleHeight(x, z) - bounds.min.y + 0.08f, z);
+                terrain.SampleHeight(x, z) - modelBottomOffset + 0.08f, z);
             instance.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         }
 

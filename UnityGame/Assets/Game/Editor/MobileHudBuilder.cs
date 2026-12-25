@@ -71,6 +71,8 @@ namespace NezlamnyiRubizh.EditorTools
                 new Vector2(1f, 0f), new Vector2(-315f, 145f), new Vector2(112f, 112f));
             AddAim(canvas.transform, "ПРИЦІЛ", new Vector2(1f, 0f),
                 new Vector2(-470f, 145f));
+            AddCameraViewToggle(canvas.transform, new Vector2(1f, 0f),
+                new Vector2(-625f, 145f));
             AddRadio(canvas.transform, "РАЦІЯ",
                 new Vector2(1f, 1f), new Vector2(-145f, -145f));
             AddWeaponSelect(canvas.transform, "АВТОМАТ", NezlamnyiRubizh.Combat.InfantryWeaponClass.AssaultRifle,
@@ -177,6 +179,14 @@ namespace NezlamnyiRubizh.EditorTools
                 new Vector2(112f, 112f), new Color(0.18f, 0.24f, 0.17f, 0.72f));
             go.AddComponent<TouchAimButton>();
             AddLabel(go.transform, label);
+        }
+
+        private static void AddCameraViewToggle(Transform parent, Vector2 anchor, Vector2 position)
+        {
+            GameObject go = MakeImage("ПЕРША / ТРЕТЯ ОСОБА", parent, anchor, anchor, position,
+                new Vector2(132f, 112f), new Color(0.16f, 0.22f, 0.30f, 0.78f));
+            go.AddComponent<TouchCameraViewButton>();
+            AddLabel(go.transform, "3-ТЯ ОСОБА");
         }
 
         private static void AddRadio(Transform parent, string label, Vector2 anchor, Vector2 position)

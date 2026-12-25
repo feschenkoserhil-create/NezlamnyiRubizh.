@@ -350,10 +350,11 @@ jobs:
           test -s UnityGame/Assets/Game/Models/Buildings/MilitaryGuardTower_LOD1.glb
           test -s UnityGame/Assets/Game/Models/Buildings/EarthFilledBarrier_LOD1.glb
           test -s UnityGame/Assets/Game/Models/Buildings/AircraftHangar_LOD1.glb
-          test -s UnityGame/Assets/Game/Models/Buildings/FireStation_LOD1.glb
           test -s UnityGame/Assets/Game/Models/Buildings/AbandonedFuelStation_LOD1.glb
           test -s UnityGame/Assets/Game/Models/Nature/LombardyPoplar_LOD1.glb
-          test -s UnityGame/Assets/Game/Models/Nature/CommonJuniper_LOD1.glb
+          test -s UnityGame/Assets/Game/Models/Nature/ScotsPine_LOD1.glb
+          test -s UnityGame/Assets/Game/Models/Nature/NorwaySpruce_LOD1.glb
+          test -s UnityGame/Assets/Game/Models/Nature/DeadSpruce_LOD1.glb
           test -s UnityGame/Assets/Game/Models/Nature/MossyGraniteRocks_LOD1.glb
           test -s UnityGame/Assets/Game/Models/Props/WoodenCrate_LOD1.glb
           test -s UnityGame/Assets/Game/Models/Buildings/ApartmentBlock.glb

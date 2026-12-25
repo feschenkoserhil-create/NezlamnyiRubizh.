@@ -12,7 +12,7 @@ namespace NezlamnyiRubizh.AI
     [RequireComponent(typeof(NetworkObject))]
     public sealed class NetworkCivilianPopulationDirector : NetworkBehaviour
     {
-        [SerializeField] private NetworkObject civilianPrefab;
+        [SerializeField] private NetworkObject[] civilianPrefabs = new NetworkObject[4];
         [SerializeField, Range(1, 12)] private int civiliansPerCity = 7;
         [SerializeField, Range(1, 8)] private int civiliansPerHamlet = 3;
         [SerializeField, Min(1)] private int maximumPopulation = 72;
@@ -48,9 +48,9 @@ namespace NezlamnyiRubizh.AI
 
         private IEnumerator SpawnPopulation()
         {
-            if (civilianPrefab == null)
+            if (civilianPrefabs == null || civilianPrefabs.Length == 0)
             {
-                Debug.LogError("[CivilianPopulation] Civilian prefab is not assigned; no civilians spawned.");
+                Debug.LogError("[CivilianPopulation] Civilian prefab variants are not assigned; no civilians spawned.");
                 yield break;
             }
 
@@ -85,7 +85,9 @@ namespace NezlamnyiRubizh.AI
                 if (!NavMesh.SamplePosition(candidate, out NavMeshHit hit, radius, NavMesh.AllAreas))
                     continue;
 
-                NetworkObject civilian = Instantiate(civilianPrefab, hit.position,
+                NetworkObject selectedPrefab = civilianPrefabs[Random.Range(0, civilianPrefabs.Length)];
+                if (selectedPrefab == null) continue;
+                NetworkObject civilian = Instantiate(selectedPrefab, hit.position,
                     Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
                 civilian.name = "CIVILIAN_NPC_" + civilian.NetworkObjectId;
                 civilian.Spawn(true);

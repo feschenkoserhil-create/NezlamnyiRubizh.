@@ -17,6 +17,15 @@ namespace NezlamnyiRubizh.Vehicles
         [Header("Wheel visuals")]
         [SerializeField] private Transform[] wheelMeshes;
         [SerializeField] private bool allWheelDrive = true;
+        [Header("Vehicle lighting")]
+        [SerializeField] private Renderer[] brakeLightRenderers;
+        [SerializeField] private Renderer[] reverseLightRenderers;
+        [SerializeField] private Color brakeOffColor = new Color(0.12f, 0.012f, 0.008f);
+        [SerializeField] private Color brakeOnColor = new Color(1f, 0.025f, 0.008f);
+        [SerializeField] private Color reverseOffColor = new Color(0.16f, 0.16f, 0.15f);
+        [SerializeField] private Color reverseOnColor = new Color(0.88f, 0.9f, 0.82f);
+        [SerializeField, Min(0f)] private float brakeEmission = 2.2f;
+        [SerializeField, Min(0f)] private float reverseEmission = 1.1f;
         [Header("Handling and suspension")]
         [SerializeField, Min(0f)] private float frontAntiRoll = 6200f;
         [SerializeField, Min(0f)] private float rearAntiRoll = 4800f;
@@ -30,6 +39,11 @@ namespace NezlamnyiRubizh.Vehicles
         private float steering;
         private float brake;
         private bool handbrake;
+        private MaterialPropertyBlock brakeBlock;
+        private MaterialPropertyBlock reverseBlock;
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
         public float SpeedKph => body != null ? body.linearVelocity.magnitude * 3.6f : 0f;
         public float SignedSpeedKph => body != null
@@ -41,6 +55,9 @@ namespace NezlamnyiRubizh.Vehicles
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
+            brakeBlock = new MaterialPropertyBlock();
+            reverseBlock = new MaterialPropertyBlock();
+            DiscoverVehicleLights();
             if (frontWheels == null) frontWheels = System.Array.Empty<WheelCollider>();
             if (rearWheels == null) rearWheels = System.Array.Empty<WheelCollider>();
             if (wheelMeshes == null) wheelMeshes = System.Array.Empty<Transform>();
@@ -91,6 +108,57 @@ namespace NezlamnyiRubizh.Vehicles
             if (body != null && aerodynamicDownforce > 0f)
                 body.AddForce(-transform.up * SpeedKph * aerodynamicDownforce, ForceMode.Force);
             UpdateWheelVisuals();
+            UpdateVehicleLights();
+        }
+
+        private void DiscoverVehicleLights()
+        {
+            // Imported vehicle prefabs use varied naming conventions. Auto-bind only
+            // renderers explicitly named as brake/stop or reverse lamps; never tint bodywork.
+            Renderer[] all = GetComponentsInChildren<Renderer>(true);
+            var brakes = new System.Collections.Generic.List<Renderer>();
+            var reverses = new System.Collections.Generic.List<Renderer>();
+            foreach (Renderer renderer in all)
+            {
+                if (renderer == null) continue;
+                string n = renderer.name.ToLowerInvariant();
+                if (n.Contains("brakelight") || n.Contains("brake_light") ||
+                    n.Contains("stoplight") || n.Contains("stop_light"))
+                    brakes.Add(renderer);
+                else if (n.Contains("reverselight") || n.Contains("reverse_light") ||
+                    n.Contains("backup_light"))
+                    reverses.Add(renderer);
+            }
+            if (brakeLightRenderers == null || brakeLightRenderers.Length == 0)
+                brakeLightRenderers = brakes.ToArray();
+            if (reverseLightRenderers == null || reverseLightRenderers.Length == 0)
+                reverseLightRenderers = reverses.ToArray();
+        }
+
+        private void UpdateVehicleLights()
+        {
+            bool braking = brake > 0.05f || handbrake;
+            bool reversing = SignedSpeedKph < -1.5f && throttle < -0.05f;
+            ApplyLampState(brakeLightRenderers, brakeBlock, braking ? brakeOnColor : brakeOffColor,
+                braking ? brakeEmission : 0f);
+            ApplyLampState(reverseLightRenderers, reverseBlock, reversing ? reverseOnColor : reverseOffColor,
+                reversing ? reverseEmission : 0f);
+        }
+
+        private static void ApplyLampState(Renderer[] renderers, MaterialPropertyBlock block,
+            Color color, float emission)
+        {
+            if (renderers == null || block == null) return;
+            Color emitted = color * emission;
+            foreach (Renderer renderer in renderers)
+            {
+                if (renderer == null) continue;
+                renderer.GetPropertyBlock(block);
+                block.SetColor(BaseColorId, color);
+                block.SetColor(ColorId, color);
+                block.SetColor(EmissionColorId, emitted);
+                renderer.SetPropertyBlock(block);
+            }
         }
 
         private void ConfigureWheelFriction(WheelCollider[] wheels)

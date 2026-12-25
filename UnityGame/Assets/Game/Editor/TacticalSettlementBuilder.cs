@@ -35,6 +35,8 @@ namespace NezlamnyiRubizh.EditorTools
             EnsureFolder("Assets/Game/GeneratedMeshes");
             Material road = MakeMaterial("Road_Asphalt", Asphalt);
             Material edge = MakeMaterial("Road_GravelShoulder", RoadEdge);
+            ApplyRoadPbr(road, "Asphalt016", new Vector2(12f, 133f));
+            ApplyRoadPbr(edge, "Ground002", new Vector2(11f, 101f));
             Material concrete = MakeMaterial("Building_Concrete", Concrete);
             Material brick = MakeMaterial("Building_Brick", Brick);
             Material roof = MakeMaterial("Building_Roof", Roof);
@@ -64,6 +66,57 @@ namespace NezlamnyiRubizh.EditorTools
             Hamlet(root.transform, terrain, concrete, brick, roof, glass, "СЕЛО_ЗАХІД", -720, -250, 2);
             Hamlet(root.transform, terrain, concrete, brick, roof, glass, "СЕЛО_ПІВДЕНЬ", 120, -820, 3);
             AssetDatabase.SaveAssets();
+        }
+
+        private static void ApplyRoadPbr(Material material, string textureSet, Vector2 tiling)
+        {
+            string folder = "Assets/Game/Textures/Ground/" + textureSet + "/";
+            string albedoPath = folder + textureSet + "_1K-JPG_Color.jpg";
+            string normalPath = folder + textureSet + "_1K-JPG_NormalGL.jpg";
+            Texture2D albedo = LoadRoadTexture(albedoPath, false);
+            Texture2D normal = LoadRoadTexture(normalPath, true);
+
+            if (albedo != null)
+            {
+                material.SetTexture("_BaseMap", albedo);
+                material.SetTexture("_MainTex", albedo);
+                material.SetTextureScale("_BaseMap", tiling);
+                material.SetTextureScale("_MainTex", tiling);
+                material.color = Color.white;
+                material.SetColor("_BaseColor", Color.white);
+            }
+            if (normal != null)
+            {
+                material.SetTexture("_BumpMap", normal);
+                material.SetTextureScale("_BumpMap", tiling);
+                material.SetFloat("_BumpScale", 0.65f);
+                material.EnableKeyword("_NORMALMAP");
+            }
+            material.SetFloat("_Smoothness", 0.2f);
+            material.enableInstancing = true;
+            EditorUtility.SetDirty(material);
+        }
+
+        private static Texture2D LoadRoadTexture(string path, bool normalMap)
+        {
+            if (!System.IO.File.Exists(path)) return null;
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null)
+            {
+                TextureImporterType desired = normalMap
+                    ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                bool changed = importer.textureType != desired ||
+                    importer.sRGBTexture == normalMap ||
+                    importer.wrapMode != TextureWrapMode.Repeat;
+                importer.textureType = desired;
+                importer.sRGBTexture = !normalMap;
+                importer.wrapMode = TextureWrapMode.Repeat;
+                importer.filterMode = FilterMode.Trilinear;
+                importer.anisoLevel = 8;
+                if (changed) importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         private static Material MakeMaterial(string name, Color color)
@@ -169,8 +222,11 @@ namespace NezlamnyiRubizh.EditorTools
                 BuildHouse(district.transform, "BUILDING_" + i, pos, w, depth, h, yaw,
                     (i % 3 == 0 ? brick : concrete), roof, glass, i % 4 == 0);
             }
-            AddRoad(district.transform, terrain, MakeMaterial("LocalRoad_" + name, Asphalt),
-                MakeMaterial("LocalShoulder_" + name, RoadEdge),
+            Material localRoad = MakeMaterial("LocalRoad_" + name, Asphalt);
+            Material localShoulder = MakeMaterial("LocalShoulder_" + name, RoadEdge);
+            ApplyRoadPbr(localRoad, "Asphalt016", new Vector2(4.4f, 15f));
+            ApplyRoadPbr(localShoulder, "Ground002", new Vector2(5.5f, 13.3f));
+            AddRoad(district.transform, terrain, localRoad, localShoulder,
                 new Vector2(cx - 110f, cz), new Vector2(cx + 110f, cz), 5.5f);
         }
 

@@ -5,6 +5,7 @@ using UnityEngine;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using NezlamnyiRubizh.Vehicles;
+using NezlamnyiRubizh.World;
 
 namespace NezlamnyiRubizh.EditorTools
 {
@@ -153,6 +154,7 @@ namespace NezlamnyiRubizh.EditorTools
             networkData.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<VehicleInputBridge>();
             root.AddComponent<NetworkVehicleWheelVisualSync>();
+            root.AddComponent<GroundImprintTrail>();
             AddTireDamage(root, new[] { front, rear, sidecarWheel },
                 new[] { frontVisual, rearVisual, sidecarWheelVisual.transform });
 
@@ -281,6 +283,7 @@ namespace NezlamnyiRubizh.EditorTools
             networkData.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<VehicleInputBridge>();
             root.AddComponent<NetworkVehicleWheelVisualSync>();
+            root.AddComponent<GroundImprintTrail>();
             AddTireDamage(root, front.Concat(rear).ToArray(), wheels);
 
             string prefabPath = PrefabFolder + "/" + prefabName + ".prefab";

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using NezlamnyiRubizh.Combat;
 
 namespace NezlamnyiRubizh.Player
 {
@@ -23,6 +24,7 @@ namespace NezlamnyiRubizh.Player
         private bool aiming;
         private bool firstPerson;
         private NetworkSoldierVisuals localVisuals;
+        private NetworkInfantryWeapon localWeapon;
         private Camera attachedCamera;
         private float defaultFieldOfView;
         private float currentDistance;
@@ -42,7 +44,7 @@ namespace NezlamnyiRubizh.Player
         public void SetTarget(Transform value)
         {
             target = value;
-            if (target != null) { yaw = target.eulerAngles.y; localVisuals = target.GetComponent<NetworkSoldierVisuals>(); }
+            if (target != null) { yaw = target.eulerAngles.y; localVisuals = target.GetComponent<NetworkSoldierVisuals>(); localWeapon = target.GetComponent<NetworkInfantryWeapon>(); }
         }
 
         public void AddLookInput(Vector2 delta)
@@ -74,7 +76,21 @@ namespace NezlamnyiRubizh.Player
                 1f - Mathf.Exp(-aimSharpness * Time.deltaTime));
             if (attachedCamera != null)
             {
-                float targetFov = aiming ? aimFieldOfView : defaultFieldOfView;
+                float targetFov = defaultFieldOfView;
+                if (aiming)
+                {
+                    targetFov = aimFieldOfView;
+                    if (localWeapon != null)
+                    {
+                        switch (localWeapon.SelectedWeapon)
+                        {
+                            case InfantryWeaponClass.Marksman: targetFov = 22f; break;
+                            case InfantryWeaponClass.AssaultRifle: targetFov = 42f; break;
+                            case InfantryWeaponClass.Shotgun: targetFov = 50f; break;
+                            case InfantryWeaponClass.MakarovPM: targetFov = 48f; break;
+                        }
+                    }
+                }
                 attachedCamera.fieldOfView = Mathf.Lerp(attachedCamera.fieldOfView, targetFov,
                     1f - Mathf.Exp(-aimSharpness * Time.deltaTime));
             }

@@ -6,7 +6,7 @@ using NezlamnyiRubizh.Combat;
 
 namespace NezlamnyiRubizh.UI
 {
-    /// <summary>Minimal mobile-ready entry screen for listen-host and remote client sessions.</summary>
+    /// <summary>Mobile-ready entry screen for listen-host and remote client sessions.</summary>
     public sealed class NetworkSessionMenu : MonoBehaviour
     {
         [SerializeField] private OnlineSessionController session;
@@ -109,25 +109,47 @@ namespace NezlamnyiRubizh.UI
                 return;
             }
 
+            DrawLobbyPanel();
+        }
+
+        private void DrawLobbyPanel()
+        {
+            // Keep every control inside the panel on narrow Android screens.
             float width = Mathf.Min(430f, Screen.width - 28f);
-            float height = 340f;
+            const float height = 352f;
             Rect panel = new Rect((Screen.width - width) * 0.5f,
                 (Screen.height - height) * 0.5f, width, height);
             GUI.Box(panel, "НЕЗЛАМНИЙ РУБІЖ — ОНЛАЙН");
 
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 42f, width - 36f, 24f), "IP-АДРЕСА СЕРВЕРА (ДЛЯ ПІДКЛЮЧЕННЯ)");
-            serverAddress = GUI.TextField(new Rect(panel.x + 18f, panel.y + 68f, width - 36f, 42f), serverAddress);
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 116f, 70f, 24f), "ПОРТ");
-            portText = GUI.TextField(new Rect(panel.x + 88f, panel.y + 112f, 100f, 38f), portText);
-            GUI.Label(new Rect(panel.x + 210f, panel.y + 116f, 92f, 24f), "ГРАВЦІ 2–100");
-            capacityText = GUI.TextField(new Rect(panel.x + 306f, panel.y + 112f, 92f, 38f), capacityText);
+            float left = panel.x + 18f;
+            float innerWidth = width - 36f;
+            float top = panel.y + 42f;
 
-            if (GUI.Button(new Rect(panel.x + 18f, panel.y + 160f, width - 36f, 48f), "СТВОРИТИ КІМНАТУ"))
+            GUI.Label(new Rect(left, top, innerWidth, 22f),
+                "IP-АДРЕСА СЕРВЕРА (ДЛЯ ПІДКЛЮЧЕННЯ)");
+            serverAddress = GUI.TextField(
+                new Rect(left, top + 22f, innerWidth, 40f), serverAddress);
+
+            float gap = 12f;
+            float columnWidth = (innerWidth - gap) * 0.5f;
+            float rowY = top + 70f;
+            GUI.Label(new Rect(left, rowY, columnWidth, 22f), "ПОРТ");
+            GUI.Label(new Rect(left + columnWidth + gap, rowY, columnWidth, 22f),
+                "КІЛЬКІСТЬ ГРАВЦІВ");
+            portText = GUI.TextField(
+                new Rect(left, rowY + 22f, columnWidth, 38f), portText);
+            capacityText = GUI.TextField(
+                new Rect(left + columnWidth + gap, rowY + 22f, columnWidth, 38f),
+                capacityText);
+
+            if (GUI.Button(new Rect(left, top + 174f, innerWidth, 46f),
+                "СТВОРИТИ КІМНАТУ"))
                 StartSession(true);
-            if (GUI.Button(new Rect(panel.x + 18f, panel.y + 216f, width - 36f, 48f), "ПІДКЛЮЧИТИСЯ"))
+            if (GUI.Button(new Rect(left, top + 228f, innerWidth, 46f),
+                "ПІДКЛЮЧИТИСЯ"))
                 StartSession(false);
 
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 270f, width - 36f, 24f), message);
+            GUI.Label(new Rect(left, top + 282f, innerWidth, 48f), message);
         }
 
         private void EnsureNetworkCallbacks(NetworkManager manager)
@@ -191,7 +213,8 @@ namespace NezlamnyiRubizh.UI
             session.SetServerAddress(serverAddress, port);
             if (host)
             {
-                if (!int.TryParse(capacityText, out int requestedCapacity) || requestedCapacity < 2 || requestedCapacity > 100)
+                if (!int.TryParse(capacityText, out int requestedCapacity) ||
+                    requestedCapacity < 2 || requestedCapacity > 100)
                 {
                     message = "Кількість гравців має бути від 2 до 100.";
                     return;

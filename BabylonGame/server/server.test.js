@@ -33,8 +33,11 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   child=spawn(process.execPath,["server/server.js"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port)},stdio:"ignore"});
   t.after(()=>{for(const ws of sockets)try{ws.close()}catch{};child?.kill("SIGTERM")});
   await waitForServer();
-  const [blue,red]=await Promise.all([connect("zsu"),connect("occupier")]);
+  const blue=await connect("zsu");
   assert.equal(blue.data.accepted,true);
+  const waitingState=await waitForState(blue.ws);
+  assert.equal(waitingState.match.phase,"waiting");
+  const red=await connect("occupier");
   assert.equal(red.data.accepted,true);
   assert.notEqual(blue.data.id,red.data.id);
   const state=await waitForState(blue.ws);
@@ -97,4 +100,5 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.equal(freshState.match.remaining,1200);
   assert.deepEqual(freshState.match.tickets,{zsu:300,occupier:300});
   assert.ok(freshState.sectors.every(sector=>sector.owner===null&&sector.progress===0));
+  assert.ok(freshState.vehicles.every(vehicle=>vehicle.health===vehicle.maxHealth));
 });

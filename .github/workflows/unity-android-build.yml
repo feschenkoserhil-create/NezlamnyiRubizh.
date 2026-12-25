@@ -26,9 +26,10 @@ jobs:
           SOLDIERS="UnityGame/Assets/Game/Models/Soldiers"
           WEAPONS="UnityGame/Assets/Game/Models/Weapons"
           VEHICLES="UnityGame/Assets/Game/Models/Vehicles"
+          BUILDINGS="UnityGame/Assets/Game/Models/Buildings"
           ANIMATIONS="UnityGame/Assets/Game/Animations/CC0"
           CREDITS="UnityGame/Assets/StreamingAssets"
-          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$ANIMATIONS" "$CREDITS"
+          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$BUILDINGS" "$ANIMATIONS" "$CREDITS"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/infantry-soldier.glb" -o "$SOLDIERS/InfantrySoldier.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/combat-medic.glb" -o "$SOLDIERS/CombatMedic.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/radio-operator.glb" -o "$SOLDIERS/RadioOperator.glb"
@@ -41,13 +42,21 @@ jobs:
           curl -fL --retry 3 "https://tevy.dev/models/quad-bike/v1/lod0.glb" -o "$VEHICLES/QuadBike.glb"
           curl -fL --retry 3 "https://tevy.dev/models/dune-buggy/v1/lod0.glb" -o "$VEHICLES/DuneBuggy.glb"
           curl -fL --retry 3 "https://tevy.dev/models/sport-motorcycle/v1/lod0.glb" -o "$VEHICLES/SportMotorcycle.glb"
+          # Textured CC0 architecture, using mobile-friendly LOD1 meshes.
+          curl -fL --retry 3 "https://tevy.dev/models/apartment-block/v2/lod1.glb" -o "$BUILDINGS/ApartmentBlock.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/public-housing-slab/v1/lod1.glb" -o "$BUILDINGS/PublicHousingSlab.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/corner-shop-block/v2/lod1.glb" -o "$BUILDINGS/CornerShopBlock.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/warehouse/v2/lod1.glb" -o "$BUILDINGS/SteelWarehouse.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/factory-hall/v1/lod1.glb" -o "$BUILDINGS/FactoryHall.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/village-house/v2/lod1.glb" -o "$BUILDINGS/VillageHouse.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/abandoned-warehouse/v2/lod1.glb" -o "$BUILDINGS/AbandonedWarehouse.glb"
           curl -fL --retry 3 "https://github.com/Kinemiq/free-game-animations/releases/download/v1.0/KinemIQ_Free_Animations_CC0_FBX.zip" -o /tmp/kinemiq-animations.zip
           echo "4ecea37e2117a762c8d2be10c7e0f06d9c7c9005af0f9caa64c8ce5d424efb0e  /tmp/kinemiq-animations.zip" | sha256sum -c -
           unzip -q /tmp/kinemiq-animations.zip -d "$ANIMATIONS"
           test -s "$ANIMATIONS/FBX/Idle_crouching.fbx"
           test -s "$ANIMATIONS/FBX/Walk_crouched_forwards.fbx"
           test -s "$ANIMATIONS/KinemIQ_Mannequin.fbx"
-          for file in "$SOLDIERS"/*.glb "$WEAPONS"/*.glb "$VEHICLES"/*.glb; do
+          for file in "$SOLDIERS"/*.glb "$WEAPONS"/*.glb "$VEHICLES"/*.glb "$BUILDINGS"/*.glb; do
             test -s "$file"
             size="$(wc -c < "$file")"
             test "$size" -gt 100000
@@ -77,6 +86,11 @@ jobs:
           Designated Marksman Rifle (3DAssets.dev) and Pump Shotgun (tevy.dev), CC0 1.0.
           DMR source: https://3dassets.dev/assets/fps-weapon-set-and-firing-range-dmr-1075e574
           Shotgun source: https://tevy.dev/models/pump-shotgun
+
+          BUILDINGS
+          Apartment Block, Public Housing Slab, Corner Shop Block, Steel Warehouse,
+          Factory Hall, Two-Storey Wooden House and Abandoned Warehouse by tevy.dev.
+          All models are CC0 1.0. Sources: https://tevy.dev/models/
           EOF
           mkdir -p release
           tar -czf release/NezlamnyiRubizh-FreeAssets.tar.gz -C UnityGame/Assets Game/Models Game/Animations/CC0 StreamingAssets/THIRD_PARTY_NOTICES.txt
@@ -122,6 +136,13 @@ jobs:
           test -s UnityGame/Assets/Game/Models/Vehicles/QuadBike.glb
           test -s UnityGame/Assets/Game/Models/Vehicles/DuneBuggy.glb
           test -s UnityGame/Assets/Game/Models/Vehicles/SportMotorcycle.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/ApartmentBlock.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/PublicHousingSlab.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/CornerShopBlock.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/SteelWarehouse.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/FactoryHall.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/VillageHouse.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/AbandonedWarehouse.glb
 
       - name: Verify project and required Unity license secret
         shell: bash

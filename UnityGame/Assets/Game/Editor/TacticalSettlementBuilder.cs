@@ -210,6 +210,8 @@ namespace NezlamnyiRubizh.EditorTools
                     post.GetComponent<Renderer>().sharedMaterial = edgeLine;
                     Collider postCollider = post.GetComponent<Collider>();
                     if (postCollider != null) UnityEngine.Object.DestroyImmediate(postCollider);
+                    GameObjectUtility.SetStaticEditorFlags(post,
+                        StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
                 }
             }
         }
@@ -239,6 +241,8 @@ namespace NezlamnyiRubizh.EditorTools
             line.transform.SetParent(root, false);
             line.AddComponent<MeshFilter>().sharedMesh = mesh;
             line.AddComponent<MeshRenderer>().sharedMaterial = material;
+            GameObjectUtility.SetStaticEditorFlags(line,
+                StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
         }
 
         private static void AddRoadStrip(Transform parent, TacticalWorldGenerator terrain,
@@ -293,6 +297,8 @@ namespace NezlamnyiRubizh.EditorTools
             road.transform.SetParent(parent, false);
             road.AddComponent<MeshFilter>().sharedMesh = mesh;
             road.AddComponent<MeshRenderer>().sharedMaterial = material;
+            GameObjectUtility.SetStaticEditorFlags(road,
+                StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
         }
 
         private static void District(Transform root, TacticalWorldGenerator terrain,

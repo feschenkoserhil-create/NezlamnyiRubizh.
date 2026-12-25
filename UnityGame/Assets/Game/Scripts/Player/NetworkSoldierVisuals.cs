@@ -65,7 +65,9 @@ namespace NezlamnyiRubizh.Player
         private GameObject activeWeapon;
         private ThirdPersonMotor motor;
         private CharacterController characterController;
-        private NetworkInfantryWeapon weapon;\n        private NetworkCamouflageShop camouflageShop;\n        private CamouflageSuitVisual camouflageVisual;
+        private NetworkInfantryWeapon weapon;
+        private NetworkCamouflageShop camouflageShop;
+        private CamouflageSuitVisual camouflageVisual;
         private static readonly System.Collections.Generic.Dictionary<string, Material> tapeMaterials =
             new System.Collections.Generic.Dictionary<string, Material>();
 
@@ -104,7 +106,8 @@ namespace NezlamnyiRubizh.Player
             factionIdentity = GetComponent<FactionIdentity>();
             motor = GetComponent<ThirdPersonMotor>();
             characterController = GetComponent<CharacterController>();
-            weapon = GetComponent<NetworkInfantryWeapon>();\n            camouflageShop = GetComponent<NetworkCamouflageShop>();
+            weapon = GetComponent<NetworkInfantryWeapon>();
+            camouflageShop = GetComponent<NetworkCamouflageShop>();
             if (visualRoot == null) visualRoot = transform;
         }
 
@@ -121,7 +124,9 @@ namespace NezlamnyiRubizh.Player
                     appearanceVariant.Value = SelectDefaultInfantryVariant(roster, OwnerClientId);
             }
             if (weapon == null) weapon = GetComponent<NetworkInfantryWeapon>();
-            if (weapon != null) weapon.WeaponClassChanged += OnWeaponClassChanged;\n            if (camouflageShop == null) camouflageShop = GetComponent<NetworkCamouflageShop>();\n            if (camouflageShop != null) camouflageShop.EquippedSuitChanged += OnCamouflageSuitChanged;
+            if (weapon != null) weapon.WeaponClassChanged += OnWeaponClassChanged;
+            if (camouflageShop == null) camouflageShop = GetComponent<NetworkCamouflageShop>();
+            if (camouflageShop != null) camouflageShop.EquippedSuitChanged += OnCamouflageSuitChanged;
             replicatedMoveSpeed.OnValueChanged += OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged += OnReplicatedGroundedChanged;
             replicatedStance.OnValueChanged += OnReplicatedStanceChanged;
@@ -133,7 +138,8 @@ namespace NezlamnyiRubizh.Player
         {
             bodyType.OnValueChanged -= OnBodyTypeChanged;
             appearanceVariant.OnValueChanged -= OnAppearanceVariantChanged;
-            if (weapon != null) weapon.WeaponClassChanged -= OnWeaponClassChanged;\n            if (camouflageShop != null) camouflageShop.EquippedSuitChanged -= OnCamouflageSuitChanged;
+            if (weapon != null) weapon.WeaponClassChanged -= OnWeaponClassChanged;
+            if (camouflageShop != null) camouflageShop.EquippedSuitChanged -= OnCamouflageSuitChanged;
             replicatedMoveSpeed.OnValueChanged -= OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged -= OnReplicatedGroundedChanged;
             replicatedStance.OnValueChanged -= OnReplicatedStanceChanged;
@@ -180,7 +186,11 @@ namespace NezlamnyiRubizh.Player
                 ? zsuVariants : occupierVariants;
             if (IsApprovedInfantryVariant(selected, roster)) appearanceVariant.Value = selected;
         }
-        private void OnWeaponClassChanged(InfantryWeaponClass selected) => AttachWeapon();\n        private void OnCamouflageSuitChanged(byte selected)\n        {\n            if (camouflageVisual != null) camouflageVisual.SetSuit(selected);\n        }
+        private void OnWeaponClassChanged(InfantryWeaponClass selected) => AttachWeapon();
+        private void OnCamouflageSuitChanged(byte selected)
+        {
+            if (camouflageVisual != null) camouflageVisual.SetSuit(selected);
+        }
         private void OnFactionChanged(CombatFaction previous, CombatFaction current) => RefreshVisual();
         private void OnReplicatedAnimationChanged(float previous, float current) => ApplyReplicatedAnimation();
         private void OnReplicatedGroundedChanged(bool previous, bool current) => ApplyReplicatedAnimation();

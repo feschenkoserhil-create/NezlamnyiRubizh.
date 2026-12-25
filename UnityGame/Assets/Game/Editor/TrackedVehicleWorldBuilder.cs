@@ -43,9 +43,9 @@ namespace NezlamnyiRubizh.EditorTools
                 throw new System.IO.FileNotFoundException("Tracked vehicle model is missing: " + modelPath);
 
             string prefabPath = PrefabFolder + "/" + prefabName + ".prefab";
-            GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
-            if (existing != null) AssetDatabase.DeleteAsset(prefabPath);
-
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null)
+            {
             var root = new GameObject(prefabName);
             root.AddComponent<NetworkObject>();
             root.AddComponent<NetworkTransform>();
@@ -133,14 +133,16 @@ namespace NezlamnyiRubizh.EditorTools
             root.AddComponent<NetworkVehicleWheelVisualSync>();
             root.AddComponent<GroundImprintTrail>();
 
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             Object.DestroyImmediate(root);
             if (prefab == null)
                 throw new System.InvalidOperationException("Could not save tracked vehicle prefab: " + prefabPath);
+            }
 
             GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             instance.name = sceneName;
-            instance.transform.position = new Vector3(x, terrain.SampleHeight(x, z) + 0.35f, z);
+            instance.transform.position = new Vector3(x,
+                terrain.SampleHeight(x, z) - bounds.min.y + 0.08f, z);
             instance.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         }
 

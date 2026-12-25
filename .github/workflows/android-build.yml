@@ -1,7 +1,13 @@
-name: Legacy Godot APK Build (manual only)
+name: Godot Android APK Build (free, no Unity license)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - unity-3d-foundation
+    paths:
+      - ".github/workflows/android-build.yml"
+      - "Nezlamnyi_Rubizh_Godot_4_7_2_v70_fixed.zip"
 
 permissions:
   contents: read

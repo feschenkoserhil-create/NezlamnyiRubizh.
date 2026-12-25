@@ -24,6 +24,10 @@ namespace NezlamnyiRubizh.Vehicles
 
         private readonly NetworkVariable<byte> replicatedPaintStyle = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<bool> replicatedBrakeLamp = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<bool> replicatedReverseLamp = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<ulong> driverClientId = new NetworkVariable<ulong>(
             ulong.MaxValue, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private VehicleDriveController drive;
@@ -74,6 +78,9 @@ namespace NezlamnyiRubizh.Vehicles
                 if (wheel != null) wheel.enabled = IsServer;
             driverClientId.OnValueChanged += OnDriverChanged;
             replicatedPaintStyle.OnValueChanged += OnPaintStyleChanged;
+            replicatedBrakeLamp.OnValueChanged += OnReplicatedLampChanged;
+            replicatedReverseLamp.OnValueChanged += OnReplicatedLampChanged;
+            ApplyReplicatedLampState();
             ApplyVehiclePaint(replicatedPaintStyle.Value);
             RefreshEngineAudio();
             if (IsServer && NetworkManager != null)
@@ -139,6 +146,9 @@ namespace NezlamnyiRubizh.Vehicles
             }
 
             drive.SetControls(throttle, steering, brake, handbrake);
+            replicatedBrakeLamp.Value = brake > 0.05f || handbrake;
+            replicatedReverseLamp.Value = throttle < -0.05f;
+            ApplyReplicatedLampState();
         }
 
         [Rpc(SendTo.Server, RequireOwnership = false)]
@@ -266,6 +276,14 @@ namespace NezlamnyiRubizh.Vehicles
         private void OnDriverChanged(ulong previous, ulong current) => RefreshEngineAudio();
 
         private void OnPaintStyleChanged(byte previous, byte current) => ApplyVehiclePaint(current);
+
+        private void OnReplicatedLampChanged(bool previous, bool current) => ApplyReplicatedLampState();
+
+        private void ApplyReplicatedLampState()
+        {
+            if (drive != null)
+                drive.SetReplicatedLampState(replicatedBrakeLamp.Value, replicatedReverseLamp.Value);
+        }
 
         private void ApplyVehiclePaint(byte style)
         {
@@ -399,6 +417,8 @@ namespace NezlamnyiRubizh.Vehicles
             }
             driverClientId.OnValueChanged -= OnDriverChanged;
             replicatedPaintStyle.OnValueChanged -= OnPaintStyleChanged;
+            replicatedBrakeLamp.OnValueChanged -= OnReplicatedLampChanged;
+            replicatedReverseLamp.OnValueChanged -= OnReplicatedLampChanged;
             if (vehicleAudio != null) vehicleAudio.SetEngineRunning(false);
             if (drive != null) drive.enabled = true;
             if (body != null) body.isKinematic = false;

@@ -39,7 +39,7 @@ namespace NezlamnyiRubizh.Networking
                 return;
             }
 
-            session.SetServerAddress("127.0.0.1", port);
+            session.SetServerAddress("0.0.0.0", port);
             session.SetMaxPlayers(maxPlayers);
             Debug.Log("[Nezlamnyi Rubizh] Dedicated server admission limit: " + maxPlayers + " clients.");
             if (!session.StartDedicatedServer())

@@ -309,7 +309,23 @@ namespace NezlamnyiRubizh.Vehicles
         public override void OnNetworkDespawn()
         {
             if (IsServer && NetworkManager != null)
+            {
                 NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+
+                // If the vehicle is despawned while occupied, detach its driver
+                // before the vehicle hierarchy disappears and restore player movement.
+                if (driverClientId.Value != ulong.MaxValue &&
+                    NetworkManager.ConnectedClients.TryGetValue(driverClientId.Value, out NetworkClient driver) &&
+                    driver.PlayerObject != null)
+                    ServerReleaseDriver(driver.PlayerObject);
+                else
+                {
+                    driverClientId.Value = ulong.MaxValue;
+                    throttle = steering = 0f;
+                    brake = 1f;
+                    handbrake = true;
+                }
+            }
             driverClientId.OnValueChanged -= OnDriverChanged;
             if (vehicleAudio != null) vehicleAudio.SetEngineRunning(false);
             if (drive != null) drive.enabled = true;

@@ -780,19 +780,19 @@ namespace NezlamnyiRubizh.Player
                     {
                         int gx = x / cell;
                         int gy = y / cell;
-                        int hash = Mathf.Abs((gx * 73856093) ^ (gy * 19349663) ^ (zsu ? 83492791 : 297121507));
+                        int hash = ((gx * 73856093) ^ (gy * 19349663) ^ (zsu ? 83492791 : 297121507)) & 0x7fffffff;
                         int index;
                         if (zsu)
                         {
                             // Small, hard-edged pixel blocks approximate MM-14 fabric scale.
-                            index = (hash ^ ((x / 2) * 83492791) ^ ((y / 2) * 297121507)) % palette.Length;
+                            index = ((hash ^ ((x / 2) * 83492791) ^ ((y / 2) * 297121507)) & 0x7fffffff) % palette.Length;
                         }
                         else
                         {
                             // Larger irregular patches for a subdued field/woodland textile.
                             int patchX = (x + ((gy * 5 + gx * 3) % 11)) / 13;
                             int patchY = (y + ((gx * 7 + gy * 2) % 9)) / 13;
-                            index = Mathf.Abs(hash ^ (patchX * 15485863) ^ (patchY * 32452843)) % palette.Length;
+                            index = ((hash ^ (patchX * 15485863) ^ (patchY * 32452843)) & 0x7fffffff) % palette.Length;
                         }
                         pixels[y * size + x] = palette[index];
                     }

@@ -72,7 +72,7 @@ namespace NezlamnyiRubizh.Networking
 
             // PendingClients includes connections accepted by the transport but not
             // yet synchronized, preventing simultaneous approvals from overshooting.
-            response.Approved = connected + pending <= maxPlayers;
+            response.Approved = connected + pending < maxPlayers;
             response.CreatePlayerObject = response.Approved;
             response.Pending = false;
             if (!response.Approved)

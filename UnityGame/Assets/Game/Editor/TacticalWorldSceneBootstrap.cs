@@ -150,7 +150,6 @@ namespace NezlamnyiRubizh.EditorTools
             RenderSettings.fogDensity = 0.00045f;
 
             var worldClockObject = new GameObject("NETWORK WORLD TIME - DAWN DAY DUSK NIGHT");
-            worldClockObject.AddComponent<NetworkObject>();
             var worldClock = worldClockObject.AddComponent<NetworkWorldTimeController>();
             var worldClockSerialized = new SerializedObject(worldClock);
             worldClockSerialized.FindProperty("sun").objectReferenceValue = sun;

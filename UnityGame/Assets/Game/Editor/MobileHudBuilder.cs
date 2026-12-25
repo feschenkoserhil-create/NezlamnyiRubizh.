@@ -104,6 +104,8 @@ namespace NezlamnyiRubizh.EditorTools
             AddVehicle(vehicleGroup.transform, "СІСТИ / ВИЙТИ", VehicleTouchAction.EnterOrExit,
                 new Vector2(1f, 0f), new Vector2(-315f, 455f));
 
+            canvasObject.AddComponent<OnlineConnectionPanel>();
+
             NetworkVehicleTouchHud visibility = canvasObject.AddComponent<NetworkVehicleTouchHud>();
             SetObject(visibility, "controls", vehicleCanvasGroup);
             EditorUtility.SetDirty(canvasObject);

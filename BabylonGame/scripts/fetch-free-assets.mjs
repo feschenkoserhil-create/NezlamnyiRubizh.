@@ -1,0 +1,93 @@
+import {mkdir,writeFile} from "node:fs/promises";
+import {dirname,join} from "node:path";
+
+const root=join(process.cwd(),"public","assets");
+const assets=[
+  ["soldiers/InfantrySoldier.glb","https://vinish-models.pages.dev/soldiers/infantry-soldier.glb","CC-BY-4.0"],
+  ["soldiers/CombatMedic.glb","https://vinish-models.pages.dev/soldiers/combat-medic.glb","CC-BY-4.0"],
+  ["soldiers/RadioOperator.glb","https://vinish-models.pages.dev/soldiers/radio-operator.glb","CC-BY-4.0"],
+  ["soldiers/JungleScout.glb","https://vinish-models.pages.dev/soldiers/jungle-scout.glb","CC-BY-4.0"],
+  ["soldiers/WinterSoldier.glb","https://vinish-models.pages.dev/soldiers/winter-soldier.glb","CC-BY-4.0"],
+  ["soldiers/DesertSoldier.glb","https://vinish-models.pages.dev/soldiers/desert-soldier.glb","CC-BY-4.0"],
+  ["soldiers/FieldOfficer.glb","https://vinish-models.pages.dev/soldiers/field-officer.glb","CC-BY-4.0"],
+  ["soldiers/Paratrooper.glb","https://vinish-models.pages.dev/soldiers/paratrooper.glb","CC-BY-4.0"],
+  ["soldiers/CombatEngineer.glb","https://vinish-models.pages.dev/soldiers/combat-engineer.glb","CC-BY-4.0"],
+  ["soldiers/TankCrewman.glb","https://vinish-models.pages.dev/soldiers/tank-crewman.glb","CC-BY-4.0"],
+  ["soldiers/MilitaryPilot.glb","https://vinish-models.pages.dev/soldiers/military-pilot.glb","CC-BY-4.0"],
+  ["soldiers/NavySailor.glb","https://vinish-models.pages.dev/soldiers/navy-sailor.glb","CC-BY-4.0"],
+  ["weapons/AssaultRifle.glb","https://tevy.dev/models/assault-rifle/v1/lod0.glb","CC0-1.0"],
+  ["weapons/DesignatedMarksmanRifle.glb","https://cdn.3dassets.dev/assets/19435/v1/model.glb","CC0-1.0"],
+  ["weapons/PumpShotgun.glb","https://tevy.dev/models/pump-shotgun/v1/lod0.glb","CC0-1.0"],
+  ["vehicles/MilitaryUtilityVehicle.glb","https://tevy.dev/models/military-utility-vehicle/v1/lod0.glb","CC0-1.0"],
+  ["vehicles/TrackedIFV.glb","https://tevy.dev/models/tracked-infantry-fighting-vehicle/v1/lod1.glb","CC0-1.0"],
+  ["vehicles/MainBattleTank.glb","https://tevy.dev/models/main-battle-tank/v1/lod1.glb","CC0-1.0"],
+  ["vehicles/MilitaryPickup.glb","https://tevy.dev/models/pickup-truck/v1/lod0.glb","CC0-1.0"],
+  ["vehicles/QuadBike.glb","https://tevy.dev/models/quad-bike/v1/lod0.glb","CC0-1.0"],
+  ["vehicles/DuneBuggy.glb","https://tevy.dev/models/dune-buggy/v1/lod0.glb","CC0-1.0"],
+  ["vehicles/SportMotorcycle.glb","https://tevy.dev/models/sport-motorcycle/v1/lod0.glb","CC0-1.0"],
+  ["vehicles/TowedHowitzer_LOD1.glb","https://tevy.dev/models/towed-howitzer/v1/lod1.glb","CC0-1.0"],
+  ["vehicles/ArmouredScrapTruck_LOD1.glb","https://tevy.dev/models/armoured-scrap-truck/v1/lod1.glb","CC0-1.0"],
+  ["vehicles/MilitaryTransportPlane_LOD1.glb","https://tevy.dev/models/military-transport/v1/lod1.glb","CC0-1.0"],
+  ["vehicles/LightHelicopter_LOD1.glb","https://tevy.dev/models/light-helicopter/v1/lod1.glb","CC0-1.0"],
+  ["vehicles/ReconDrone_LOD1.glb","https://tevy.dev/models/quad-rotor-recon-drone/v1/lod1.glb","CC0-1.0"],
+  ["buildings/MilitaryGuardTower_LOD1.glb","https://tevy.dev/models/military-guard-tower/v1/lod1.glb","CC0-1.0"],
+  ["buildings/EarthFilledBarrier_LOD1.glb","https://tevy.dev/models/earth-filled-barrier-block/v1/lod1.glb","CC0-1.0"],
+  ["buildings/AircraftHangar_LOD1.glb","https://tevy.dev/models/aircraft-hangar/v1/lod1.glb","CC0-1.0"],
+  ["buildings/AbandonedFuelStation_LOD1.glb","https://tevy.dev/models/abandoned-fuel-station/v1/lod1.glb","CC0-1.0"],
+  ["buildings/ApartmentBlock.glb","https://tevy.dev/models/apartment-block/v2/lod0.glb","CC0-1.0"],
+  ["buildings/ApartmentBlock_LOD2.glb","https://tevy.dev/models/apartment-block/v2/lod2.glb","CC0-1.0"],
+  ["buildings/PublicHousingSlab.glb","https://tevy.dev/models/public-housing-slab/v1/lod0.glb","CC0-1.0"],
+  ["buildings/PublicHousingSlab_LOD2.glb","https://tevy.dev/models/public-housing-slab/v1/lod2.glb","CC0-1.0"],
+  ["buildings/CornerShopBlock.glb","https://tevy.dev/models/corner-shop-block/v2/lod0.glb","CC0-1.0"],
+  ["buildings/CornerShopBlock_LOD2.glb","https://tevy.dev/models/corner-shop-block/v2/lod2.glb","CC0-1.0"],
+  ["buildings/SteelWarehouse.glb","https://tevy.dev/models/warehouse/v2/lod0.glb","CC0-1.0"],
+  ["buildings/SteelWarehouse_LOD2.glb","https://tevy.dev/models/warehouse/v2/lod2.glb","CC0-1.0"],
+  ["buildings/FactoryHall.glb","https://tevy.dev/models/factory-hall/v1/lod0.glb","CC0-1.0"],
+  ["buildings/FactoryHall_LOD2.glb","https://tevy.dev/models/factory-hall/v1/lod2.glb","CC0-1.0"],
+  ["buildings/VillageHouse.glb","https://tevy.dev/models/village-house/v2/lod0.glb","CC0-1.0"],
+  ["buildings/VillageHouse_LOD2.glb","https://tevy.dev/models/village-house/v2/lod2.glb","CC0-1.0"],
+  ["buildings/AbandonedWarehouse.glb","https://tevy.dev/models/abandoned-warehouse/v2/lod0.glb","CC0-1.0"],
+  ["buildings/AbandonedWarehouse_LOD2.glb","https://tevy.dev/models/abandoned-warehouse/v2/lod2.glb","CC0-1.0"],
+  ["nature/ScotsPine_LOD1.glb","https://tevy.dev/models/scots-pine/v1/lod1.glb","CC0-1.0"],
+  ["nature/NorwaySpruce_LOD1.glb","https://tevy.dev/models/norway-spruce/v1/lod1.glb","CC0-1.0"],
+  ["nature/LombardyPoplar_LOD1.glb","https://tevy.dev/models/lombardy-poplar/v1/lod1.glb","CC0-1.0"],
+  ["nature/DeadSpruce_LOD1.glb","https://tevy.dev/models/dead-spruce/v1/lod1.glb","CC0-1.0"],
+  ["props/WoodenCrate_LOD1.glb","https://tevy.dev/models/wooden-crate/v1/lod1.glb","CC0-1.0"],
+  ["nature/MossyGraniteRocks_LOD1.glb","https://tevy.dev/models/mossy-rocks/v1/lod1.glb","CC0-1.0"]
+];
+
+async function fetchAsset([relative,url,license]){
+  const destination=join(root,relative);
+  await mkdir(dirname(destination),{recursive:true});
+  let lastError;
+  for(let attempt=1;attempt<=4;attempt++){
+    try{
+      const response=await fetch(url,{signal:AbortSignal.timeout(45000),headers:{"user-agent":"NezlamnyiRubizh-free-asset-pipeline/1.0"}});
+      if(!response.ok)throw new Error("HTTP "+response.status);
+      const bytes=Buffer.from(await response.arrayBuffer());
+      const minimum=relative.includes("_LOD2")?50000:100000;
+      if(bytes.length<minimum)throw new Error("model unexpectedly small: "+bytes.length);
+      if(bytes.subarray(0,4).toString("ascii")!=="glTF")throw new Error("invalid GLB header");
+      await writeFile(destination,bytes);
+      return {file:relative,bytes:bytes.length,license};
+    }catch(error){lastError=error;if(attempt<4)await new Promise(resolve=>setTimeout(resolve,attempt*1500));}
+  }
+  throw new Error(relative+": "+(lastError?.message||lastError));
+}
+
+const results=[];
+let cursor=0;
+async function worker(){while(cursor<assets.length){const item=assets[cursor++];const result=await fetchAsset(item);results.push(result);console.log("PASS",result.file,result.bytes);}}
+await Promise.all(Array.from({length:4},worker));
+const credits=[
+ "# Third-party asset credits",
+ "",
+ "All soldier models below are generic fictional models, not depictions of real personnel or official insignia.",
+ "Soldier models by vinish.dev, CC BY 4.0. Attribution: Models by vinish.dev (https://vinish.dev/free-3d-models/soldiers), CC BY 4.0.",
+ "All tevy.dev models are CC0 1.0: https://tevy.dev/models/",
+ "Designated Marksman Rifle by 3DAssets.dev, CC0 1.0: https://3dassets.dev/assets/fps-weapon-set-and-firing-range-dmr-1075e574",
+ "",
+ "Downloaded GLB files are checked for binary glTF signature and minimum size. Original licenses remain applicable."
+].join("\n");
+await writeFile(join(root,"ASSET_CREDITS.md"),credits+"\n");
+console.log("PASS: downloaded and verified "+results.length+" free GLB assets.");

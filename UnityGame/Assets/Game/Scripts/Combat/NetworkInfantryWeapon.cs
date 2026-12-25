@@ -78,6 +78,7 @@ namespace NezlamnyiRubizh.Combat
         private LineRenderer activeTracer;
         private Coroutine tracerRoutine;
 
+        private readonly RaycastHit[] serverHitBuffer = new RaycastHit[32];
         private float nextAllowedShot;
         // Rate-limit every incoming fire RPC, including malformed/forged requests,
         // before doing vector validation and physics-related work.
@@ -263,21 +264,29 @@ namespace NezlamnyiRubizh.Combat
 
         private Vector3 ApplyServerRay(Vector3 origin, Vector3 direction, float range, float damage)
         {
-            RaycastHit[] hits = Physics.RaycastAll(origin, direction, range, hitMask,
-                QueryTriggerInteraction.Ignore);
-            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
-            foreach (RaycastHit hit in hits)
+            int hitCount = Physics.RaycastNonAlloc(origin, direction, serverHitBuffer, range,
+                hitMask, QueryTriggerInteraction.Ignore);
+            int nearestIndex = -1;
+            float nearestDistance = range;
+            for (int i = 0; i < hitCount; i++)
             {
-                if (hit.collider == null || hit.collider.transform.IsChildOf(transform.root))
-                    continue;
-                CombatHealth target = hit.collider.GetComponentInParent<CombatHealth>();
-                FactionIdentity targetFaction = hit.collider.GetComponentInParent<FactionIdentity>();
-                if (target != null && !target.IsDead &&
-                    (faction == null || targetFaction == null || !faction.IsFriendlyTo(targetFaction)))
-                    target.ApplyServerDamage(damage, OwnerClientId);
-                return hit.point;
+                RaycastHit candidate = serverHitBuffer[i];
+                if (candidate.collider == null ||
+                    candidate.collider.transform.IsChildOf(transform.root) ||
+                    candidate.distance >= nearestDistance) continue;
+                nearestDistance = candidate.distance;
+                nearestIndex = i;
             }
-            return origin + direction * range;
+
+            if (nearestIndex < 0) return origin + direction * range;
+
+            RaycastHit hit = serverHitBuffer[nearestIndex];
+            CombatHealth target = hit.collider.GetComponentInParent<CombatHealth>();
+            FactionIdentity targetFaction = hit.collider.GetComponentInParent<FactionIdentity>();
+            if (target != null && !target.IsDead &&
+                (faction == null || targetFaction == null || !faction.IsFriendlyTo(targetFaction)))
+                target.ApplyServerDamage(damage, OwnerClientId);
+            return hit.point;
         }
 
         private void OnReplicatedShot(int previous, int current)

@@ -581,6 +581,20 @@ namespace NezlamnyiRubizh.Player
             // Arm-mounted radio/medical details and knee protection with securing straps.
             if (leftUpperArm != null)
             {
+                // A stitched faction identifier patch sits on the upper sleeve;
+                // it is separate from the colored recognition tape around the arm.
+                Material patchBacking = GetEquipmentMaterial(new Color(0.055f, 0.065f, 0.055f));
+                Material patchPrimary = GetEquipmentMaterial(zsu
+                    ? new Color(0.035f, 0.22f, 0.62f) : new Color(0.72f, 0.055f, 0.045f));
+                Material patchSecondary = GetEquipmentMaterial(zsu
+                    ? new Color(0.95f, 0.76f, 0.08f) : new Color(0.88f, 0.88f, 0.82f));
+                AddEquipmentPart(leftUpperArm, "FACTION_SLEEVE_PATCH_BACKING", PrimitiveType.Cube,
+                    new Vector3(0f, 0.015f, 0.091f), new Vector3(0.105f, 0.075f, 0.014f), patchBacking);
+                AddEquipmentPart(leftUpperArm, "FACTION_SLEEVE_PATCH_PRIMARY", PrimitiveType.Cube,
+                    new Vector3(0f, 0.034f, 0.100f), new Vector3(0.091f, 0.027f, 0.006f), patchPrimary);
+                AddEquipmentPart(leftUpperArm, "FACTION_SLEEVE_PATCH_SECONDARY", PrimitiveType.Cube,
+                    new Vector3(0f, -0.004f, 0.100f), new Vector3(0.091f, 0.027f, 0.006f), patchSecondary);
+
                 AddEquipmentPart(leftUpperArm, "SHOULDER_RADIO_HOUSING", PrimitiveType.Cube,
                     new Vector3(0f, 0.015f, 0.065f), new Vector3(0.085f, 0.14f, 0.065f), polymer);
                 AddEquipmentPart(leftUpperArm, "SHOULDER_RADIO_SCREEN", PrimitiveType.Cube,

@@ -4,7 +4,7 @@ import {randomUUID} from "node:crypto";
 const port=Number(process.env.PORT||7777),maxPlayers=100,clients=new Map();
 const http=createServer((req,res)=>{if(req.method!=="GET"||(req.url!=="/"&&req.url!=="/health")){res.writeHead(404);res.end();return}res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});res.end(JSON.stringify({game:"Nezlamnyi Rubizh",mode:"online-only",players:[...clients.values()].filter(p=>p.joined).length,maxPlayers,protocol:1}))});
 const wss=new WebSocketServer({server:http,maxPayload:1024});
-function send(ws,data){if(ws.readyState===1)ws.send(JSON.stringify(data))}
+function send(ws,data){if(ws?.readyState===1)ws.send(JSON.stringify(data))}
 function broadcast(){const players=[...clients.values()].filter(p=>p.joined).map(p=>({id:p.id,x:p.x,z:p.z,yaw:p.yaw,faction:p.faction,health:p.health,kills:p.kills,alive:p.alive}));const packet=JSON.stringify({type:"state",players});for(const c of wss.clients)if(c.readyState===1) c.send(packet)}
 function nearestTarget(shooter){let best=null,bestDist=38;for(const p of clients.values()){if(!p.joined||!p.alive||p.id===shooter.id||p.faction===shooter.faction)continue;const dx=p.x-shooter.x,dz=p.z-shooter.z,d=Math.hypot(dx,dz);if(d>bestDist)continue;const angle=Math.atan2(dx,dz),diff=Math.atan2(Math.sin(angle-shooter.yaw),Math.cos(angle-shooter.yaw));if(Math.abs(diff)>.105)continue;if(d<bestDist){best=p;bestDist=d}}return best}
 wss.on("connection",ws=>{if(clients.size>=maxPlayers){send(ws,{type:"reject",reason:"Сервер заповнений"});ws.close(1013);return}

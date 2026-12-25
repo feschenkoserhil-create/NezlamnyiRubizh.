@@ -64,6 +64,18 @@ namespace NezlamnyiRubizh.EditorTools
             if (Object.FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None).Length != 16)
                 errors.Add("Expected exactly 16 networked sector capture points.");
 
+            NetworkProximityMine[] mines =
+                Object.FindObjectsByType<NetworkProximityMine>(FindObjectsSortMode.None);
+            if (mines.Length != 12)
+                errors.Add("Expected exactly 12 networked 3D proximity mines (six per faction).");
+            foreach (NetworkProximityMine mine in mines)
+            {
+                if (mine.GetComponent<NetworkObject>() == null)
+                    errors.Add("A 3D mine is missing its NetworkObject: " + mine.name);
+                if (mine.GetComponentInChildren<Renderer>(true) == null)
+                    errors.Add("A networked mine is missing its 3D visual model: " + mine.name);
+            }
+
             // Heavy vehicles must exist as actual networked, physics-driven 3D scene
             // objects. A decorative mesh or an unregistered prefab is not sufficient.
             foreach (string vehicleName in new[]

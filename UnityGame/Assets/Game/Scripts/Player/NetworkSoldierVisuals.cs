@@ -460,53 +460,133 @@ namespace NezlamnyiRubizh.Player
             if (activeVisual == null) return;
 
             bool zsu = factionIdentity != null && factionIdentity.Faction == CombatFaction.ZSU;
-            Color kitColor = zsu ? new Color(0.20f, 0.25f, 0.17f) : new Color(0.22f, 0.20f, 0.17f);
-            Color darkColor = new Color(0.12f, 0.13f, 0.11f);
-            Material kit = GetEquipmentMaterial(kitColor);
-            Material dark = GetEquipmentMaterial(darkColor);
+            Color fabric = zsu ? new Color(0.19f, 0.24f, 0.16f) : new Color(0.23f, 0.21f, 0.18f);
+            Color webbing = zsu ? new Color(0.12f, 0.16f, 0.11f) : new Color(0.15f, 0.14f, 0.13f);
+            Color hard = new Color(0.075f, 0.085f, 0.075f);
+            Color buckle = new Color(0.27f, 0.27f, 0.22f);
+            Material cloth = GetEquipmentMaterial(fabric);
+            Material straps = GetEquipmentMaterial(webbing);
+            Material polymer = GetEquipmentMaterial(hard);
+            Material hardware = GetEquipmentMaterial(buckle);
 
-            Transform head = FindBone(activeVisual.transform, "head", "head");
-            Transform chest = FindBone(activeVisual.transform, "spine2", "spine_03");
-            if (chest == null) chest = FindBone(activeVisual.transform, "spine", "spine");
-            Transform pelvis = FindBone(activeVisual.transform, "hips", "pelvis");
-            Transform leftUpperArm = FindBone(activeVisual.transform, "leftarm", "upperarm_l");
-            Transform leftLowerLeg = FindBone(activeVisual.transform, "leftleg", "calf_l");
-            Transform rightLowerLeg = FindBone(activeVisual.transform, "rightleg", "calf_r");
+            Transform root = activeVisual.transform;
+            Transform head = FindBone(root, "head", "head");
+            Transform chest = FindBone(root, "spine2", "spine_03");
+            if (chest == null) chest = FindBone(root, "spine", "spine");
+            Transform pelvis = FindBone(root, "hips", "pelvis");
+            Transform leftUpperArm = FindBone(root, "upperarm_l", "leftarm");
+            Transform leftLowerArm = FindBone(root, "lowerarm_l", "leftforearm");
+            Transform leftThigh = FindBone(root, "thigh_l", "leftupleg");
+            Transform leftCalf = FindBone(root, "calf_l", "leftleg");
+            Transform rightCalf = FindBone(root, "calf_r", "rightleg");
 
+            // Combat helmet: shell, rolled rim, side rails, chin strap and front NVG mount.
             if (head != null)
             {
-                AddEquipmentPart(head, "FIELD_HELMET", PrimitiveType.Sphere,
-                    new Vector3(0f, 0.105f, 0f), new Vector3(0.235f, 0.19f, 0.245f), kit);
-                AddEquipmentPart(head, "HELMET_FRONT_MOUNT", PrimitiveType.Cube,
-                    new Vector3(0f, 0.015f, 0.115f), new Vector3(0.075f, 0.045f, 0.035f), dark);
+                AddEquipmentPart(head, "BALLISTIC_HELMET_SHELL", PrimitiveType.Sphere,
+                    new Vector3(0f, 0.105f, -0.005f), new Vector3(0.235f, 0.19f, 0.245f), cloth);
+                AddEquipmentPart(head, "HELMET_FRONT_BRIM", PrimitiveType.Cube,
+                    new Vector3(0f, 0.045f, 0.105f), new Vector3(0.205f, 0.025f, 0.075f), straps);
+                AddEquipmentPart(head, "HELMET_NAPE", PrimitiveType.Cube,
+                    new Vector3(0f, -0.055f, -0.105f), new Vector3(0.19f, 0.07f, 0.07f), straps);
+                AddEquipmentPart(head, "NVG_MOUNT", PrimitiveType.Cube,
+                    new Vector3(0f, 0.02f, 0.135f), new Vector3(0.075f, 0.055f, 0.035f), hardware);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    AddEquipmentPart(head, "HELMET_RAIL_" + side, PrimitiveType.Cube,
+                        new Vector3(side * 0.112f, 0.005f, 0.015f), new Vector3(0.025f, 0.045f, 0.13f), polymer);
+                    AddEquipmentPart(head, "CHIN_STRAP_" + side, PrimitiveType.Capsule,
+                        new Vector3(side * 0.09f, -0.105f, 0.035f), new Vector3(0.018f, 0.07f, 0.018f), straps);
+                }
             }
+
+            // Plate carrier with shoulder straps, cummerbund and individual MOLLE pouches.
             if (chest != null)
             {
-                AddEquipmentPart(chest, "PLATE_CARRIER", PrimitiveType.Cube,
-                    new Vector3(0f, 0f, 0.075f), new Vector3(0.34f, 0.34f, 0.13f), kit);
+                AddEquipmentPart(chest, "PLATE_CARRIER_FRONT", PrimitiveType.Cube,
+                    new Vector3(0f, -0.005f, 0.078f), new Vector3(0.33f, 0.32f, 0.105f), cloth);
+                AddEquipmentPart(chest, "BALLISTIC_PLATE", PrimitiveType.Cube,
+                    new Vector3(0f, -0.005f, 0.092f), new Vector3(0.285f, 0.275f, 0.025f), straps);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    AddEquipmentPart(chest, "CARRIER_SHOULDER_STRAP_" + side, PrimitiveType.Cube,
+                        new Vector3(side * 0.105f, 0.145f, 0.02f), new Vector3(0.065f, 0.19f, 0.07f), straps);
+                    AddEquipmentPart(chest, "CUMMERBUND_" + side, PrimitiveType.Cube,
+                        new Vector3(side * 0.17f, -0.015f, -0.005f), new Vector3(0.075f, 0.24f, 0.12f), cloth);
+                    AddEquipmentPart(chest, "SIDE_MOLLE_" + side, PrimitiveType.Cube,
+                        new Vector3(side * 0.19f, -0.015f, 0.06f), new Vector3(0.045f, 0.19f, 0.025f), straps);
+                }
+                for (int i = 0; i < 3; i++)
+                {
+                    float x = (i - 1) * 0.092f;
+                    AddEquipmentPart(chest, "RIFLE_MAG_POUCH_" + i, PrimitiveType.Cube,
+                        new Vector3(x, -0.105f, 0.145f), new Vector3(0.078f, 0.125f, 0.075f), straps);
+                    AddEquipmentPart(chest, "MAG_POUCH_FLAP_" + i, PrimitiveType.Cube,
+                        new Vector3(x, -0.045f, 0.185f), new Vector3(0.078f, 0.035f, 0.012f), cloth);
+                }
+                AddEquipmentPart(chest, "ADMIN_CHEST_POUCH", PrimitiveType.Cube,
+                    new Vector3(-0.13f, 0.105f, 0.145f), new Vector3(0.095f, 0.075f, 0.065f), straps);
                 AddEquipmentPart(chest, "RADIO_POUCH", PrimitiveType.Cube,
-                    new Vector3(-0.19f, 0.105f, 0.065f), new Vector3(0.085f, 0.15f, 0.09f), dark);
-                AddEquipmentPart(chest, "CHEST_MAGAZINE_POUCH_LEFT", PrimitiveType.Cube,
-                    new Vector3(-0.105f, -0.105f, 0.105f), new Vector3(0.075f, 0.13f, 0.075f), dark);
-                AddEquipmentPart(chest, "CHEST_MAGAZINE_POUCH_RIGHT", PrimitiveType.Cube,
-                    new Vector3(0.105f, -0.105f, 0.105f), new Vector3(0.075f, 0.13f, 0.075f), dark);
+                    new Vector3(0.19f, 0.105f, 0.055f), new Vector3(0.075f, 0.15f, 0.09f), straps);
+                AddEquipmentPart(chest, "RADIO_ANTENNA", PrimitiveType.Cylinder,
+                    new Vector3(0.205f, 0.21f, 0.025f), new Vector3(0.009f, 0.11f, 0.009f), polymer);
+                AddEquipmentPart(chest, "CARRIER_DRAG_HANDLE", PrimitiveType.Cube,
+                    new Vector3(0f, 0.19f, -0.045f), new Vector3(0.11f, 0.025f, 0.025f), hard);
             }
+
+            // Assault pack, lid, compression straps and side utility pockets.
             if (pelvis != null)
             {
-                AddEquipmentPart(pelvis, "FIELD_BACKPACK", PrimitiveType.Cube,
-                    new Vector3(0f, 0.12f, -0.15f), new Vector3(0.29f, 0.34f, 0.17f), kit);
-                AddEquipmentPart(pelvis, "UTILITY_BELT_POUCH", PrimitiveType.Cube,
-                    new Vector3(0.19f, -0.04f, 0.025f), new Vector3(0.11f, 0.12f, 0.09f), dark);
+                AddEquipmentPart(pelvis, "ASSAULT_BACKPACK", PrimitiveType.Cube,
+                    new Vector3(0f, 0.14f, -0.145f), new Vector3(0.30f, 0.34f, 0.17f), cloth);
+                AddEquipmentPart(pelvis, "BACKPACK_TOP_LID", PrimitiveType.Sphere,
+                    new Vector3(0f, 0.30f, -0.145f), new Vector3(0.30f, 0.105f, 0.18f), straps);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    AddEquipmentPart(pelvis, "BACKPACK_SIDE_POUCH_" + side, PrimitiveType.Capsule,
+                        new Vector3(side * 0.16f, 0.12f, -0.145f), new Vector3(0.07f, 0.18f, 0.075f), straps);
+                    AddEquipmentPart(pelvis, "BACKPACK_COMPRESSION_STRAP_" + side, PrimitiveType.Cube,
+                        new Vector3(side * 0.105f, 0.13f, -0.045f), new Vector3(0.025f, 0.27f, 0.018f), hardware);
+                }
+                AddEquipmentPart(pelvis, "FIELD_BELT", PrimitiveType.Cylinder,
+                    new Vector3(0f, -0.045f, 0.005f), new Vector3(0.31f, 0.025f, 0.20f), straps);
+                AddEquipmentPart(pelvis, "BELT_BUCKLE", PrimitiveType.Cube,
+                    new Vector3(0f, -0.045f, 0.11f), new Vector3(0.065f, 0.045f, 0.025f), hardware);
+                AddEquipmentPart(pelvis, "UTILITY_POUCH_LEFT", PrimitiveType.Cube,
+                    new Vector3(-0.20f, -0.035f, 0.035f), new Vector3(0.10f, 0.13f, 0.09f), straps);
+                AddEquipmentPart(pelvis, "IFAK_POUCH_RIGHT", PrimitiveType.Cube,
+                    new Vector3(0.20f, -0.035f, 0.035f), new Vector3(0.10f, 0.13f, 0.09f), straps);
             }
+
+            // Arm-mounted radio/medical details and knee protection with securing straps.
             if (leftUpperArm != null)
-                AddEquipmentPart(leftUpperArm, "SHOULDER_RADIO", PrimitiveType.Cube,
-                    new Vector3(0f, 0.015f, 0.055f), new Vector3(0.095f, 0.16f, 0.065f), dark);
-            if (leftLowerLeg != null)
-                AddEquipmentPart(leftLowerLeg, "LEFT_KNEE_PAD", PrimitiveType.Cube,
-                    new Vector3(0f, 0f, 0.075f), new Vector3(0.15f, 0.17f, 0.07f), dark);
-            if (rightLowerLeg != null)
-                AddEquipmentPart(rightLowerLeg, "RIGHT_KNEE_PAD", PrimitiveType.Cube,
-                    new Vector3(0f, 0f, 0.075f), new Vector3(0.15f, 0.17f, 0.07f), dark);
+            {
+                AddEquipmentPart(leftUpperArm, "SHOULDER_RADIO_HOUSING", PrimitiveType.Cube,
+                    new Vector3(0f, 0.015f, 0.065f), new Vector3(0.085f, 0.14f, 0.065f), polymer);
+                AddEquipmentPart(leftUpperArm, "SHOULDER_RADIO_SCREEN", PrimitiveType.Cube,
+                    new Vector3(0f, 0.02f, 0.101f), new Vector3(0.05f, 0.055f, 0.008f), hardware);
+            }
+            if (leftLowerArm != null)
+                AddEquipmentPart(leftLowerArm, "WRIST_COMPASS", PrimitiveType.Cube,
+                    new Vector3(0f, -0.015f, 0.045f), new Vector3(0.075f, 0.055f, 0.035f), polymer);
+            if (leftThigh != null)
+                AddEquipmentPart(leftThigh, "DROP_LEG_POUCH", PrimitiveType.Cube,
+                    new Vector3(-0.105f, -0.12f, 0.075f), new Vector3(0.105f, 0.17f, 0.075f), straps);
+            AddKneeProtection(leftCalf, "LEFT");
+            AddKneeProtection(rightCalf, "RIGHT");
+        }
+
+        private void AddKneeProtection(Transform leg, string side)
+        {
+            if (leg == null) return;
+            Material pad = GetEquipmentMaterial(new Color(0.085f, 0.095f, 0.085f));
+            Material strap = GetEquipmentMaterial(new Color(0.16f, 0.17f, 0.14f));
+            AddEquipmentPart(leg, side + "_KNEE_PAD_SHELL", PrimitiveType.Sphere,
+                new Vector3(0f, 0.02f, 0.075f), new Vector3(0.15f, 0.16f, 0.055f), pad);
+            AddEquipmentPart(leg, side + "_KNEE_PAD_UPPER_STRAP", PrimitiveType.Cube,
+                new Vector3(0f, 0.075f, 0.035f), new Vector3(0.16f, 0.025f, 0.025f), strap);
+            AddEquipmentPart(leg, side + "_KNEE_PAD_LOWER_STRAP", PrimitiveType.Cube,
+                new Vector3(0f, -0.055f, 0.035f), new Vector3(0.16f, 0.025f, 0.025f), strap);
         }
 
         private void ClearEquipmentVisuals()

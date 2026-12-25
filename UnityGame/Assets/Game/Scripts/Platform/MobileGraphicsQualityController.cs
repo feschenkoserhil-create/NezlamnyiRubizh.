@@ -82,13 +82,21 @@ namespace NezlamnyiRubizh.Platform
 
         private static DeviceTier DetectTier()
         {
-            int memory = SystemInfo.graphicsMemorySize;
+            // Android drivers often report graphicsMemorySize as 0 or a small
+            // placeholder even when the device has shared system/GPU memory.
+            // Use total RAM as a fallback instead of incorrectly forcing capable
+            // phones into the lowest graphics profile.
+            int graphicsMemory = SystemInfo.graphicsMemorySize;
+            int systemMemory = SystemInfo.systemMemorySize;
             int shader = SystemInfo.graphicsShaderLevel;
             int cores = SystemInfo.processorCount;
+            int effectiveMemory = graphicsMemory >= 1024
+                ? graphicsMemory
+                : Mathf.RoundToInt(systemMemory * 0.45f);
 
-            if (memory >= 4096 && shader >= 45 && cores >= 8)
+            if (effectiveMemory >= 4096 && systemMemory >= 8192 && shader >= 45 && cores >= 8)
                 return DeviceTier.High;
-            if (memory >= 2048 && shader >= 35 && cores >= 6)
+            if (effectiveMemory >= 2048 && systemMemory >= 4096 && shader >= 35 && cores >= 6)
                 return DeviceTier.Balanced;
             return DeviceTier.Performance;
         }

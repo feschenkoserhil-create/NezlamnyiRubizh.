@@ -13,10 +13,30 @@ namespace NezlamnyiRubizh.Player
     {
         [SerializeField] private FactionIdentity identity;
         [SerializeField] private bool allowOccupierSelection = true;
+        private readonly NetworkVariable<bool> factionLockedThisLife = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Owner, NetworkVariableWritePermission.Server);
+        private CombatHealth health;
 
         private void Awake()
         {
             if (identity == null) identity = GetComponent<FactionIdentity>();
+            health = GetComponent<CombatHealth>();
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            if (health == null) health = GetComponent<CombatHealth>();
+            if (IsServer && health != null) health.Died += HandleDeath;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (health != null) health.Died -= HandleDeath;
+        }
+
+        private void HandleDeath()
+        {
+            if (IsServer) factionLockedThisLife.Value = false;
         }
 
         public void SelectZsu()
@@ -39,7 +59,8 @@ namespace NezlamnyiRubizh.Player
         private void RequestFactionRpc(byte requestedFaction, RpcParams rpcParams = default)
         {
             if (!IsServer || identity == null ||
-                rpcParams.Receive.SenderClientId != OwnerClientId) return;
+                rpcParams.Receive.SenderClientId != OwnerClientId ||
+                (factionLockedThisLife.Value && (health == null || !health.IsDead))) return;
 
             bool accepted = false;
             if (requestedFaction == (byte)UnitBranch.ZSU)
@@ -62,6 +83,9 @@ namespace NezlamnyiRubizh.Player
             }
 
             if (!accepted) return;
+            // A living player cannot switch sides repeatedly to evade combat or
+            // teleport between faction spawns. A death unlocks the next-life choice.
+            factionLockedThisLife.Value = true;
 
             NetworkSquadRoster roster = FindFirstObjectByType<NetworkSquadRoster>();
             if (roster != null) roster.RefreshPlayer(OwnerClientId);

@@ -18,10 +18,10 @@ function findNearbyClearPosition(x,z,excludeId=null){
 function findSpawnPosition(faction,excludeId=null){
  const centerX=faction==="zsu"?-700:700,active=allPlayers().filter(p=>p.alive&&p.faction===faction&&p.id!==excludeId);
  const candidates=[{x:centerX,z:0}];
- for(let ring=1;ring<=8;ring++){
-  const radius=ring*5.5;
-  for(let slot=0;slot<8;slot++){
-   const angle=slot*Math.PI/4+(ring%2)*Math.PI/8;
+ for(let ring=1;ring<=20;ring++){
+  const radius=ring*5;
+  for(let slot=0;slot<16;slot++){
+   const angle=slot*Math.PI/8+(ring%2)*Math.PI/16;
    candidates.push({x:centerX+Math.cos(angle)*radius,z:Math.sin(angle)*radius});
   }
  }

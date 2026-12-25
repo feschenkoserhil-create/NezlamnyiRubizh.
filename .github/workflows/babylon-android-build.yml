@@ -52,7 +52,7 @@ jobs:
       - name: Test online game server
         working-directory: BabylonGame
         run: npm test
-      - name: Test 100 real WebSocket clients
+      - name: Test 100 simulated WebSocket clients
         working-directory: BabylonGame
         run: npm run test:load
       - name: Install headless Chromium for 3D smoke test

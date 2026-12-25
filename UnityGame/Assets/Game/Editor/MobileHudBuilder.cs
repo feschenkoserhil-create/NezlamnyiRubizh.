@@ -129,6 +129,7 @@ namespace NezlamnyiRubizh.EditorTools
             SetObject(visibility, "controls", vehicleCanvasGroup);
             canvasObject.AddComponent<NezlamnyiRubizh.UI.FrontlineCampaignHud>();
             canvasObject.AddComponent<NezlamnyiRubizh.UI.NearbySectorHud>();
+            canvasObject.AddComponent<NezlamnyiRubizh.UI.SquadRosterHud>();
             EditorUtility.SetDirty(canvasObject);
         }
 

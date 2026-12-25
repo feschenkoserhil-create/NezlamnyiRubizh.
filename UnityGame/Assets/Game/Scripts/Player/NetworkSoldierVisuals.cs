@@ -662,7 +662,15 @@ namespace NezlamnyiRubizh.Player
         private void ClearEquipmentVisuals()
         {
             for (int i = 0; i < equipmentVisuals.Count; i++)
-                if (equipmentVisuals[i] != null) Destroy(equipmentVisuals[i]);
+            {
+                GameObject visual = equipmentVisuals[i];
+                if (visual == null) continue;
+                MeshFilter filter = visual.GetComponent<MeshFilter>();
+                if (filter != null && filter.sharedMesh != null &&
+                    filter.sharedMesh.name.StartsWith("Combined_FieldKit_"))
+                    Destroy(filter.sharedMesh);
+                Destroy(visual);
+            }
             equipmentVisuals.Clear();
         }
 

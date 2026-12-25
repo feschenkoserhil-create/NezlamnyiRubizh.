@@ -336,7 +336,8 @@ namespace NezlamnyiRubizh.Player
                     bool clothing = slot.Contains("cloth") || slot.Contains("uniform") ||
                         slot.Contains("fabric") || slot.Contains("shirt") || slot.Contains("pants") ||
                         slot.Contains("trouser") || slot.Contains("body") || slot.Contains("jacket") ||
-                        slot.Contains("camo") || slot.Contains("material_0");
+                        slot.Contains("camo") || slot.Contains("shirt") ||
+                        slot.Contains("dress") || slot.Contains("material_0");
                     bool protectedPart = slot.Contains("skin") || slot.Contains("face") ||
                         slot.Contains("eye") || slot.Contains("boot") || slot.Contains("shoe") ||
                         slot.Contains("metal") || slot.Contains("weapon") || slot.Contains("helmet") ||

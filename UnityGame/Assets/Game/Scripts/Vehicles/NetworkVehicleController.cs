@@ -22,6 +22,8 @@ namespace NezlamnyiRubizh.Vehicles
         [SerializeField] private Transform driverSeat;
         [SerializeField] private Transform exitPoint;
 
+        private readonly NetworkVariable<byte> replicatedPaintStyle = new NetworkVariable<byte>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<ulong> driverClientId = new NetworkVariable<ulong>(
             ulong.MaxValue, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private VehicleDriveController drive;
@@ -35,6 +37,8 @@ namespace NezlamnyiRubizh.Vehicles
         private float nextServerHornAt;
         private float lastServerInputAt;
         private bool driverInputTimedOut;
+        private Renderer[] paintRenderers;
+        private MaterialPropertyBlock paintBlock;
 
         public bool IsOccupied => driverClientId.Value != ulong.MaxValue;
         public ulong DriverClientId => driverClientId.Value;
@@ -45,6 +49,8 @@ namespace NezlamnyiRubizh.Vehicles
             drive = GetComponent<VehicleDriveController>();
             body = GetComponent<Rigidbody>();
             if (vehicleAudio == null) vehicleAudio = GetComponentInChildren<VehicleAudio>();
+            paintRenderers = GetComponentsInChildren<Renderer>(true);
+            paintBlock = new MaterialPropertyBlock();
         }
 
         public override void OnNetworkSpawn()
@@ -61,6 +67,8 @@ namespace NezlamnyiRubizh.Vehicles
             foreach (WheelCollider wheel in wheelColliders)
                 if (wheel != null) wheel.enabled = IsServer;
             driverClientId.OnValueChanged += OnDriverChanged;
+            replicatedPaintStyle.OnValueChanged += OnPaintStyleChanged;
+            ApplyVehiclePaint(replicatedPaintStyle.Value);
             RefreshEngineAudio();
             if (IsServer && NetworkManager != null)
                 NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
@@ -164,6 +172,8 @@ namespace NezlamnyiRubizh.Vehicles
             }
 
             driverClientId.Value = sender;
+            NetworkAccountCosmetics accountCosmetics = client.PlayerObject.GetComponent<NetworkAccountCosmetics>();
+            replicatedPaintStyle.Value = accountCosmetics != null ? (byte)accountCosmetics.EquippedVehiclePaint : 0;
             lastServerInputAt = Time.unscaledTime;
             driverInputTimedOut = false;
             client.PlayerObject.transform.SetPositionAndRotation(driverSeat.position, driverSeat.rotation);
@@ -249,6 +259,26 @@ namespace NezlamnyiRubizh.Vehicles
 
         private void OnDriverChanged(ulong previous, ulong current) => RefreshEngineAudio();
 
+        private void OnPaintStyleChanged(byte previous, byte current) => ApplyVehiclePaint(current);
+
+        private void ApplyVehiclePaint(byte style)
+        {
+            if (paintRenderers == null) paintRenderers = GetComponentsInChildren<Renderer>(true);
+            if (paintBlock == null) paintBlock = new MaterialPropertyBlock();
+            Color tint = style == 1 ? new Color(0.22f, 0.30f, 0.18f) :
+                style == 2 ? new Color(0.62f, 0.48f, 0.29f) :
+                style == 3 ? new Color(0.78f, 0.82f, 0.84f) :
+                style == 4 ? new Color(0.10f, 0.11f, 0.12f) : Color.white;
+            foreach (Renderer target in paintRenderers)
+            {
+                if (target == null) continue;
+                target.GetPropertyBlock(paintBlock);
+                paintBlock.SetColor("_Color", tint);
+                paintBlock.SetColor("_BaseColor", tint);
+                target.SetPropertyBlock(paintBlock);
+            }
+        }
+
         private void RefreshEngineAudio()
         {
             if (vehicleAudio != null) vehicleAudio.SetEngineRunning(driverClientId.Value != ulong.MaxValue);
@@ -330,6 +360,7 @@ namespace NezlamnyiRubizh.Vehicles
                 }
             }
             driverClientId.OnValueChanged -= OnDriverChanged;
+            replicatedPaintStyle.OnValueChanged -= OnPaintStyleChanged;
             if (vehicleAudio != null) vehicleAudio.SetEngineRunning(false);
             if (drive != null) drive.enabled = true;
             if (body != null) body.isKinematic = false;

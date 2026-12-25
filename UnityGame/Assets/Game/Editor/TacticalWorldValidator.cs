@@ -574,6 +574,17 @@ namespace NezlamnyiRubizh.EditorTools
                     errors.Add("Expected at least 200 forest trees; found " + trees + ".");
                 if (importedTrees < 200)
                     errors.Add("Expected at least 200 imported detailed forest trees; found " + importedTrees + ".");
+                LODGroup[] treeLodGroups = environment.GetComponentsInChildren<LODGroup>(true);
+                if (treeLodGroups.Length < importedTrees)
+                    errors.Add("Every imported forest tree must have a distance LOD group; found " +
+                        treeLodGroups.Length + " LOD groups for " + importedTrees + " imported trees.");
+                foreach (LODGroup treeLod in treeLodGroups)
+                {
+                    LOD[] levels = treeLod.GetLODs();
+                    if (levels.Length < 2 || levels[0].renderers.Length == 0 ||
+                        levels[1].renderers.Length == 0)
+                        errors.Add("Forest tree LOD must include detailed and distant 3D renderers: " + treeLod.name);
+                }
                 if (!hasScotsPine || !hasNorwaySpruce || !hasLombardyPoplar || !hasDeadSpruce)
                     errors.Add("Forest must include imported Scots pine, Norway spruce, Lombardy poplar and dead spruce species.");
                 if (environment.GetComponentsInChildren<BoxCollider>(true).Length < 30)

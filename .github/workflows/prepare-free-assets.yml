@@ -26,9 +26,11 @@ jobs:
           WEAPONS="UnityGame/Assets/Game/Models/Weapons"
           VEHICLES="UnityGame/Assets/Game/Models/Vehicles"
           NATURE="UnityGame/Assets/Game/Models/Nature"
+          BUILDINGS="UnityGame/Assets/Game/Models/Buildings"
+          PROPS="UnityGame/Assets/Game/Models/Props"
           ANIMATIONS="UnityGame/Assets/Game/Animations/CC0"
           CREDITS="UnityGame/Assets/StreamingAssets"
-          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$NATURE" "$ANIMATIONS" "$CREDITS"
+          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$NATURE" "$BUILDINGS" "$PROPS" "$ANIMATIONS" "$CREDITS"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/infantry-soldier.glb" -o "$SOLDIERS/InfantrySoldier.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/combat-medic.glb" -o "$SOLDIERS/CombatMedic.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/radio-operator.glb" -o "$SOLDIERS/RadioOperator.glb"
@@ -41,6 +43,18 @@ jobs:
           curl -fL --retry 3 "https://tevy.dev/models/quad-bike/v1/lod0.glb" -o "$VEHICLES/QuadBike.glb"
           curl -fL --retry 3 "https://tevy.dev/models/dune-buggy/v1/lod0.glb" -o "$VEHICLES/DuneBuggy.glb"
           curl -fL --retry 3 "https://tevy.dev/models/sport-motorcycle/v1/lod0.glb" -o "$VEHICLES/SportMotorcycle.glb"
+          # Static military world assets used by TacticalMilitaryAssetBuilder.
+          curl -fL --retry 3 "https://tevy.dev/models/towed-howitzer/v1/lod1.glb" -o "$VEHICLES/TowedHowitzer_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/armoured-scrap-truck/v1/lod1.glb" -o "$VEHICLES/ArmouredScrapTruck_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/military-transport/v1/lod1.glb" -o "$VEHICLES/MilitaryTransportPlane_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/light-helicopter/v1/lod1.glb" -o "$VEHICLES/LightHelicopter_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/quad-rotor-recon-drone/v1/lod1.glb" -o "$VEHICLES/ReconDrone_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/military-guard-tower/v1/lod1.glb" -o "$BUILDINGS/MilitaryGuardTower_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/earth-filled-barrier/v1/lod1.glb" -o "$BUILDINGS/EarthFilledBarrier_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/aircraft-hangar/v1/lod1.glb" -o "$BUILDINGS/AircraftHangar_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/abandoned-fuel-station/v1/lod1.glb" -o "$BUILDINGS/AbandonedFuelStation_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/wooden-crate/v1/lod1.glb" -o "$PROPS/WoodenCrate_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/mossy-granite-rocks/v1/lod1.glb" -o "$NATURE/MossyGraniteRocks_LOD1.glb"
           # Eastern/Central European forest species. LOD1 keeps the mobile mesh budget reasonable.
           curl -fL --retry 3 "https://tevy.dev/models/scots-pine/v1/lod1.glb" -o "$NATURE/ScotsPine_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/norway-spruce/v1/lod1.glb" -o "$NATURE/NorwaySpruce_LOD1.glb"
@@ -86,7 +100,7 @@ jobs:
           PY
           echo "Selected soldier animation files:"
           find "$ANIMATIONS/FBX" -maxdepth 1 -type f -name '*.fbx' -printf '%f\n' | sort
-          for file in "$SOLDIERS"/*.glb "$WEAPONS"/*.glb "$VEHICLES"/*.glb "$NATURE"/*.glb; do
+          for file in "$SOLDIERS"/*.glb "$WEAPONS"/*.glb "$VEHICLES"/*.glb "$NATURE"/*.glb "$BUILDINGS"/*.glb "$PROPS"/*.glb; do
             test -s "$file"
             size="$(wc -c < "$file")"
             test "$size" -gt 100000

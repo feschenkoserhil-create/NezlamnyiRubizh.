@@ -139,6 +139,9 @@ namespace NezlamnyiRubizh.Vehicles
             CombatHealth playerHealth = client.PlayerObject.GetComponent<CombatHealth>();
             if (playerHealth != null && playerHealth.IsDead) return;
 
+            // Entering a vehicle is an active action and ends temporary spawn safety.
+            if (playerHealth != null) playerHealth.ClearSpawnProtection();
+
             // A player can occupy only one vehicle at a time. Without this guard,
             // a second enter request could reparent the player while the first
             // vehicle still considers that client its driver.

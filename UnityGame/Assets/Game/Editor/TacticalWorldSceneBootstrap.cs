@@ -4,12 +4,14 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Unity.AI.Navigation;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using NezlamnyiRubizh.Networking;
 using NezlamnyiRubizh.World;
 using NezlamnyiRubizh.UI;
 using NezlamnyiRubizh.Items;
+using NezlamnyiRubizh.AI;
 
 namespace NezlamnyiRubizh.EditorTools
 {
@@ -62,6 +64,7 @@ namespace NezlamnyiRubizh.EditorTools
 
             TacticalRegion[] regions = BuildRegionAssets();
             GameObject playerPrefab = NetworkPlayerPrefabBuilder.BuildOrUpdate();
+            GameObject[] civilianPrefabs = CivilianNpcPrefabBuilder.BuildAll();
             GameObject vehiclePrefab = NetworkVehiclePrefabBuilder.BuildOrUpdate();
             GameObject quadBikePrefab = NetworkLightVehiclePrefabBuilder.BuildQuadBike();
             GameObject duneBuggyPrefab = NetworkLightVehiclePrefabBuilder.BuildDuneBuggy();
@@ -90,6 +93,11 @@ namespace NezlamnyiRubizh.EditorTools
             TacticalBuildingAssetBuilder.Build(terrain);
             TacticalEnvironmentBuilder.Build(terrain);
             TacticalMilitaryAssetBuilder.Build(terrain);
+            // Bake a shared walkable NavMesh after roads, settlement colliders and cover exist.
+            var navigation = world.AddComponent<NavMeshSurface>();
+            navigation.collectObjects = CollectObjects.All;
+            navigation.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+            navigation.BuildNavMesh();
             PlaceVehicle(vehiclePrefab, scene, "ZSU_UTILITY_4X4", new Vector2(-640f, -620f), 32f, terrain);
             PlaceVehicle(vehiclePrefab, scene, "CENTRAL_UTILITY_4X4", new Vector2(440f, -220f), 145f, terrain);
             PlaceVehicle(vehiclePrefab, scene, "OCCUPIER_UTILITY_4X4", new Vector2(760f, 680f), 215f, terrain);
@@ -122,6 +130,8 @@ namespace NezlamnyiRubizh.EditorTools
             manager.NetworkConfig.TickRate = 30;
             manager.NetworkConfig.ConnectionApproval = true;
             manager.NetworkConfig.PlayerPrefab = playerPrefab;
+            for (int i = 0; i < civilianPrefabs.Length; i++)
+                manager.AddNetworkPrefab(civilianPrefabs[i]);
 
             var spawnCoordinator = networkRoot.AddComponent<NetworkPlayerSpawnCoordinator>();
             var so = new SerializedObject(spawnCoordinator);
@@ -145,6 +155,18 @@ namespace NezlamnyiRubizh.EditorTools
             var matchObject = new GameObject("NETWORK MATCH DIRECTOR");
             matchObject.AddComponent<NetworkObject>();
             matchObject.AddComponent<NetworkMatchDirector>();
+
+            // Populate all city districts and rural hamlets with networked civilian residents.
+            var civilianPopulationObject = new GameObject("NETWORK CIVILIAN POPULATION");
+            civilianPopulationObject.AddComponent<NetworkObject>();
+            var civilianPopulation = civilianPopulationObject.AddComponent<NetworkCivilianPopulationDirector>();
+            var civilianPopulationSerialized = new SerializedObject(civilianPopulation);
+            var civilianPrefabArray = civilianPopulationSerialized.FindProperty("civilianPrefabs");
+            civilianPrefabArray.arraySize = civilianPrefabs.Length;
+            for (int i = 0; i < civilianPrefabs.Length; i++)
+                civilianPrefabArray.GetArrayElementAtIndex(i).objectReferenceValue =
+                    civilianPrefabs[i].GetComponent<NetworkObject>();
+            civilianPopulationSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             var lighting = new GameObject("WORLD LIGHTING");
             var sun = lighting.AddComponent<Light>();

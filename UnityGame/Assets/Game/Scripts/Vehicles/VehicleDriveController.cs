@@ -66,6 +66,8 @@ namespace NezlamnyiRubizh.Vehicles
             ? Vector3.Dot(body.linearVelocity, transform.forward) * 3.6f : 0f;
         public WheelCollider[] FrontWheels => frontWheels;
         public WheelCollider[] RearWheels => rearWheels;
+        public WheelCollider[] LeftTrackWheels => leftTrackWheels;
+        public WheelCollider[] RightTrackWheels => rightTrackWheels;
         public Transform[] WheelMeshes => wheelMeshes;
 
         private void Awake()

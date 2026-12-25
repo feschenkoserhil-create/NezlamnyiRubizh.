@@ -8,6 +8,7 @@ namespace NezlamnyiRubizh.Player
     {
         private GameObject suitRoot;
         private static readonly Dictionary<string, Material> SharedMaterials = new Dictionary<string, Material>();
+        private readonly List<Mesh> generatedMeshes = new List<Mesh>();
         private static readonly Color[][] Palettes =
         {
             new[] { Color.clear },
@@ -20,6 +21,9 @@ namespace NezlamnyiRubizh.Player
         {
             if (suitRoot != null) Destroy(suitRoot);
             suitRoot = null;
+            for (int i = 0; i < generatedMeshes.Count; i++)
+                if (generatedMeshes[i] != null) Destroy(generatedMeshes[i]);
+            generatedMeshes.Clear();
             if (suitId == 0 || suitId >= Palettes.Length) return;
 
             Transform anchor = FindTorsoBone(transform);
@@ -75,6 +79,7 @@ namespace NezlamnyiRubizh.Player
                 cluster.transform.SetParent(suitRoot.transform, false);
                 Mesh mesh = new Mesh { name = "GhillieSuit_" + suitId + "_Color_" + colorIndex };
                 mesh.CombineMeshes(combine, true, true, false);
+                generatedMeshes.Add(mesh);
                 cluster.AddComponent<MeshFilter>().sharedMesh = mesh;
                 cluster.AddComponent<MeshRenderer>().sharedMaterial = GetSharedMaterial(suitId, colorIndex, palette[colorIndex]);
                 for (int i = 0; i < parts.Count; i++) Destroy(parts[i]);

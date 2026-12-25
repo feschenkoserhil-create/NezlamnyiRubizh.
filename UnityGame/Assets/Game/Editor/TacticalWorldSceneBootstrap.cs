@@ -189,6 +189,10 @@ namespace NezlamnyiRubizh.EditorTools
             worldClockSerialized.FindProperty("sun").objectReferenceValue = sun;
             worldClockSerialized.ApplyModifiedPropertiesWithoutUndo();
 
+            // Weather is deterministic from the shared server clock, so every client
+            // sees the same clear/overcast/rain/fog/storm/snow cycle.
+            lighting.AddComponent<NetworkWeatherController>();
+
             // Do not author a scene camera: the owner player prefab supplies the MainCamera.
             // This avoids duplicate camera renders and AudioListeners in multiplayer builds.
 

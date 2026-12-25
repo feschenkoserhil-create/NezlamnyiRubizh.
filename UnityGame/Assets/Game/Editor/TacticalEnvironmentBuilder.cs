@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 using NezlamnyiRubizh.World;
@@ -32,6 +33,8 @@ namespace NezlamnyiRubizh.EditorTools
             Material sandbagMaterial = MakeMaterial("Sandbag_Olive", new Color(0.39f, 0.39f, 0.27f));
             Material barrierMaterial = MakeMaterial("Cover_Concrete", new Color(0.42f, 0.43f, 0.39f));
             Mesh treeMesh = LoadOrCreateTreeMesh();
+            GameObject poplarModel = LoadNatureModel("LombardyPoplar_LOD1.glb");
+            GameObject juniperModel = LoadNatureModel("CommonJuniper_LOD1.glb");
 
             var forests = new[]
             {
@@ -57,8 +60,17 @@ namespace NezlamnyiRubizh.EditorTools
                     float z = Mathf.Clamp(center.z + Mathf.Sin(angle) * radius, -990f, 990f);
                     Vector3 position = new Vector3(x, terrain.SampleHeight(x, z), z);
                     float scale = 0.78f + (float)rng.NextDouble() * 0.52f;
-                    CreateTree(root.transform, treeMesh, position, scale,
-                        (float)rng.NextDouble() * 360f, treeMaterial, trunkMaterial, treeIndex++);
+                    float yaw = (float)rng.NextDouble() * 360f;
+                    int species = treeIndex % 4;
+                    GameObject importedSpecies = species == 0 ? poplarModel :
+                        species == 1 ? juniperModel : null;
+                    if (importedSpecies != null)
+                        CreateImportedTree(root.transform, importedSpecies, position,
+                            scale, yaw, treeIndex);
+                    else
+                        CreateTree(root.transform, treeMesh, position, scale,
+                            yaw, treeMaterial, trunkMaterial, treeIndex);
+                    treeIndex++;
                 }
             }
 
@@ -219,6 +231,44 @@ namespace NezlamnyiRubizh.EditorTools
                 Collider strapCollider = strap.GetComponent<Collider>();
                 if (strapCollider != null) UnityEngine.Object.DestroyImmediate(strapCollider);
             }
+        }
+
+
+        private static GameObject LoadNatureModel(string fileName)
+        {
+            string path = "Assets/Game/Models/Nature/" + fileName;
+            if (!File.Exists(path)) return null;
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (model == null)
+                Debug.LogWarning("Could not import optional CC0 vegetation model: " + path);
+            return model;
+        }
+
+        private static void CreateImportedTree(Transform parent, GameObject source,
+            Vector3 position, float scale, float yaw, int index)
+        {
+            var tree = new GameObject("IMPORTED_TREE_" + index.ToString("000"));
+            tree.transform.SetParent(parent, false);
+            tree.transform.position = position;
+            tree.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            GameObject model = PrefabUtility.InstantiatePrefab(source) as GameObject;
+            if (model == null)
+                model = UnityEngine.Object.Instantiate(source);
+            model.name = "VEGETATION_MESH";
+            model.transform.SetParent(tree.transform, false);
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one * scale;
+            var collider = tree.AddComponent<CapsuleCollider>();
+            collider.center = new Vector3(0f, 2.0f, 0f);
+            collider.radius = 0.32f;
+            collider.height = 4.0f;
+            GameObjectUtility.SetStaticEditorFlags(tree,
+                StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
+            foreach (Transform child in model.GetComponentsInChildren<Transform>(true))
+                GameObjectUtility.SetStaticEditorFlags(child.gameObject,
+                    StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
         }
 
         private static void CreateTree(Transform parent, Mesh mesh, Vector3 position, float scale,

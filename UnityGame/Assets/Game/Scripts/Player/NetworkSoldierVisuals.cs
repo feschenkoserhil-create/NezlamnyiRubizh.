@@ -69,6 +69,10 @@ namespace NezlamnyiRubizh.Player
         private NetworkCamouflageShop camouflageShop;
         private NetworkAccountCosmetics accountCosmetics;
         private GameObject facialHairVisual;
+        private readonly System.Collections.Generic.List<GameObject> equipmentVisuals =
+            new System.Collections.Generic.List<GameObject>();
+        private static readonly System.Collections.Generic.Dictionary<string, Material> equipmentMaterials =
+            new System.Collections.Generic.Dictionary<string, Material>();
         private CamouflageSuitVisual camouflageVisual;
         private static readonly System.Collections.Generic.Dictionary<string, Material> tapeMaterials =
             new System.Collections.Generic.Dictionary<string, Material>();
@@ -446,6 +450,106 @@ namespace NezlamnyiRubizh.Player
             return material;
         }
 
+        /// <summary>
+        /// Adds lightweight rig-following field kit to authored soldier rigs.
+        /// These are presentation meshes only; all collision remains on the player body.
+        /// </summary>
+        private void AttachFieldEquipment()
+        {
+            ClearEquipmentVisuals();
+            if (activeVisual == null) return;
+
+            bool zsu = factionIdentity != null && factionIdentity.Faction == CombatFaction.ZSU;
+            Color kitColor = zsu ? new Color(0.20f, 0.25f, 0.17f) : new Color(0.22f, 0.20f, 0.17f);
+            Color darkColor = new Color(0.12f, 0.13f, 0.11f);
+            Material kit = GetEquipmentMaterial(kitColor);
+            Material dark = GetEquipmentMaterial(darkColor);
+
+            Transform head = FindBone(activeVisual.transform, "head", "head");
+            Transform chest = FindBone(activeVisual.transform, "spine2", "spine_03");
+            if (chest == null) chest = FindBone(activeVisual.transform, "spine", "spine");
+            Transform pelvis = FindBone(activeVisual.transform, "hips", "pelvis");
+            Transform leftUpperArm = FindBone(activeVisual.transform, "leftarm", "upperarm_l");
+            Transform leftLowerLeg = FindBone(activeVisual.transform, "leftleg", "calf_l");
+            Transform rightLowerLeg = FindBone(activeVisual.transform, "rightleg", "calf_r");
+
+            if (head != null)
+            {
+                AddEquipmentPart(head, "FIELD_HELMET", PrimitiveType.Sphere,
+                    new Vector3(0f, 0.105f, 0f), new Vector3(0.235f, 0.19f, 0.245f), kit);
+                AddEquipmentPart(head, "HELMET_FRONT_MOUNT", PrimitiveType.Cube,
+                    new Vector3(0f, 0.015f, 0.115f), new Vector3(0.075f, 0.045f, 0.035f), dark);
+            }
+            if (chest != null)
+            {
+                AddEquipmentPart(chest, "PLATE_CARRIER", PrimitiveType.Cube,
+                    new Vector3(0f, 0f, 0.075f), new Vector3(0.34f, 0.34f, 0.13f), kit);
+                AddEquipmentPart(chest, "RADIO_POUCH", PrimitiveType.Cube,
+                    new Vector3(-0.19f, 0.105f, 0.065f), new Vector3(0.085f, 0.15f, 0.09f), dark);
+                AddEquipmentPart(chest, "CHEST_MAGAZINE_POUCH_LEFT", PrimitiveType.Cube,
+                    new Vector3(-0.105f, -0.105f, 0.105f), new Vector3(0.075f, 0.13f, 0.075f), dark);
+                AddEquipmentPart(chest, "CHEST_MAGAZINE_POUCH_RIGHT", PrimitiveType.Cube,
+                    new Vector3(0.105f, -0.105f, 0.105f), new Vector3(0.075f, 0.13f, 0.075f), dark);
+            }
+            if (pelvis != null)
+            {
+                AddEquipmentPart(pelvis, "FIELD_BACKPACK", PrimitiveType.Cube,
+                    new Vector3(0f, 0.12f, -0.15f), new Vector3(0.29f, 0.34f, 0.17f), kit);
+                AddEquipmentPart(pelvis, "UTILITY_BELT_POUCH", PrimitiveType.Cube,
+                    new Vector3(0.19f, -0.04f, 0.025f), new Vector3(0.11f, 0.12f, 0.09f), dark);
+            }
+            if (leftUpperArm != null)
+                AddEquipmentPart(leftUpperArm, "SHOULDER_RADIO", PrimitiveType.Cube,
+                    new Vector3(0f, 0.015f, 0.055f), new Vector3(0.095f, 0.16f, 0.065f), dark);
+            if (leftLowerLeg != null)
+                AddEquipmentPart(leftLowerLeg, "LEFT_KNEE_PAD", PrimitiveType.Cube,
+                    new Vector3(0f, 0f, 0.075f), new Vector3(0.15f, 0.17f, 0.07f), dark);
+            if (rightLowerLeg != null)
+                AddEquipmentPart(rightLowerLeg, "RIGHT_KNEE_PAD", PrimitiveType.Cube,
+                    new Vector3(0f, 0f, 0.075f), new Vector3(0.15f, 0.17f, 0.07f), dark);
+        }
+
+        private void ClearEquipmentVisuals()
+        {
+            for (int i = 0; i < equipmentVisuals.Count; i++)
+                if (equipmentVisuals[i] != null) Destroy(equipmentVisuals[i]);
+            equipmentVisuals.Clear();
+        }
+
+        private void AddEquipmentPart(Transform bone, string partName, PrimitiveType shape,
+            Vector3 localPosition, Vector3 localScale, Material material)
+        {
+            GameObject part = GameObject.CreatePrimitive(shape);
+            part.name = partName;
+            part.transform.SetParent(bone, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localRotation = Quaternion.identity;
+            part.transform.localScale = localScale;
+            Collider collider = part.GetComponent<Collider>();
+            if (collider != null) Destroy(collider);
+            Renderer renderer = part.GetComponent<Renderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            renderer.receiveShadows = true;
+            equipmentVisuals.Add(part);
+        }
+
+        private static Material GetEquipmentMaterial(Color color)
+        {
+            string key = ColorUtility.ToHtmlStringRGB(color);
+            if (!equipmentMaterials.TryGetValue(key, out Material material) || material == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (shader == null) shader = Shader.Find("Standard");
+                material = new Material(shader) { name = "FieldKit_" + key, color = color,
+                    enableInstancing = true };
+                if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0.08f);
+                if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.16f);
+                equipmentMaterials[key] = material;
+            }
+            return material;
+        }
+
         private void AttachWeapon()
         {
             if (activeWeapon != null) Destroy(activeWeapon);
@@ -540,6 +644,7 @@ namespace NezlamnyiRubizh.Player
             activeAnimator = activeVisual.GetComponentInChildren<Animator>(true);
             ApplyFactionUniformMaterial();
             AttachFactionTape();
+            AttachFieldEquipment();
             ApplyFacialHair(accountCosmetics != null ? (byte)accountCosmetics.EquippedHair : 0);
             AttachWeapon();
             if (activeAnimator != null)

@@ -399,12 +399,19 @@ namespace NezlamnyiRubizh.Player
             if (!IsSpawned || factionIdentity == null) return;
 
             GameObject[] roster = factionIdentity.Faction == CombatFaction.ZSU ? zsuVariants : occupierVariants;
-            GameObject prefab = roster != null && roster.Length > 0 &&
-                appearanceVariant.Value < roster.Length ? roster[appearanceVariant.Value] :
-                (factionIdentity.Faction == CombatFaction.ZSU
-                    ? (BodyType == SoldierBodyType.Male ? zsuMale : zsuFemale)
-                    : (BodyType == CombatFaction.Occupier
-                        ? (BodyType == SoldierBodyType.Male ? occupierMale : occupierFemale) : null));
+            GameObject prefab;
+            if (BodyType == SoldierBodyType.Female)
+            {
+                // Keep dedicated female body models until matching expanded female
+                // roster variants are available; do not substitute a male rig.
+                prefab = factionIdentity.Faction == CombatFaction.ZSU ? zsuFemale : occupierFemale;
+            }
+            else
+            {
+                prefab = roster != null && roster.Length > 0 &&
+                    appearanceVariant.Value < roster.Length ? roster[appearanceVariant.Value] :
+                    (factionIdentity.Faction == CombatFaction.ZSU ? zsuMale : occupierMale);
+            }
 
             if (activeVisual != null) Destroy(activeVisual);
             activeVisual = null;

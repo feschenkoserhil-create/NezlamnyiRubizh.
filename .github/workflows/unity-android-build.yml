@@ -50,6 +50,14 @@ jobs:
           curl -fL --retry 3 "https://tevy.dev/models/factory-hall/v1/lod1.glb" -o "$BUILDINGS/FactoryHall.glb"
           curl -fL --retry 3 "https://tevy.dev/models/village-house/v2/lod1.glb" -o "$BUILDINGS/VillageHouse.glb"
           curl -fL --retry 3 "https://tevy.dev/models/abandoned-warehouse/v2/lod1.glb" -o "$BUILDINGS/AbandonedWarehouse.glb"
+          # Matching ultra-light LOD2 meshes for distant buildings on Android.
+          curl -fL --retry 3 "https://tevy.dev/models/apartment-block/v2/lod2.glb" -o "$BUILDINGS/ApartmentBlock_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/public-housing-slab/v1/lod2.glb" -o "$BUILDINGS/PublicHousingSlab_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/corner-shop-block/v2/lod2.glb" -o "$BUILDINGS/CornerShopBlock_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/warehouse/v2/lod2.glb" -o "$BUILDINGS/SteelWarehouse_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/factory-hall/v1/lod2.glb" -o "$BUILDINGS/FactoryHall_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/village-house/v2/lod2.glb" -o "$BUILDINGS/VillageHouse_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/abandoned-warehouse/v2/lod2.glb" -o "$BUILDINGS/AbandonedWarehouse_LOD2.glb"
           curl -fL --retry 3 "https://github.com/Kinemiq/free-game-animations/releases/download/v1.0/KinemIQ_Free_Animations_CC0_FBX.zip" -o /tmp/kinemiq-animations.zip
           echo "4ecea37e2117a762c8d2be10c7e0f06d9c7c9005af0f9caa64c8ce5d424efb0e  /tmp/kinemiq-animations.zip" | sha256sum -c -
           unzip -q /tmp/kinemiq-animations.zip -d "$ANIMATIONS"
@@ -59,7 +67,7 @@ jobs:
           for file in "$SOLDIERS"/*.glb "$WEAPONS"/*.glb "$VEHICLES"/*.glb "$BUILDINGS"/*.glb; do
             test -s "$file"
             size="$(wc -c < "$file")"
-            test "$size" -gt 100000
+            test "$size" -gt 50000
             magic="$(od -An -tx1 -N4 "$file" | tr -d ' \\n')"
             test "$magic" = "676c5446" || { echo "::error::Not a binary glTF file: $file"; exit 1; }
             echo "$file $size bytes (GLB header verified)"
@@ -143,6 +151,13 @@ jobs:
           test -s UnityGame/Assets/Game/Models/Buildings/FactoryHall.glb
           test -s UnityGame/Assets/Game/Models/Buildings/VillageHouse.glb
           test -s UnityGame/Assets/Game/Models/Buildings/AbandonedWarehouse.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/ApartmentBlock_LOD2.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/PublicHousingSlab_LOD2.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/CornerShopBlock_LOD2.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/SteelWarehouse_LOD2.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/FactoryHall_LOD2.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/VillageHouse_LOD2.glb
+          test -s UnityGame/Assets/Game/Models/Buildings/AbandonedWarehouse_LOD2.glb
 
       - name: Verify project and required Unity license secret
         shell: bash

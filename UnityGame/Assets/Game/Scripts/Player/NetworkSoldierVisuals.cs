@@ -68,6 +68,33 @@ namespace NezlamnyiRubizh.Player
         private static readonly System.Collections.Generic.Dictionary<string, Material> tapeMaterials =
             new System.Collections.Generic.Dictionary<string, Material>();
 
+        // The downloaded free pack also contains tank crew, a pilot and a navy sailor.
+        // Keep those specialist models in the asset roster, but never assign them to
+        // ordinary rifle infantry. Indices match NetworkPlayerPrefabBuilder.rosterFiles.
+        private static readonly byte[] standardInfantryVariantIndices =
+            { 0, 1, 2, 3, 6, 7, 8, 9, 11 };
+
+        private bool IsApprovedInfantryVariant(byte selected, GameObject[] roster)
+        {
+            if (roster == null || selected >= roster.Length || roster[selected] == null) return false;
+            for (int i = 0; i < standardInfantryVariantIndices.Length; i++)
+                if (standardInfantryVariantIndices[i] == selected) return true;
+            return false;
+        }
+
+        private byte SelectDefaultInfantryVariant(GameObject[] roster, ulong ownerId)
+        {
+            if (roster == null || roster.Length == 0) return 0;
+            int start = (int)(ownerId % (ulong)standardInfantryVariantIndices.Length);
+            for (int offset = 0; offset < standardInfantryVariantIndices.Length; offset++)
+            {
+                byte candidate = standardInfantryVariantIndices[
+                    (start + offset) % standardInfantryVariantIndices.Length];
+                if (candidate < roster.Length && roster[candidate] != null) return candidate;
+            }
+            return 0;
+        }
+
         public SoldierBodyType BodyType => (SoldierBodyType)bodyType.Value;
         public byte AppearanceVariant => appearanceVariant.Value;
 
@@ -87,11 +114,10 @@ namespace NezlamnyiRubizh.Player
             appearanceVariant.OnValueChanged += OnAppearanceVariantChanged;
             if (IsServer)
             {
-                int rosterSize = factionIdentity.Faction == CombatFaction.ZSU
-                    ? (zsuVariants != null ? zsuVariants.Length : 0)
-                    : (occupierVariants != null ? occupierVariants.Length : 0);
-                if (rosterSize > 0)
-                    appearanceVariant.Value = (byte)(OwnerClientId % (ulong)rosterSize);
+                GameObject[] roster = factionIdentity.Faction == CombatFaction.ZSU
+                    ? zsuVariants : occupierVariants;
+                if (roster != null && roster.Length > 0)
+                    appearanceVariant.Value = SelectDefaultInfantryVariant(roster, OwnerClientId);
             }
             if (weapon == null) weapon = GetComponent<NetworkInfantryWeapon>();
             if (weapon != null) weapon.WeaponClassChanged += OnWeaponClassChanged;
@@ -137,10 +163,10 @@ namespace NezlamnyiRubizh.Player
         public void RequestAppearanceVariant(byte selected)
         {
             if (!IsSpawned) return;
-            int count = factionIdentity != null && factionIdentity.Faction == CombatFaction.ZSU
-                ? (zsuVariants != null ? zsuVariants.Length : 0)
-                : (occupierVariants != null ? occupierVariants.Length : 0);
-            if (selected >= count) return;
+            if (factionIdentity == null) return;
+            GameObject[] roster = factionIdentity.Faction == CombatFaction.ZSU
+                ? zsuVariants : occupierVariants;
+            if (!IsApprovedInfantryVariant(selected, roster)) return;
             if (IsServer) appearanceVariant.Value = selected;
             else SetAppearanceVariantRpc(selected);
         }
@@ -149,10 +175,9 @@ namespace NezlamnyiRubizh.Player
         private void SetAppearanceVariantRpc(byte selected, RpcParams rpcParams = default)
         {
             if (rpcParams.Receive.SenderClientId != OwnerClientId || factionIdentity == null) return;
-            int count = factionIdentity.Faction == CombatFaction.ZSU
-                ? (zsuVariants != null ? zsuVariants.Length : 0)
-                : (occupierVariants != null ? occupierVariants.Length : 0);
-            if (selected < count) appearanceVariant.Value = selected;
+            GameObject[] roster = factionIdentity.Faction == CombatFaction.ZSU
+                ? zsuVariants : occupierVariants;
+            if (IsApprovedInfantryVariant(selected, roster)) appearanceVariant.Value = selected;
         }
         private void OnWeaponClassChanged(InfantryWeaponClass selected) => AttachWeapon();
         private void OnFactionChanged(CombatFaction previous, CombatFaction current) => RefreshVisual();

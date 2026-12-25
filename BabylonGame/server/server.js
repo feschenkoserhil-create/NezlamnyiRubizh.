@@ -7,8 +7,14 @@ const vehicles=[{id:"utility",type:"utility",faction:"zsu",x:-36,z:24,spawnX:-36
 const sectors=[{id:"A",name:"Гуляйполе",x:820,z:600,owner:null,capturingFaction:null,progress:0},{id:"B",name:"Запоріжжя",x:540,z:260,owner:null,capturingFaction:null,progress:0},{id:"C",name:"Дніпро",x:460,z:-140,owner:null,capturingFaction:null,progress:0},{id:"D",name:"Харків",x:860,z:-460,owner:null,capturingFaction:null,progress:0},{id:"E",name:"Бердянськ",x:1140,z:920,owner:null,capturingFaction:null,progress:0},{id:"F",name:"Донецьк",x:1380,z:240,owner:null,capturingFaction:null,progress:0}];
 const worldObstacles=[];
 const cityCenters=[[-1300,-240],[-80,-40],[860,-460],[460,-140],[540,260],[820,600],[1140,920],[1380,240],[1640,-200]];
-for(let city=0;city<cityCenters.length;city++){for(let block=0;block<6;block++){const angle=(block%3)*Math.PI/3+(city%2)*.18,radius=28+Math.floor(block/3)*34;worldObstacles.push({x:cityCenters[city][0]+Math.cos(angle)*radius,z:cityCenters[city][1]+Math.sin(angle)*radius,halfX:13,halfZ:12});}}
-for(let i=0;i<108;i++){const x=((i*137)%2960)-1480,z=((i*229)%2960)-1480;if(Math.abs(x)<130&&Math.abs(z)<130)continue;worldObstacles.push({x,z,halfX:10,halfZ:9});}
+for(let city=0;city<cityCenters.length;city++){
+ const [cx,cz]=cityCenters[city];
+ for(let row=0;row<3;row++)for(let column=0;column<4;column++){
+  const x=cx+(column-1.5)*48+(row%2)*5,z=cz+(row-1)*48;
+  worldObstacles.push({x,z,halfX:14,halfZ:13});
+ }
+}
+for(let i=0;i<144;i++){const x=((i*137)%2960)-1480,z=((i*229)%2960)-1480;if(Math.abs(x)<130&&Math.abs(z)<130)continue;worldObstacles.push({x,z,halfX:10,halfZ:9});}
 worldObstacles.push({x:-700,z:-700,halfX:28,halfZ:28},{x:1520,z:-1240,halfX:76,halfZ:56},{x:1080,z:1040,halfX:36,halfZ:32},{x:-660,z:40,halfX:24,halfZ:16});
 function segmentIntersectsBox(x1,z1,x2,z2,box,radius=0){const minX=box.x-box.halfX-radius,maxX=box.x+box.halfX+radius,minZ=box.z-box.halfZ-radius,maxZ=box.z+box.halfZ+radius,dx=x2-x1,dz=z2-z1;let enter=0,leave=1;for(const [origin,delta,min,max] of [[x1,dx,minX,maxX],[z1,dz,minZ,maxZ]]){if(Math.abs(delta)<1e-8){if(origin<min||origin>max)return false;continue;}let a=(min-origin)/delta,b=(max-origin)/delta;if(a>b)[a,b]=[b,a];enter=Math.max(enter,a);leave=Math.min(leave,b);if(enter>leave)return false;}return leave>=0&&enter<=1;}
 function worldPathBlocked(x1,z1,x2,z2,radius=.8){return worldObstacles.some(box=>segmentIntersectsBox(x1,z1,x2,z2,box,radius));}

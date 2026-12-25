@@ -135,8 +135,8 @@ namespace NezlamnyiRubizh.EditorTools
                     errors.Add("Heavy vehicle is not player-drivable/network controlled: " + vehicleName);
                 if (vehicleObject.GetComponent<Rigidbody>() == null)
                     errors.Add("Heavy vehicle has no Rigidbody physics: " + vehicleName);
-                if (vehicleObject.GetComponentInChildren<Renderer>(true) == null)
-                    errors.Add("Heavy vehicle has no 3D visual model: " + vehicleName);
+                if (!HasRenderable3DGeometry(vehicleObject))
+                    errors.Add("Heavy vehicle has no valid visible 3D mesh geometry: " + vehicleName);
                 if (vehicleObject.GetComponentsInChildren<WheelCollider>(true).Length < 6)
                     errors.Add("Heavy vehicle has insufficient wheel/track colliders: " + vehicleName);
             }
@@ -421,6 +421,8 @@ namespace NezlamnyiRubizh.EditorTools
                 CheckVehicle<VehicleDriveController>(vehiclePrefab, errors);
                 CheckVehicle<NetworkVehicleController>(vehiclePrefab, errors);
                 CheckVehicle<NetworkVehicleWheelVisualSync>(vehiclePrefab, errors);
+                if (!HasRenderable3DGeometry(vehiclePrefab))
+                    errors.Add("Utility 4x4 prefab has no valid visible 3D mesh geometry.");
                 if (vehiclePrefab.GetComponentsInChildren<WheelCollider>(true).Length < 4)
                     errors.Add("Vehicle prefab must have four WheelColliders.");
             }
@@ -442,6 +444,8 @@ namespace NezlamnyiRubizh.EditorTools
                 CheckVehicle<VehicleDriveController>(lightVehicle, errors);
                 CheckVehicle<NetworkVehicleController>(lightVehicle, errors);
                 CheckVehicle<NetworkVehicleWheelVisualSync>(lightVehicle, errors);
+                if (!HasRenderable3DGeometry(lightVehicle))
+                    errors.Add("Light vehicle prefab has no valid visible 3D mesh geometry: " + lightVehiclePath);
                 if (lightVehicle.GetComponentsInChildren<WheelCollider>(true).Length < 4)
                     errors.Add("Light vehicle needs four WheelColliders: " + lightVehiclePath);
             }
@@ -458,6 +462,8 @@ namespace NezlamnyiRubizh.EditorTools
                 CheckVehicle<NetworkVehicleController>(motorcycle, errors);
                 CheckVehicle<NetworkVehicleWheelVisualSync>(motorcycle, errors);
                 CheckVehicle<MotorcycleUprightStabilizer>(motorcycle, errors);
+                if (!HasRenderable3DGeometry(motorcycle))
+                    errors.Add("Motorcycle/sidecar prefab has no valid visible 3D mesh geometry.");
                 if (motorcycle.GetComponentsInChildren<WheelCollider>(true).Length < 3)
                     errors.Add("Motorcycle/sidecar prefab must have three WheelColliders.");
             }
@@ -482,7 +488,7 @@ namespace NezlamnyiRubizh.EditorTools
                 {
                     LOD[] levels = group.GetLODs();
                     if (levels.Length != 2 || levels[0].renderers.Length == 0 ||
-                        levels[1].renderers.Length == 0)
+                        levels[1].renderers.Length == 0 || !HasRenderable3DGeometry(group.gameObject))
                         errors.Add("Building LODGroup must contain populated high- and low-detail levels: " + group.name);
                 }
             }

@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using System.Collections.Generic;
 
 namespace NezlamnyiRubizh.Combat
 {
@@ -19,6 +20,7 @@ namespace NezlamnyiRubizh.Combat
         private int nextIndex;
         private int[] generations;
         private static Material brassMaterial;
+        private static Mesh casingMesh;
 
         private void Awake()
         {
@@ -73,15 +75,18 @@ namespace NezlamnyiRubizh.Combat
 
             for (int i = 0; i < poolSize; i++)
             {
-                GameObject shell = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                shell.name = "POOLED_BRASS_CASING_" + i;
+                GameObject shell = new GameObject("POOLED_BRASS_CASING_" + i);
                 shell.transform.SetParent(transform, false);
-                shell.transform.localScale = new Vector3(0.009f, 0.018f, 0.009f);
-                Renderer renderer = shell.GetComponent<Renderer>();
+                MeshFilter filter = shell.AddComponent<MeshFilter>();
+                filter.sharedMesh = GetCasingMesh();
+                MeshRenderer renderer = shell.AddComponent<MeshRenderer>();
                 renderer.sharedMaterial = brassMaterial;
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = true;
-                Collider collider = shell.GetComponent<Collider>();
+                CapsuleCollider collider = shell.AddComponent<CapsuleCollider>();
+                collider.direction = 1;
+                collider.radius = 0.0042f;
+                collider.height = 0.019f;
                 collider.enabled = false;
                 Rigidbody body = shell.AddComponent<Rigidbody>();
                 body.mass = 0.008f;
@@ -95,6 +100,65 @@ namespace NezlamnyiRubizh.Combat
                 casings[i] = shell.transform;
                 shell.SetActive(false);
             }
+        }
+
+        private static Mesh GetCasingMesh()
+        {
+            if (casingMesh != null) return casingMesh;
+
+            // A small lathed 9x19-style case silhouette: extractor rim, tapered
+            // body, shoulder, neck and a recessed mouth instead of a solid cylinder.
+            const int segments = 16;
+            float[,] profile =
+            {
+                { 0.00435f, -0.0095f },
+                { 0.00475f, -0.0091f },
+                { 0.00475f, -0.0082f },
+                { 0.00435f, -0.0078f },
+                { 0.00425f,  0.0048f },
+                { 0.00375f,  0.0067f },
+                { 0.00285f,  0.0078f },
+                { 0.00275f,  0.0092f },
+                { 0.00225f,  0.0092f },
+                { 0.00225f,  0.0060f },
+                { 0.0002f,  -0.0068f }
+            };
+
+            List<Vector3> vertices = new List<Vector3>(profile.GetLength(0) * segments);
+            List<int> triangles = new List<int>((profile.GetLength(0) - 1) * segments * 6);
+            for (int ring = 0; ring < profile.GetLength(0); ring++)
+            {
+                float radius = profile[ring, 0];
+                float y = profile[ring, 1];
+                for (int side = 0; side < segments; side++)
+                {
+                    float angle = side * Mathf.PI * 2f / segments;
+                    vertices.Add(new Vector3(Mathf.Cos(angle) * radius, y,
+                        Mathf.Sin(angle) * radius));
+                }
+            }
+
+            for (int ring = 0; ring < profile.GetLength(0) - 1; ring++)
+            {
+                int current = ring * segments;
+                int next = (ring + 1) * segments;
+                for (int side = 0; side < segments; side++)
+                {
+                    int a = current + side;
+                    int b = current + (side + 1) % segments;
+                    int c = next + side;
+                    int d = next + (side + 1) % segments;
+                    triangles.Add(a); triangles.Add(c); triangles.Add(b);
+                    triangles.Add(b); triangles.Add(c); triangles.Add(d);
+                }
+            }
+
+            casingMesh = new Mesh { name = "Procedural_9x19_Brass_Casing" };
+            casingMesh.SetVertices(vertices);
+            casingMesh.SetTriangles(triangles, 0);
+            casingMesh.RecalculateNormals();
+            casingMesh.RecalculateBounds();
+            return casingMesh;
         }
 
         public void Eject()

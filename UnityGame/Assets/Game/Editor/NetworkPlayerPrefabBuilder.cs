@@ -32,6 +32,15 @@ namespace NezlamnyiRubizh.EditorTools
             GameObject zsuFemaleModel = LoadModel("CombatMedic.glb");
             GameObject occupierMaleModel = LoadModel("RadioOperator.glb");
             GameObject occupierFemaleModel = LoadModel("JungleScout.glb");
+            string[] rosterFiles =
+            {
+                "InfantrySoldier.glb", "WinterSoldier.glb", "DesertSoldier.glb",
+                "CombatMedic.glb", "TankCrewman.glb", "MilitaryPilot.glb",
+                "RadioOperator.glb", "FieldOfficer.glb", "Paratrooper.glb",
+                "JungleScout.glb", "NavySailor.glb", "CombatEngineer.glb"
+            };
+            GameObject[] rosterModels = rosterFiles.Select(LoadModel).ToArray();
+            Material[] factionUniforms = FactionUniformMaterialBuilder.BuildAll();
             GameObject rifleModel = LoadModel("Weapons/AssaultRifle.glb");
             GameObject marksmanModel = LoadModel("Weapons/DesignatedMarksmanRifle.glb");
             GameObject shotgunModel = LoadModel("Weapons/PumpShotgun.glb");
@@ -64,6 +73,12 @@ namespace NezlamnyiRubizh.EditorTools
             SetObject(visuals, "zsuFemale", zsuFemaleModel);
             SetObject(visuals, "occupierMale", occupierMaleModel);
             SetObject(visuals, "occupierFemale", occupierFemaleModel);
+            SetObjects(visuals, "zsuVariants", rosterModels);
+            SetObjects(visuals, "occupierVariants", rosterModels);
+            SetObject(visuals, "zsuPixelMaterial", factionUniforms[0]);
+            SetObject(visuals, "zsuMulticamMaterial", factionUniforms[1]);
+            SetObject(visuals, "occupierFieldMaterial", factionUniforms[2]);
+            SetObject(visuals, "occupierMulticamMaterial", factionUniforms[3]);
             SetObject(visuals, "soldierAnimatorController", animatorController);
             SetObject(visuals, "rifleModel", rifleModel);
             SetObject(visuals, "marksmanModel", marksmanModel);
@@ -151,7 +166,9 @@ namespace NezlamnyiRubizh.EditorTools
             Debug.Log("[Nezlamnyi Rubizh] Network player prefab generated. Model slots populated: " +
                 (zsuMaleModel != null) + ", " + (zsuFemaleModel != null) + ", " +
                 (occupierMaleModel != null) + ", " + (occupierFemaleModel != null) +
-                ". Animator controller: " + (animatorController != null) +
+                ". Expanded faction roster models loaded: " + rosterModels.Count(model => model != null) +
+                "/12. Faction camo materials: " + factionUniforms.Count(material => material != null) +
+                "/4. Animator controller: " + (animatorController != null) +
                 ". Rifle/DMR/shotgun models: " + (rifleModel != null) + "/" +
                 (marksmanModel != null) + "/" + (shotgunModel != null) + ".");
             return prefab;
@@ -303,6 +320,16 @@ namespace NezlamnyiRubizh.EditorTools
         {
             var serialized = new SerializedObject(target);
             serialized.FindProperty(property).objectReferenceValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetObjects(Object target, string property, Object[] values)
+        {
+            var serialized = new SerializedObject(target);
+            SerializedProperty array = serialized.FindProperty(property);
+            array.arraySize = values != null ? values.Length : 0;
+            for (int i = 0; i < array.arraySize; i++)
+                array.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

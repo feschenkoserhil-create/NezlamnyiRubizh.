@@ -235,6 +235,24 @@ namespace NezlamnyiRubizh.EditorTools
                 errors.Add("NetworkSquadRoster scene object is missing.");
             if (Object.FindFirstObjectByType<NetworkMatchDirector>() == null)
                 errors.Add("NetworkMatchDirector scene object is missing.");
+            NetworkFrontlineCampaignController[] campaignControllers =
+                Object.FindObjectsByType<NetworkFrontlineCampaignController>(FindObjectsSortMode.None);
+            if (campaignControllers.Length != 1)
+                errors.Add("Expected exactly one NetworkFrontlineCampaignController for server-authoritative territory and logistics.");
+            foreach (NetworkFrontlineCampaignController campaignController in campaignControllers)
+                if (campaignController.GetComponent<NetworkObject>() == null)
+                    errors.Add("NetworkFrontlineCampaignController is missing its NetworkObject.");
+
+            FrontlineCampaignHud[] campaignHuds =
+                Object.FindObjectsByType<FrontlineCampaignHud>(FindObjectsSortMode.None);
+            if (campaignHuds.Length != 1)
+                errors.Add("Expected exactly one FrontlineCampaignHud on the Android UI.");
+
+            SectorCapturePoint[] capturePoints =
+                Object.FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None);
+            foreach (SectorCapturePoint capturePoint in capturePoints)
+                if (capturePoint.GetComponent<NetworkObject>() == null)
+                    errors.Add("Sector capture point is missing its NetworkObject: " + capturePoint.name);
             if (Object.FindFirstObjectByType<NetworkSessionMenu>() == null)
                 warnings.Add("Legacy IMGUI session menu is missing.");
 

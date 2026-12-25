@@ -1,0 +1,53 @@
+name: Babylon Online World Tests
+on:
+  push:
+    branches: [babylon-online-3d]
+    paths:
+      - "BabylonGame/**"
+      - ".github/workflows/babylon-world-tests.yml"
+permissions:
+  contents: read
+jobs:
+  online-world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        working-directory: BabylonGame
+        run: npm install
+      - name: Download licensed game models
+        working-directory: BabylonGame
+        run: |
+          set -euo pipefail
+          mkdir -p public/assets/soldiers public/assets/vehicles public/assets/buildings
+          curl -fL --retry 3 https://vinish-models.pages.dev/soldiers/infantry-soldier.glb -o public/assets/soldiers/InfantrySoldier.glb
+          curl -fL --retry 3 https://vinish-models.pages.dev/soldiers/combat-medic.glb -o public/assets/soldiers/CombatMedic.glb
+          curl -fL --retry 3 https://tevy.dev/models/military-utility-vehicle/v1/lod0.glb -o public/assets/vehicles/MilitaryUtilityVehicle.glb
+          curl -fL --retry 3 https://tevy.dev/models/tracked-infantry-fighting-vehicle/v1/lod1.glb -o public/assets/vehicles/TrackedIFV.glb
+          curl -fL --retry 3 https://tevy.dev/models/main-battle-tank/v1/lod1.glb -o public/assets/vehicles/MainBattleTank.glb
+          curl -fL --retry 3 https://tevy.dev/models/pickup-truck/v1/lod1.glb -o public/assets/vehicles/MilitaryPickup.glb
+          curl -fL --retry 3 https://vinish-models.pages.dev/apartment-buildings/brick-apartment-building.glb -o public/assets/buildings/BrickApartment.glb
+          curl -fL --retry 3 https://vinish-models.pages.dev/apartment-buildings/walk-up-apartments.glb -o public/assets/buildings/WalkUpApartments.glb
+          curl -fL --retry 3 https://vinish-models.pages.dev/apartment-buildings/corner-apartments-with-shops.glb -o public/assets/buildings/CornerApartments.glb
+          for f in public/assets/**/*.glb; do test -s "$f"; test "$(od -An -tx1 -N4 "$f" | tr -d ' \\n')" = "676c5446"; done
+      - name: Test server protocol
+        working-directory: BabylonGame
+        run: npm test
+      - name: Stress-test 100 concurrent WebSocket clients
+        working-directory: BabylonGame
+        env:
+          LOAD_TEST_DURATION_MS: "10000"
+        run: npm run test:load
+      - name: Install headless Chromium
+        working-directory: BabylonGame
+        run: npx playwright install --with-deps chromium
+      - name: Verify online handshake creates the 3D world
+        working-directory: BabylonGame
+        run: npm run test:browser
+      - name: Verify web bundle
+        working-directory: BabylonGame
+        run: npm run build

@@ -100,8 +100,14 @@ function tickBots(now){
   const dx=targetX-bot.x,dz=targetZ-bot.z,distance=Math.hypot(dx,dz);
   if(distance>18)moveBotToward(bot,targetX,targetZ,distance);
   else if(distance>.1)bot.yaw=Math.atan2(dx,dz);
-  if(enemy&&distance<38&&!worldPathBlocked(bot.x,bot.z,enemy.x,enemy.z,.45)&&now-bot.lastShot>1100){
-   bot.lastShot=now;enemy.health=Math.max(0,enemy.health-13);
+  if(enemy&&distance<38){
+   const aimYaw=Math.atan2(enemy.x-bot.x,enemy.z-bot.z);
+   const aimError=Math.atan2(Math.sin(aimYaw-bot.yaw),Math.cos(aimYaw-bot.yaw));
+   const turnLimit=.22;
+   bot.yaw+=Math.max(-turnLimit,Math.min(turnLimit,aimError));
+   const aligned=Math.abs(aimError)<=turnLimit+.015;
+   if(aligned&&!worldPathBlocked(bot.x,bot.z,enemy.x,enemy.z,.45)&&now-bot.lastShot>1100){
+    bot.lastShot=now;enemy.health=Math.max(0,enemy.health-13);
    const socket=[...clients.entries()].find(([,p])=>p===enemy)?.[0];
    if(socket)send(socket,{type:"combat",health:enemy.health,ammo:enemy.ammo,reserveAmmo:enemy.reserveAmmo,kills:enemy.kills,hit:true});
    if(enemy.health===0){
@@ -119,6 +125,7 @@ function tickBots(now){
       for(const [sock,p] of clients)if(p===enemy)send(sock,{type:"combat",health:enemy.health,ammo:enemy.ammo,reserveAmmo:enemy.reserveAmmo,kills:enemy.kills,hit:false});
      }
     },5000);
+   }
    }
   }
  }

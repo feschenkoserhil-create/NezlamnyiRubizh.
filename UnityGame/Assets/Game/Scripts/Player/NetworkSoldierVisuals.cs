@@ -901,6 +901,18 @@ namespace NezlamnyiRubizh.Player
         {
             if (weaponRoot == null) return null;
 
+            // Prefer an authored muzzle node when the imported weapon provides one.
+            // The assault-rifle and shotgun GLBs include this socket explicitly.
+            foreach (Transform child in weaponRoot.GetComponentsInChildren<Transform>(true))
+            {
+                if (child == weaponRoot) continue;
+                string nodeName = child.name.Replace("_", "").Replace("-", "")
+                    .Replace(" ", "").ToLowerInvariant();
+                if (nodeName == "muzzle" || nodeName == "muzzlepoint" ||
+                    nodeName == "muzzleflash" || nodeName == "barrelend")
+                    return child;
+            }
+
             Bounds localBounds = new Bounds(Vector3.zero, new Vector3(0.12f, 0.12f, 0.55f));
             bool hasBounds = false;
             Renderer[] renderers = weaponRoot.GetComponentsInChildren<Renderer>(true);

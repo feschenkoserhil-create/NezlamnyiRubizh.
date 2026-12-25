@@ -1028,8 +1028,32 @@ namespace NezlamnyiRubizh.Player
                 if (renderer == null) continue;
                 bool weaponPart = activeWeapon != null &&
                     (renderer.transform == activeWeapon.transform || renderer.transform.IsChildOf(activeWeapon.transform));
-                renderer.enabled = enabled ? weaponPart : true;
+                bool firstPersonArm = enabled && IsFirstPersonArmRenderer(renderer);
+                renderer.enabled = enabled ? (weaponPart || firstPersonArm) : true;
             }
+        }
+
+        private static bool IsFirstPersonArmRenderer(Renderer renderer)
+        {
+            if (renderer == null) return false;
+            string objectName = renderer.name.ToLowerInvariant();
+            if (objectName.Contains("arm") || objectName.Contains("hand") ||
+                objectName.Contains("glove") || objectName.Contains("forearm"))
+                return true;
+
+            Transform current = renderer.transform;
+            int depth = 0;
+            while (current != null && depth++ < 8)
+            {
+                string boneName = current.name.ToLowerInvariant().Replace(" ", "").Replace("_", "");
+                bool left = boneName.Contains("left") || boneName.EndsWith("l");
+                bool right = boneName.Contains("right") || boneName.EndsWith("r");
+                bool arm = boneName.Contains("arm") || boneName.Contains("hand") ||
+                    boneName.Contains("wrist") || boneName.Contains("elbow");
+                if ((left || right) && arm) return true;
+                current = current.parent;
+            }
+            return false;
         }
 
         private void RefreshVisual()

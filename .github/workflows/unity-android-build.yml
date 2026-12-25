@@ -83,9 +83,29 @@ jobs:
           curl -fL --retry 3 "https://github.com/Kinemiq/free-game-animations/releases/download/v1.0/KinemIQ_Free_Animations_CC0_FBX.zip" -o /tmp/kinemiq-animations.zip
           echo "4ecea37e2117a762c8d2be10c7e0f06d9c7c9005af0f9caa64c8ce5d424efb0e  /tmp/kinemiq-animations.zip" | sha256sum -c -
           unzip -q /tmp/kinemiq-animations.zip -d "$ANIMATIONS"
+          # Keep only soldier-relevant locomotion, combat reactions and interaction clips.
+          # Explicitly discard the mannequin and unrelated dance/zombie/sword/punch/formal clips.
+          find "$ANIMATIONS" -type f -name '*.fbx' ! \
+            -name 'Idle_crouching.fbx' ! \
+            -name 'Idle_relaxed.fbx' ! \
+            -name 'Walk_crouched_forwards.fbx' ! \
+            -name 'Walk_forwards.fbx' ! \
+            -name 'Run_jog_forwards.fbx' ! \
+            -name 'Run_sprint.fbx' ! \
+            -name 'Move_climb_up_1_m.fbx' ! \
+            -name 'Move_get_up_from_the_ground.fbx' ! \
+            -name 'Death_fall_backwards.fbx' ! \
+            -name 'Dodge_roll.fbx' ! \
+            -name 'Hit_knockback.fbx' ! \
+            -name 'Hit_to_the_chest.fbx' ! \
+            -name 'Hit_to_the_head.fbx' ! \
+            -name 'Action_interact.fbx' ! \
+            -name 'Action_pick_up_from_a_table.fbx' -delete
+          rm -f "$ANIMATIONS/KinemIQ_Mannequin.fbx"
           test -s "$ANIMATIONS/FBX/Idle_crouching.fbx"
           test -s "$ANIMATIONS/FBX/Walk_crouched_forwards.fbx"
-          test -s "$ANIMATIONS/KinemIQ_Mannequin.fbx"
+          ! find "$ANIMATIONS" -type f | grep -Eiq 'mannequin|zombie|sword|punch|dance|formal'
+          test "$(find "$ANIMATIONS" -type f -name '*.fbx' | wc -l)" -eq 14
           for model in InfantrySoldier WinterSoldier DesertSoldier CombatMedic TankCrewman MilitaryPilot RadioOperator FieldOfficer Paratrooper JungleScout NavySailor CombatEngineer; do
             test -s "$SOLDIERS/${model}.glb" || { echo "::error::Missing soldier model: ${model}.glb"; exit 1; }
           done

@@ -74,8 +74,8 @@ namespace NezlamnyiRubizh.EditorTools
                     float yaw = (float)rng.NextDouble() * 360f;
                     GameObject importedSpecies = forestSpecies[species];
                     if (importedSpecies != null)
-                        CreateImportedTree(root.transform, importedSpecies, position,
-                            scale, yaw, treeIndex);
+                        CreateImportedTree(root.transform, importedSpecies, treeMesh,
+                            treeMaterial, trunkMaterial, position, scale, yaw, treeIndex);
                     else
                         CreateTree(root.transform, treeMesh, position,
                             0.78f + (float)rng.NextDouble() * 0.52f,
@@ -256,27 +256,56 @@ namespace NezlamnyiRubizh.EditorTools
         }
 
         private static void CreateImportedTree(Transform parent, GameObject source,
+            Mesh distantTreeMesh, Material foliageMaterial, Material barkMaterial,
             Vector3 position, float scale, float yaw, int index)
         {
             var tree = new GameObject("IMPORTED_TREE_" + index.ToString("000"));
             tree.transform.SetParent(parent, false);
             tree.transform.position = position;
             tree.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+
             GameObject model = PrefabUtility.InstantiatePrefab(source) as GameObject;
             if (model == null)
                 model = UnityEngine.Object.Instantiate(source);
-            model.name = "VEGETATION_MESH";
+            model.name = "VEGETATION_HIGH_DETAIL";
             model.transform.SetParent(tree.transform, false);
             model.transform.localPosition = Vector3.zero;
             model.transform.localRotation = Quaternion.identity;
             model.transform.localScale = Vector3.one * scale;
+
+            // Imported CC0 vegetation is used nearby; a shared low-poly tree mesh
+            // replaces it at distance so hundreds of trees do not keep full LOD1
+            // geometry in the mobile renderer.
+            var distant = new GameObject("VEGETATION_DISTANCE_LOD");
+            distant.transform.SetParent(tree.transform, false);
+            distant.transform.localPosition = Vector3.zero;
+            distant.transform.localRotation = Quaternion.identity;
+            distant.transform.localScale = Vector3.one * scale;
+            MeshFilter distantFilter = distant.AddComponent<MeshFilter>();
+            distantFilter.sharedMesh = distantTreeMesh;
+            MeshRenderer distantRenderer = distant.AddComponent<MeshRenderer>();
+            distantRenderer.sharedMaterials = new[] { barkMaterial, foliageMaterial };
+
+            Renderer[] nearRenderers = model.GetComponentsInChildren<Renderer>(true);
+            if (nearRenderers.Length == 0)
+                throw new InvalidOperationException("Imported vegetation model has no renderers: " + source.name);
+            LODGroup lodGroup = tree.AddComponent<LODGroup>();
+            lodGroup.fadeMode = LODFadeMode.CrossFade;
+            lodGroup.animateCrossFading = true;
+            lodGroup.SetLODs(new[]
+            {
+                new LOD(0.12f, nearRenderers),
+                new LOD(0.025f, new Renderer[] { distantRenderer })
+            });
+            lodGroup.RecalculateBounds();
+
             var collider = tree.AddComponent<CapsuleCollider>();
             collider.center = new Vector3(0f, 2.0f, 0f);
             collider.radius = 0.32f;
             collider.height = 4.0f;
             GameObjectUtility.SetStaticEditorFlags(tree,
                 StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
-            foreach (Transform child in model.GetComponentsInChildren<Transform>(true))
+            foreach (Transform child in tree.GetComponentsInChildren<Transform>(true))
                 GameObjectUtility.SetStaticEditorFlags(child.gameObject,
                     StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
         }

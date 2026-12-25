@@ -755,6 +755,7 @@ namespace NezlamnyiRubizh.Player
         {
             if (activeWeapon != null) Destroy(activeWeapon);
             activeWeapon = null;
+            muzzleFlashVisual = null;
             if (activeVisual == null) return;
             InfantryWeaponClass selected = weapon != null
                 ? weapon.SelectedWeapon : InfantryWeaponClass.AssaultRifle;

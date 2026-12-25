@@ -136,6 +136,7 @@ namespace NezlamnyiRubizh.EditorTools
             root.AddComponent<NetworkPlayerRespawn>();
             root.AddComponent<NetworkRadioTransmitter>();
             root.AddComponent<NetworkCamouflageShop>();
+            root.AddComponent<NetworkAccountCosmetics>();
             root.AddComponent<NetworkBuildingInterior>();
             root.AddComponent<NetworkConsumableSystem>();
             root.AddComponent<NetworkTacticalHud>();

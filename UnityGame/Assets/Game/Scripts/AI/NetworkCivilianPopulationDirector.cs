@@ -89,8 +89,8 @@ namespace NezlamnyiRubizh.AI
                 if (selectedPrefab == null) continue;
                 NetworkObject civilian = Instantiate(selectedPrefab, hit.position,
                     Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
-                civilian.name = "CIVILIAN_NPC_" + civilian.NetworkObjectId;
                 civilian.Spawn(true);
+                civilian.name = "CIVILIAN_NPC_" + civilian.NetworkObjectId;
                 return true;
             }
             return false;

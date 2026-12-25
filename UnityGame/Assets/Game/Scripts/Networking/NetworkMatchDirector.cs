@@ -28,6 +28,9 @@ namespace NezlamnyiRubizh.Networking
         private float zsuMajorityTime;
         private float occupierMajorityTime;
         private float sampleTimer;
+        private float zsuScoreRemainder;
+        private float occupierScoreRemainder;
+        private SectorCapturePoint[] cachedSectors = System.Array.Empty<SectorCapturePoint>();
 
         public int ZsuSectors => zsuSectors.Value;
         public int OccupierSectors => occupierSectors.Value;
@@ -42,7 +45,13 @@ namespace NezlamnyiRubizh.Networking
             {
                 timeRemaining.Value = matchDurationSeconds;
                 sampleTimer = 0f;
+                RefreshSectorCache();
             }
+        }
+
+        private void RefreshSectorCache()
+        {
+            cachedSectors = FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None);
         }
 
         private void Update()
@@ -57,8 +66,9 @@ namespace NezlamnyiRubizh.Networking
 
             int zsu = 0;
             int occupier = 0;
-            SectorCapturePoint[] sectors = FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None);
-            foreach (SectorCapturePoint sector in sectors)
+            if (cachedSectors == null || cachedSectors.Length == 0)
+                RefreshSectorCache();
+            foreach (SectorCapturePoint sector in cachedSectors)
             {
                 if (sector == null || !sector.IsSpawned) continue;
                 if (sector.Controller == (byte)CombatFaction.ZSU) zsu++;
@@ -67,8 +77,22 @@ namespace NezlamnyiRubizh.Networking
 
             zsuSectors.Value = zsu;
             occupierSectors.Value = occupier;
-            zsuScore.Value += Mathf.RoundToInt(zsu * elapsed);
-            occupierScore.Value += Mathf.RoundToInt(occupier * elapsed);
+            // Preserve fractional score over short sample windows instead of rounding
+            // every tick (which otherwise over-awards points at a 1-second interval).
+            zsuScoreRemainder += zsu * elapsed;
+            occupierScoreRemainder += occupier * elapsed;
+            int zsuWholePoints = Mathf.FloorToInt(zsuScoreRemainder);
+            int occupierWholePoints = Mathf.FloorToInt(occupierScoreRemainder);
+            if (zsuWholePoints > 0)
+            {
+                zsuScore.Value += zsuWholePoints;
+                zsuScoreRemainder -= zsuWholePoints;
+            }
+            if (occupierWholePoints > 0)
+            {
+                occupierScore.Value += occupierWholePoints;
+                occupierScoreRemainder -= occupierWholePoints;
+            }
 
             zsuMajorityTime = zsu >= sectorsForMajority ? zsuMajorityTime + elapsed : 0f;
             occupierMajorityTime = occupier >= sectorsForMajority ? occupierMajorityTime + elapsed : 0f;

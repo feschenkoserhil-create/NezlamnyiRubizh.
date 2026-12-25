@@ -16,6 +16,8 @@ namespace NezlamnyiRubizh.Player
         private readonly NetworkVariable<bool> factionLockedThisLife = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Owner, NetworkVariableWritePermission.Server);
         private CombatHealth health;
+        [SerializeField, Min(5f)] private float factionChoiceWindowSeconds = 30f;
+        private float factionChoiceDeadline;
 
         private void Awake()
         {
@@ -26,7 +28,18 @@ namespace NezlamnyiRubizh.Player
         public override void OnNetworkSpawn()
         {
             if (health == null) health = GetComponent<CombatHealth>();
-            if (IsServer && health != null) health.Died += HandleDeath;
+            if (IsServer)
+            {
+                factionChoiceDeadline = Time.time + factionChoiceWindowSeconds;
+                if (health != null) health.Died += HandleDeath;
+            }
+        }
+
+        private void Update()
+        {
+            if (!IsServer || factionLockedThisLife.Value || health == null ||
+                health.IsDead || Time.time < factionChoiceDeadline) return;
+            factionLockedThisLife.Value = true;
         }
 
         public override void OnNetworkDespawn()
@@ -36,7 +49,11 @@ namespace NezlamnyiRubizh.Player
 
         private void HandleDeath()
         {
-            if (IsServer) factionLockedThisLife.Value = false;
+            if (IsServer)
+            {
+                factionLockedThisLife.Value = false;
+                factionChoiceDeadline = Time.time + factionChoiceWindowSeconds;
+            }
         }
 
         public void SelectZsu()
@@ -60,7 +77,9 @@ namespace NezlamnyiRubizh.Player
         {
             if (!IsServer || identity == null ||
                 rpcParams.Receive.SenderClientId != OwnerClientId ||
-                (factionLockedThisLife.Value && (health == null || !health.IsDead))) return;
+                (factionLockedThisLife.Value && (health == null || !health.IsDead)) ||
+                (!factionLockedThisLife.Value && health != null && !health.IsDead &&
+                 Time.time >= factionChoiceDeadline)) return;
 
             bool accepted = false;
             if (requestedFaction == (byte)UnitBranch.ZSU)

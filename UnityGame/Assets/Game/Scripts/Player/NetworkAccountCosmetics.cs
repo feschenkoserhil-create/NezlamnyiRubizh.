@@ -1,5 +1,6 @@
 using Unity.Netcode;
 using UnityEngine;
+using System;
 
 namespace NezlamnyiRubizh.Player
 {
@@ -25,6 +26,7 @@ namespace NezlamnyiRubizh.Player
         private readonly NetworkVariable<byte> equippedVehiclePaint = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
+        public event Action<byte> EquippedHairChanged;
         public int Credits => credits.Value;
         public FacialHair EquippedHair => (FacialHair)equippedHair.Value;
         public VehiclePaint EquippedVehiclePaint => (VehiclePaint)equippedVehiclePaint.Value;
@@ -80,6 +82,10 @@ namespace NezlamnyiRubizh.Player
             }
             equippedVehiclePaint.Value = paint;
         }
+
+        public override void OnNetworkSpawn() => equippedHair.OnValueChanged += HandleHairChanged;
+        public override void OnNetworkDespawn() => equippedHair.OnValueChanged -= HandleHairChanged;
+        private void HandleHairChanged(byte previous, byte current) => EquippedHairChanged?.Invoke(current);
 
         private static int HairPrice(byte style) =>
             style == 0 ? 0 : style == 1 ? 250 : style == 2 ? 450 : 300;

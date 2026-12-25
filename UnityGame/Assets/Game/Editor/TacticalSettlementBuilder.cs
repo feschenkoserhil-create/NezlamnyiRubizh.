@@ -354,8 +354,8 @@ namespace NezlamnyiRubizh.EditorTools
 
                 GameObject arm = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 arm.name = "STREET_LIGHT_ARM";
-                arm.transform.SetParent(pole.transform, false);
-                arm.transform.localPosition = new Vector3(0f, 0.92f, -0.38f);
+                arm.transform.SetParent(parent, false);
+                arm.transform.position = new Vector3(x, ground + 7.78f, z - 0.45f);
                 arm.transform.localScale = new Vector3(0.10f, 0.10f, 0.85f);
                 arm.GetComponent<Renderer>().sharedMaterial = poleMaterial;
                 Collider armCollider = arm.GetComponent<Collider>();
@@ -363,8 +363,8 @@ namespace NezlamnyiRubizh.EditorTools
 
                 GameObject emitter = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 emitter.name = "STREET_LIGHT_EMITTER";
-                emitter.transform.SetParent(pole.transform, false);
-                emitter.transform.localPosition = new Vector3(0f, 0.88f, -0.72f);
+                emitter.transform.SetParent(parent, false);
+                emitter.transform.position = new Vector3(x, ground + 7.62f, z - 0.86f);
                 emitter.transform.localScale = new Vector3(0.22f, 0.10f, 0.28f);
                 emitter.GetComponent<Renderer>().sharedMaterial = lampMaterial;
                 Collider emitterCollider = emitter.GetComponent<Collider>();

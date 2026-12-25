@@ -256,7 +256,36 @@ namespace NezlamnyiRubizh.World
         private static Mesh GetFootprintMesh()
         {
             if (footprintMesh != null) return footprintMesh;
-            footprintMesh = CreateQuad("Mud_Footprint", 0.5f, 0.5f);
+            // A tapered boot sole silhouette rather than a plain rectangular stamp.
+            footprintMesh = new Mesh { name = "Mud_Footprint_Boot_Sole" };
+            footprintMesh.vertices = new[] {
+                new Vector3(-0.30f, 0f, -0.50f),
+                new Vector3( 0.30f, 0f, -0.50f),
+                new Vector3( 0.34f, 0f, -0.22f),
+                new Vector3( 0.25f, 0f,  0.18f),
+                new Vector3( 0.42f, 0f,  0.42f),
+                new Vector3( 0.28f, 0f,  0.50f),
+                new Vector3(-0.28f, 0f,  0.50f),
+                new Vector3(-0.42f, 0f,  0.42f),
+                new Vector3(-0.25f, 0f,  0.18f),
+                new Vector3(-0.34f, 0f, -0.22f)
+            };
+            footprintMesh.uv = new[] {
+                new Vector2(0.2f,0f), new Vector2(0.8f,0f), new Vector2(0.84f,0.28f),
+                new Vector2(0.75f,0.68f), new Vector2(0.92f,0.9f), new Vector2(0.78f,1f),
+                new Vector2(0.22f,1f), new Vector2(0.08f,0.9f), new Vector2(0.25f,0.68f),
+                new Vector2(0.16f,0.28f)
+            };
+            var triangles = new int[24];
+            for (int i = 0; i < 8; i++)
+            {
+                triangles[i * 3] = 0;
+                triangles[i * 3 + 1] = i + 1;
+                triangles[i * 3 + 2] = i + 2;
+            }
+            footprintMesh.triangles = triangles;
+            footprintMesh.RecalculateNormals();
+            footprintMesh.RecalculateBounds();
             return footprintMesh;
         }
 

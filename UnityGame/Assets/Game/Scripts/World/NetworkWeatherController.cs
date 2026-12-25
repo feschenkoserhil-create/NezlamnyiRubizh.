@@ -35,6 +35,7 @@ namespace NezlamnyiRubizh.World
         private WindZone wind;
         private Light lightningFlash;
         private Camera activeCamera;
+        private NetworkWorldTimeController worldTime;
         private WorldWeather currentWeather;
         private WorldWeather previousWeather;
         private float transitionStartedAt;
@@ -54,6 +55,7 @@ namespace NezlamnyiRubizh.World
             currentFogDensity = clearFogDensity;
             currentFogColor = clearFog;
             currentParticleColor = new Color(0.72f, 0.82f, 0.95f, 0.58f);
+            worldTime = FindFirstObjectByType<NetworkWorldTimeController>();
             currentWeather = WorldWeather.Clear;
             previousWeather = WorldWeather.Clear;
 
@@ -140,7 +142,11 @@ namespace NezlamnyiRubizh.World
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogDensity = currentFogDensity;
-            RenderSettings.fogColor = currentFogColor;
+            if (worldTime == null)
+                worldTime = FindFirstObjectByType<NetworkWorldTimeController>();
+            float daylight = worldTime != null ? worldTime.DaylightFactor : 1f;
+            Color nightFog = new Color(0.018f, 0.028f, 0.065f);
+            RenderSettings.fogColor = Color.Lerp(nightFog, currentFogColor, daylight);
 
             if (wind != null)
             {

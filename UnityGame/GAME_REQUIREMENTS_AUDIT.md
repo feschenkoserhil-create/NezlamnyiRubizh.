@@ -178,3 +178,10 @@
 - Standing Idle/Walk/Run are already embedded in each of the 12 soldier GLBs and were confirmed in the asset-level GLB inspection. The selected FBX pack supplies crouched locomotion and additional gameplay actions.
 - Both free-asset workflows now curate and verify exactly 15 FBX clips. The editor validator now expects exactly 15 imported animation models and at least 15 usable clips.
 - The 15-file selection was checked against the downloaded CC0 archive: every requested filename exists. The older free-asset workflow completed successfully with the curation; the latest Unity Android workflow's syntax validation is running.
+
+## Authored weapon sockets (2026-12-25)
+
+- The downloaded assault-rifle and pump-shotgun GLBs contain authored `muzzle` and `shell_eject` nodes. Local inspection confirmed both sockets exist in both models.
+- `NetworkSoldierVisuals` now prefers an authored muzzle node for server hit origin, falling back to mesh bounds only when a weapon has no authored socket (currently the DMR).
+- `WeaponCasingEjector` now uses the authored shell-ejection node when available, instead of a generic hard-coded point.
+- CI's GLB preflight now checks the muzzle and shell-ejection sockets in the assault-rifle and shotgun source models. These are source-asset checks; in-game weapon orientation and casing trajectories still need Unity runtime verification.

@@ -71,14 +71,14 @@ namespace NezlamnyiRubizh.Player
         {
             nearestSector = null;
             SectorCapturePoint[] points = FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None);
-            float bestDistance = sectorSearchRadius;
+            float bestDistanceSquared = sectorSearchRadius * sectorSearchRadius;
             foreach (SectorCapturePoint point in points)
             {
                 if (point == null || !point.IsSpawned) continue;
                 float distanceSquared = (transform.position - point.transform.position).sqrMagnitude;
-                if (distanceSquared < bestDistance * bestDistance)
+                if (distanceSquared < bestDistanceSquared)
                 {
-                    bestDistance = Mathf.Sqrt(distanceSquared);
+                    bestDistanceSquared = distanceSquared;
                     nearestSector = point;
                 }
             }

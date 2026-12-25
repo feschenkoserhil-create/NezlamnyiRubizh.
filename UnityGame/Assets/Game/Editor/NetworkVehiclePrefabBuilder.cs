@@ -5,6 +5,7 @@ using UnityEngine;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using NezlamnyiRubizh.Vehicles;
+using NezlamnyiRubizh.World;
 
 namespace NezlamnyiRubizh.EditorTools
 {
@@ -132,6 +133,7 @@ namespace NezlamnyiRubizh.EditorTools
             networkSerialized.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<VehicleInputBridge>();
             root.AddComponent<NetworkVehicleWheelVisualSync>();
+            root.AddComponent<GroundImprintTrail>();
             NetworkVehicleTireDamage tireDamage = root.AddComponent<NetworkVehicleTireDamage>();
             var tireSerialized = new SerializedObject(tireDamage);
             WheelCollider[] allWheels = front.Concat(rear).ToArray();

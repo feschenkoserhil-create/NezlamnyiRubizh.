@@ -147,7 +147,7 @@ namespace NezlamnyiRubizh.Player
                 identity.ConfigureBranch(UnitBranch.SBU);
                 accepted = true;
             }
-            else if (requestedFaction == (byte)UnitBranch.Occupier && allowOccupierSelection)
+            else if (requestedFaction == (byte)FactionChoiceRequest.Occupier && allowOccupierSelection)
             {
                 identity.Configure(CombatFaction.Occupier, identity.Callsign);
                 identity.ConfigureBranch(UnitBranch.Occupier);

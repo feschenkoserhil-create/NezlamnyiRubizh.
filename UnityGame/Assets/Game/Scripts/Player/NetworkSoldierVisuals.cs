@@ -319,7 +319,10 @@ namespace NezlamnyiRubizh.Player
             Material uniform = zsu
                 ? (multicam ? zsuMulticamMaterial : zsuPixelMaterial)
                 : (multicam ? occupierMulticamMaterial : occupierFieldMaterial);
-            if (uniform == null) return;
+            // Keep authored faction materials when assigned; otherwise use the
+            // matching generated textile so a missing Inspector slot never leaves
+            // a soldier in a flat, untextured placeholder uniform.
+            if (uniform == null) uniform = GetFactionFabricMaterial(zsu, false, multicam);
 
             int assigned = 0;
             foreach (Renderer renderer in activeVisual.GetComponentsInChildren<Renderer>(true))
@@ -473,15 +476,14 @@ namespace NezlamnyiRubizh.Player
             if (activeVisual == null) return;
 
             bool zsu = factionIdentity != null && factionIdentity.Faction == CombatFaction.ZSU;
-            Color fabric = zsu ? new Color(0.19f, 0.24f, 0.16f) : new Color(0.23f, 0.21f, 0.18f);
-            Color webbing = zsu ? new Color(0.12f, 0.16f, 0.11f) : new Color(0.15f, 0.14f, 0.13f);
+            bool multicam = (appearanceVariant.Value % 2) == 1;
             Color hard = new Color(0.075f, 0.085f, 0.075f);
             Color buckle = new Color(0.27f, 0.27f, 0.22f);
             // Faction kit uses a real tiled fabric pattern instead of a flat tint:
             // pixel-block MM-14-inspired palette for ZSU and irregular woodland field
             // palette for the opposing faction. Shared textures/materials keep draw cost low.
-            Material cloth = GetFactionFabricMaterial(zsu, false);
-            Material straps = GetFactionFabricMaterial(zsu, true);
+            Material cloth = GetFactionFabricMaterial(zsu, false, multicam);
+            Material straps = GetFactionFabricMaterial(zsu, true, multicam);
             Material polymer = GetEquipmentMaterial(hard);
             Material hardware = GetEquipmentMaterial(buckle);
 
@@ -756,9 +758,10 @@ namespace NezlamnyiRubizh.Player
             equipmentVisuals.Add(part);
         }
 
-        private static Material GetFactionFabricMaterial(bool zsu, bool webbing)
+        private static Material GetFactionFabricMaterial(bool zsu, bool webbing, bool multicam = false)
         {
-            string key = (zsu ? "ZSU" : "FIELD") + (webbing ? "_WEBBING" : "_CLOTH");
+            string pattern = multicam ? "MULTICAM" : (zsu ? "MM14_PIXEL" : "FIELD");
+            string key = (zsu ? "ZSU_" : "OPFOR_") + pattern + (webbing ? "_WEBBING" : "_CLOTH");
             if (factionFabricMaterials.TryGetValue(key, out Material cached) && cached != null)
                 return cached;
 
@@ -775,17 +778,29 @@ namespace NezlamnyiRubizh.Player
                     anisoLevel = 1
                 };
 
-                Color[] palette = zsu
+                Color[] palette = zsu && !multicam
                     ? new[] {
                         new Color(0.20f, 0.27f, 0.16f), new Color(0.34f, 0.37f, 0.22f),
                         new Color(0.11f, 0.17f, 0.12f), new Color(0.43f, 0.40f, 0.27f),
                         new Color(0.16f, 0.22f, 0.20f)
                     }
-                    : new[] {
-                        new Color(0.24f, 0.25f, 0.17f), new Color(0.36f, 0.31f, 0.20f),
-                        new Color(0.13f, 0.16f, 0.12f), new Color(0.43f, 0.37f, 0.25f),
-                        new Color(0.20f, 0.22f, 0.16f)
-                    };
+                    : zsu
+                        ? new[] {
+                            new Color(0.27f, 0.31f, 0.20f), new Color(0.39f, 0.35f, 0.23f),
+                            new Color(0.16f, 0.20f, 0.14f), new Color(0.48f, 0.43f, 0.30f),
+                            new Color(0.22f, 0.26f, 0.20f)
+                        }
+                        : multicam
+                            ? new[] {
+                                new Color(0.28f, 0.29f, 0.20f), new Color(0.42f, 0.34f, 0.23f),
+                                new Color(0.17f, 0.20f, 0.15f), new Color(0.50f, 0.42f, 0.29f),
+                                new Color(0.23f, 0.25f, 0.18f)
+                            }
+                            : new[] {
+                                new Color(0.24f, 0.25f, 0.17f), new Color(0.36f, 0.31f, 0.20f),
+                                new Color(0.13f, 0.16f, 0.12f), new Color(0.43f, 0.37f, 0.25f),
+                                new Color(0.20f, 0.22f, 0.16f)
+                            };
 
                 Color[] pixels = new Color[size * size];
                 for (int y = 0; y < size; y++)
@@ -796,16 +811,17 @@ namespace NezlamnyiRubizh.Player
                         int gy = y / cell;
                         int hash = ((gx * 73856093) ^ (gy * 19349663) ^ (zsu ? 83492791 : 297121507)) & 0x7fffffff;
                         int index;
-                        if (zsu)
+                        if (zsu && !multicam)
                         {
                             // Small, hard-edged pixel blocks approximate MM-14 fabric scale.
                             index = ((hash ^ ((x / 2) * 83492791) ^ ((y / 2) * 297121507)) & 0x7fffffff) % palette.Length;
                         }
                         else
                         {
-                            // Larger irregular patches for a subdued field/woodland textile.
-                            int patchX = (x + ((gy * 5 + gx * 3) % 11)) / 13;
-                            int patchY = (y + ((gx * 7 + gy * 2) % 9)) / 13;
+                            // Larger irregular patches produce the woodland/multicam family.
+                            int patchScale = webbing ? 17 : 13;
+                            int patchX = (x + ((gy * 5 + gx * 3) % 11)) / patchScale;
+                            int patchY = (y + ((gx * 7 + gy * 2) % 9)) / patchScale;
                             index = ((hash ^ (patchX * 15485863) ^ (patchY * 32452843)) & 0x7fffffff) % palette.Length;
                         }
                         pixels[y * size + x] = palette[index];

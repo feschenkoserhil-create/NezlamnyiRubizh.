@@ -105,11 +105,41 @@ jobs:
           curl -fL --retry 3 "https://github.com/Kinemiq/free-game-animations/releases/download/v1.0/KinemIQ_Free_Animations_CC0_FBX.zip" -o /tmp/kinemiq-animations.zip
           echo "4ecea37e2117a762c8d2be10c7e0f06d9c7c9005af0f9caa64c8ce5d424efb0e  /tmp/kinemiq-animations.zip" | sha256sum -c -
           unzip -q /tmp/kinemiq-animations.zip -d "$ANIMATIONS"
-          # Preserve the complete licensed animation archive.
-          # Do not delete clips: combat, melee, weapon handling and future mechanics may need them.
-          test -s "$ANIMATIONS/FBX/Idle_crouching.fbx"
-          test -s "$ANIMATIONS/FBX/Walk_crouched_forwards.fbx"
-          test "$(find "$ANIMATIONS" -type f -name '*.fbx' | wc -l)" -ge 35
+          # Keep the 15 gameplay-relevant soldier clips; discard the mannequin and unrelated zombie/sword/punch/dance/formal clips.
+          python3 - "$ANIMATIONS/FBX" <<'PY'
+          from pathlib import Path
+          import sys
+
+          folder = Path(sys.argv[1])
+          keep = {
+              "Action_interact",
+              "Action_pick_up_from_a_table",
+              "Death_fall_backwards",
+              "Dodge_roll",
+              "Hit_knockback",
+              "Hit_to_the_chest",
+              "Hit_to_the_head",
+              "Idle_crouching",
+              "Jump_in_the_air",
+              "Jump_landing",
+              "Jump_take_off",
+              "Move_get_up_from_the_ground",
+              "Run_sprint",
+              "Walk_carrying",
+              "Walk_crouched_forwards",
+          }
+          missing = sorted(name for name in keep if not (folder / (name + ".fbx")).is_file())
+          if missing:
+              raise SystemExit("Missing required soldier animation FBX files: " + ", ".join(missing))
+          for path in folder.glob("*.fbx"):
+              if path.stem not in keep:
+                  path.unlink()
+          actual = {path.stem for path in folder.glob("*.fbx")}
+          if actual != keep:
+              raise SystemExit(f"Expected exactly 15 selected soldier animations; found {len(actual)}")
+          print("PASS: retained exactly 15 relevant soldier animation clips")
+          PY
+          test "$(find "$ANIMATIONS/FBX" -maxdepth 1 -type f -name '*.fbx' | wc -l)" -eq 15
           for model in InfantrySoldier WinterSoldier DesertSoldier CombatMedic TankCrewman MilitaryPilot RadioOperator FieldOfficer Paratrooper JungleScout NavySailor CombatEngineer; do
             test -s "$SOLDIERS/${model}.glb" || { echo "::error::Missing soldier model: ${model}.glb"; exit 1; }
           done
@@ -198,7 +228,7 @@ jobs:
           Common Juniper, Mossy Granite Rocks and Wooden Crate. All downloaded at mobile LOD1. Source: https://tevy.dev/models/
 
           HUMANOID ANIMATIONS
-          KinemIQ Free Game Animations (complete 35-clip package, preserved without pruning), CC0 1.0, source:
+          KinemIQ Free Game Animations (15 selected gameplay-relevant soldier clips), CC0 1.0, source:
           https://github.com/Kinemiq/free-game-animations
           Animation package SHA-256:
           4ecea37e2117a762c8d2be10c7e0f06d9c7c9005af0f9caa64c8ce5d424efb0e

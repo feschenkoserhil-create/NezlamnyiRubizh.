@@ -40,6 +40,9 @@ jobs:
           curl -fL --retry 3 https://vinish-models.pages.dev/apartment-buildings/walk-up-apartments.glb -o public/assets/buildings/WalkUpApartments.glb
           curl -fL --retry 3 https://vinish-models.pages.dev/apartment-buildings/corner-apartments-with-shops.glb -o public/assets/buildings/CornerApartments.glb
           for f in public/assets/buildings/*.glb; do test -s "$f"; test "$(od -An -tx1 -N4 "$f" | tr -d ' \\n')" = "676c5446"; done
+      - name: Test online game server
+        working-directory: BabylonGame
+        run: npm test
       - name: Build web bundle
         working-directory: BabylonGame
         run: npm run build

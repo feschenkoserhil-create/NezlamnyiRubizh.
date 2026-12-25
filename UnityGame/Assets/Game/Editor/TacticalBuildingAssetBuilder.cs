@@ -167,6 +167,26 @@ namespace NezlamnyiRubizh.EditorTools
                 });
                 lodGroup.RecalculateBounds();
 
+                // Replace opaque imported-mesh collision with a walkable, furnished interior shell.
+                foreach (MeshCollider meshCollider in instance.GetComponentsInChildren<MeshCollider>(true))
+                    UnityEngine.Object.DestroyImmediate(meshCollider);
+                Bounds buildingBounds = highDetailRenderers[0].bounds;
+                foreach (Renderer buildingRenderer in highDetailRenderers)
+                    buildingBounds.Encapsulate(buildingRenderer.bounds);
+                Vector3 localCenter = instance.transform.InverseTransformPoint(buildingBounds.center);
+                float floorY = instance.transform.InverseTransformPoint(
+                    new Vector3(buildingBounds.center.x, buildingBounds.min.y, buildingBounds.center.z)).y + 0.12f;
+                float roomWidth = Mathf.Clamp(buildingBounds.size.x * 0.34f, 4.5f, 8f);
+                float roomDepth = Mathf.Clamp(buildingBounds.size.z * 0.34f, 4.5f, 8f);
+                BuildWalkableInterior(instance.transform, localCenter.x, floorY,
+                    localCenter.z, roomWidth, roomDepth);
+                BuildingEntryPoint entryPoint = instance.AddComponent<BuildingEntryPoint>();
+                entryPoint.Configure(
+                    new Vector3(localCenter.x, floorY + 1.0f, localCenter.z),
+                    new Vector3(localCenter.x, floorY + 0.2f, localCenter.z - roomDepth * 0.5f - 4f),
+                    new Vector3(localCenter.x, floorY + 1.1f, localCenter.z - roomDepth * 0.5f - 1.25f),
+                    new Vector3(2.8f, 2.4f, 2.8f));
+
                 foreach (Transform child in instance.GetComponentsInChildren<Transform>(true))
                     GameObjectUtility.SetStaticEditorFlags(child.gameObject,
                         StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
@@ -177,6 +197,71 @@ namespace NezlamnyiRubizh.EditorTools
                 " CC0 building models with LOD1/LOD2 and placed " + Placements.Length +
                 " city/industrial buildings with " + colliderCount +
                 " mesh colliders and distance-based LODGroups.");
+        }
+
+        private static void BuildWalkableInterior(Transform parent, float centerX, float floorY,
+            float centerZ, float width, float depth)
+        {
+            Material floorMaterial = GetInteriorMaterial("Interior_Floor", new Color(0.27f, 0.27f, 0.24f));
+            Material wallMaterial = GetInteriorMaterial("Interior_Wall", new Color(0.48f, 0.46f, 0.40f));
+            Material trimMaterial = GetInteriorMaterial("Interior_Trim", new Color(0.20f, 0.22f, 0.19f));
+            float wallHeight = 2.8f;
+            float wallThickness = 0.18f;
+            CreateInteriorCube(parent, "INTERIOR_FLOOR", new Vector3(centerX, floorY, centerZ),
+                new Vector3(width, 0.22f, depth), floorMaterial);
+            CreateInteriorCube(parent, "INTERIOR_BACK_WALL",
+                new Vector3(centerX, floorY + wallHeight * 0.5f, centerZ + depth * 0.5f),
+                new Vector3(width, wallHeight, wallThickness), wallMaterial);
+            CreateInteriorCube(parent, "INTERIOR_LEFT_WALL",
+                new Vector3(centerX - width * 0.5f, floorY + wallHeight * 0.5f, centerZ),
+                new Vector3(wallThickness, wallHeight, depth), wallMaterial);
+            CreateInteriorCube(parent, "INTERIOR_RIGHT_WALL",
+                new Vector3(centerX + width * 0.5f, floorY + wallHeight * 0.5f, centerZ),
+                new Vector3(wallThickness, wallHeight, depth), wallMaterial);
+            float sideWidth = (width - 1.5f) * 0.5f;
+            CreateInteriorCube(parent, "INTERIOR_FRONT_LEFT",
+                new Vector3(centerX - (width + 1.5f) * 0.25f, floorY + wallHeight * 0.5f,
+                    centerZ - depth * 0.5f),
+                new Vector3(sideWidth, wallHeight, wallThickness), wallMaterial);
+            CreateInteriorCube(parent, "INTERIOR_FRONT_RIGHT",
+                new Vector3(centerX + (width + 1.5f) * 0.25f, floorY + wallHeight * 0.5f,
+                    centerZ - depth * 0.5f),
+                new Vector3(sideWidth, wallHeight, wallThickness), wallMaterial);
+            CreateInteriorCube(parent, "INTERIOR_DOOR_FRAME",
+                new Vector3(centerX, floorY + wallHeight - 0.12f, centerZ - depth * 0.5f),
+                new Vector3(1.55f, 0.24f, 0.28f), trimMaterial);
+        }
+
+        private static void CreateInteriorCube(Transform parent, string name, Vector3 position,
+            Vector3 scale, Material material)
+        {
+            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = position;
+            part.transform.localScale = scale;
+            part.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        private static Material GetInteriorMaterial(string name, Color color)
+        {
+            const string folder = "Assets/Game/GeneratedMaterials";
+            if (!AssetDatabase.IsValidFolder("Assets/Game"))
+                AssetDatabase.CreateFolder("Assets", "Game");
+            if (!AssetDatabase.IsValidFolder(folder))
+                AssetDatabase.CreateFolder("Assets/Game", "GeneratedMaterials");
+            string path = folder + "/" + name + ".mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.color = color;
+            material.enableInstancing = true;
+            EditorUtility.SetDirty(material);
+            return material;
         }
     }
 }

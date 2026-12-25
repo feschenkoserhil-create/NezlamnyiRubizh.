@@ -1,5 +1,6 @@
 using System.Collections;
 using Unity.Netcode;
+using NezlamnyiRubizh.Combat;
 using UnityEngine;
 using NezlamnyiRubizh.Player;
 
@@ -96,7 +97,7 @@ namespace NezlamnyiRubizh.Items
         {
             if (!IsServer || rpcParams.Receive.SenderClientId != OwnerClientId ||
                 cigarettes.Value <= 0 || ServerNow < nextCigaretteAt) return;
-            Combat.CombatHealth health = GetComponent<Combat.CombatHealth>();
+            CombatHealth health = GetComponent<Combat.CombatHealth>();
             if (health != null && health.IsDead) return;
             nextCigaretteAt = ServerNow + cigaretteCooldown;
             cigarettes.Value--;

@@ -1067,28 +1067,30 @@ namespace NezlamnyiRubizh.Player
             if (activeWeapon == null) return;
             WeaponCasingEjector casingEjector = activeWeapon.GetComponent<WeaponCasingEjector>();
             if (casingEjector != null) casingEjector.Eject();
-            Renderer[] renderers = activeWeapon.GetComponentsInChildren<Renderer>(true);
-            Bounds bounds = new Bounds(Vector3.zero, Vector3.zero);
-            bool hasBounds = false;
-            for (int i = 0; i < renderers.Length; i++)
-            {
-                if (renderers[i] == null) continue;
-                Bounds world = renderers[i].bounds;
-                Vector3 center = world.center;
-                Vector3 extents = world.extents;
-                for (int corner = 0; corner < 8; corner++)
-                {
-                    Vector3 point = center + new Vector3(
-                        (corner & 1) == 0 ? -extents.x : extents.x,
-                        (corner & 2) == 0 ? -extents.y : extents.y,
-                        (corner & 4) == 0 ? -extents.z : extents.z);
-                    Vector3 local = activeWeapon.transform.InverseTransformPoint(point);
-                    if (!hasBounds) { bounds = new Bounds(local, Vector3.zero); hasBounds = true; }
-                    else bounds.Encapsulate(local);
-                }
-            }
             if (muzzleFlashVisual == null)
             {
+                // Resolve the muzzle offset once per weapon model. Recomputing all
+                // renderer bounds on every automatic-fire tick is needless CPU work.
+                Renderer[] renderers = activeWeapon.GetComponentsInChildren<Renderer>(true);
+                Bounds bounds = new Bounds(Vector3.zero, Vector3.zero);
+                bool hasBounds = false;
+                for (int i = 0; i < renderers.Length; i++)
+                {
+                    if (renderers[i] == null) continue;
+                    Bounds world = renderers[i].bounds;
+                    Vector3 center = world.center;
+                    Vector3 extents = world.extents;
+                    for (int corner = 0; corner < 8; corner++)
+                    {
+                        Vector3 point = center + new Vector3(
+                            (corner & 1) == 0 ? -extents.x : extents.x,
+                            (corner & 2) == 0 ? -extents.y : extents.y,
+                            (corner & 4) == 0 ? -extents.z : extents.z);
+                        Vector3 local = activeWeapon.transform.InverseTransformPoint(point);
+                        if (!hasBounds) { bounds = new Bounds(local, Vector3.zero); hasBounds = true; }
+                        else bounds.Encapsulate(local);
+                    }
+                }
                 muzzleFlashVisual = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 muzzleFlashVisual.name = "WEAPON_MUZZLE_FLASH";
                 muzzleFlashVisual.transform.SetParent(activeWeapon.transform, false);
@@ -1105,14 +1107,18 @@ namespace NezlamnyiRubizh.Player
             {
                 Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
                 if (shader == null) shader = Shader.Find("Unlit/Color");
-                muzzleFlashMaterial = new Material(shader)
+                if (shader != null)
                 {
-                    name = "Shared_Weapon_MuzzleFlash",
-                    color = new Color(1f, 0.55f, 0.16f, 1f),
-                    enableInstancing = true
-                };
+                    muzzleFlashMaterial = new Material(shader)
+                    {
+                        name = "Shared_Weapon_MuzzleFlash",
+                        color = new Color(1f, 0.55f, 0.16f, 1f),
+                        enableInstancing = true
+                    };
+                }
             }
-            renderer.sharedMaterial = muzzleFlashMaterial;
+            if (muzzleFlashMaterial != null)
+                renderer.sharedMaterial = muzzleFlashMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             muzzleFlashVisual.SetActive(true);

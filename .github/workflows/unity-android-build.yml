@@ -39,56 +39,54 @@ jobs:
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/jungle-scout.glb" -o "$SOLDIERS/JungleScout.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/winter-soldier.glb" -o "$SOLDIERS/WinterSoldier.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/desert-soldier.glb" -o "$SOLDIERS/DesertSoldier.glb"
-          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/tank-crewman.glb" -o "$SOLDIERS/TankCrewman.glb"
-          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/military-pilot.glb" -o "$SOLDIERS/MilitaryPilot.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/field-officer.glb" -o "$SOLDIERS/FieldOfficer.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/paratrooper.glb" -o "$SOLDIERS/Paratrooper.glb"
-          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/navy-sailor.glb" -o "$SOLDIERS/NavySailor.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/combat-engineer.glb" -o "$SOLDIERS/CombatEngineer.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/tank-crewman.glb" -o "$SOLDIERS/TankCrewman.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/military-pilot.glb" -o "$SOLDIERS/MilitaryPilot.glb"
+          curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/navy-sailor.glb" -o "$SOLDIERS/NavySailor.glb"
           curl -fL --retry 3 "https://tevy.dev/models/assault-rifle/v1/lod0.glb" -o "$WEAPONS/AssaultRifle.glb"
           curl -fL --retry 3 "https://cdn.3dassets.dev/assets/19435/v1/model.glb" -o "$WEAPONS/DesignatedMarksmanRifle.glb"
           curl -fL --retry 3 "https://tevy.dev/models/pump-shotgun/v1/lod0.glb" -o "$WEAPONS/PumpShotgun.glb"
           curl -fL --retry 3 "https://tevy.dev/models/military-utility-vehicle/v1/lod0.glb" -o "$VEHICLES/MilitaryUtilityVehicle.glb"
-          curl -fL --retry 3 "https://tevy.dev/models/tracked-infantry-fighting-vehicle/v1/lod0.glb" -o "$VEHICLES/TrackedInfantryFightingVehicle.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/tracked-infantry-fighting-vehicle/v1/lod1.glb" -o "$VEHICLES/TrackedInfantryFightingVehicle_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/main-battle-tank/v1/lod1.glb" -o "$VEHICLES/MainBattleTank_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/military-utility-vehicle/v1/lod1.glb" -o "$VEHICLES/MilitaryUtilityVehicle_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/quad-bike/v1/lod0.glb" -o "$VEHICLES/QuadBike.glb"
           curl -fL --retry 3 "https://tevy.dev/models/dune-buggy/v1/lod0.glb" -o "$VEHICLES/DuneBuggy.glb"
           curl -fL --retry 3 "https://tevy.dev/models/sport-motorcycle/v1/lod0.glb" -o "$VEHICLES/SportMotorcycle.glb"
-          # Additional CC0 heavy armour and logistics assets, imported at Android-friendly LOD1.
-          curl -fL --retry 3 "https://tevy.dev/models/main-battle-tank/v1/lod1.glb" -o "$VEHICLES/MainBattleTank_LOD1.glb"
-          curl -fL --retry 3 "https://tevy.dev/models/tracked-infantry-fighting-vehicle/v1/lod1.glb" -o "$VEHICLES/TrackedInfantryFightingVehicle_LOD1.glb"
+          # Static military world assets used by TacticalMilitaryAssetBuilder.
           curl -fL --retry 3 "https://tevy.dev/models/towed-howitzer/v1/lod1.glb" -o "$VEHICLES/TowedHowitzer_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/armoured-scrap-truck/v1/lod1.glb" -o "$VEHICLES/ArmouredScrapTruck_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/military-transport/v1/lod1.glb" -o "$VEHICLES/MilitaryTransportPlane_LOD1.glb"
-          # More CC0 battlefield equipment, mobile LOD1 meshes.
-          curl -fL --retry 3 "https://tevy.dev/models/military-utility-vehicle/v1/lod1.glb" -o "$VEHICLES/MilitaryUtilityVehicle_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/light-helicopter/v1/lod1.glb" -o "$VEHICLES/LightHelicopter_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/quad-rotor-recon-drone/v1/lod1.glb" -o "$VEHICLES/ReconDrone_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/military-guard-tower/v1/lod1.glb" -o "$BUILDINGS/MilitaryGuardTower_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/earth-filled-barrier-block/v1/lod1.glb" -o "$BUILDINGS/EarthFilledBarrier_LOD1.glb"
-          # CC0 settlement dressing, rubble, trees and field supplies (mobile LOD1).
-          curl -fL --retry 3 "https://tevy.dev/models/aircraft-hangar/v2/lod1.glb" -o "$BUILDINGS/AircraftHangar_LOD1.glb"
-          curl -fL --retry 3 "https://tevy.dev/models/fire-station/v1/lod1.glb" -o "$BUILDINGS/FireStation_LOD1.glb"
-          curl -fL --retry 3 "https://tevy.dev/models/abandoned-fuel-station/v2/lod1.glb" -o "$BUILDINGS/AbandonedFuelStation_LOD1.glb"
-          curl -fL --retry 3 "https://tevy.dev/models/lombardy-poplar/v1/lod1.glb" -o "$NATURE/LombardyPoplar_LOD1.glb"
-          curl -fL --retry 3 "https://tevy.dev/models/juniper-shrub/v1/lod1.glb" -o "$NATURE/CommonJuniper_LOD1.glb"
-          curl -fL --retry 3 "https://tevy.dev/models/mossy-rocks/v1/lod1.glb" -o "$NATURE/MossyGraniteRocks_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/aircraft-hangar/v1/lod1.glb" -o "$BUILDINGS/AircraftHangar_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/abandoned-fuel-station/v1/lod1.glb" -o "$BUILDINGS/AbandonedFuelStation_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/wooden-crate/v1/lod1.glb" -o "$PROPS/WoodenCrate_LOD1.glb"
-          # Textured CC0 architecture, using mobile-friendly LOD1 meshes.
-          curl -fL --retry 3 "https://tevy.dev/models/apartment-block/v2/lod1.glb" -o "$BUILDINGS/ApartmentBlock.glb"
-          curl -fL --retry 3 "https://tevy.dev/models/public-housing-slab/v1/lod1.glb" -o "$BUILDINGS/PublicHousingSlab.glb"
-          curl -fL --retry 3 "https://tevy.dev/models/corner-shop-block/v2/lod1.glb" -o "$BUILDINGS/CornerShopBlock.glb"
-          curl -fL --retry 3 "https://tevy.dev/models/warehouse/v2/lod1.glb" -o "$BUILDINGS/SteelWarehouse.glb"
-          curl -fL --retry 3 "https://tevy.dev/models/factory-hall/v1/lod1.glb" -o "$BUILDINGS/FactoryHall.glb"
-          curl -fL --retry 3 "https://tevy.dev/models/village-house/v2/lod1.glb" -o "$BUILDINGS/VillageHouse.glb"
-          curl -fL --retry 3 "https://tevy.dev/models/abandoned-warehouse/v2/lod1.glb" -o "$BUILDINGS/AbandonedWarehouse.glb"
-          # Matching ultra-light LOD2 meshes for distant buildings on Android.
+          curl -fL --retry 3 "https://tevy.dev/models/mossy-rocks/v1/lod1.glb" -o "$NATURE/MossyGraniteRocks_LOD1.glb"
+          # Seven authored city building families, each with a matching distant LOD2 mesh.
+          curl -fL --retry 3 "https://tevy.dev/models/apartment-block/v2/lod0.glb" -o "$BUILDINGS/ApartmentBlock.glb"
           curl -fL --retry 3 "https://tevy.dev/models/apartment-block/v2/lod2.glb" -o "$BUILDINGS/ApartmentBlock_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/public-housing-slab/v1/lod0.glb" -o "$BUILDINGS/PublicHousingSlab.glb"
           curl -fL --retry 3 "https://tevy.dev/models/public-housing-slab/v1/lod2.glb" -o "$BUILDINGS/PublicHousingSlab_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/corner-shop-block/v2/lod0.glb" -o "$BUILDINGS/CornerShopBlock.glb"
           curl -fL --retry 3 "https://tevy.dev/models/corner-shop-block/v2/lod2.glb" -o "$BUILDINGS/CornerShopBlock_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/warehouse/v2/lod0.glb" -o "$BUILDINGS/SteelWarehouse.glb"
           curl -fL --retry 3 "https://tevy.dev/models/warehouse/v2/lod2.glb" -o "$BUILDINGS/SteelWarehouse_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/factory-hall/v1/lod0.glb" -o "$BUILDINGS/FactoryHall.glb"
           curl -fL --retry 3 "https://tevy.dev/models/factory-hall/v1/lod2.glb" -o "$BUILDINGS/FactoryHall_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/village-house/v2/lod0.glb" -o "$BUILDINGS/VillageHouse.glb"
           curl -fL --retry 3 "https://tevy.dev/models/village-house/v2/lod2.glb" -o "$BUILDINGS/VillageHouse_LOD2.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/abandoned-warehouse/v2/lod0.glb" -o "$BUILDINGS/AbandonedWarehouse.glb"
           curl -fL --retry 3 "https://tevy.dev/models/abandoned-warehouse/v2/lod2.glb" -o "$BUILDINGS/AbandonedWarehouse_LOD2.glb"
+          # Eastern/Central European forest species. LOD1 keeps the mobile mesh budget reasonable.
+          curl -fL --retry 3 "https://tevy.dev/models/scots-pine/v1/lod1.glb" -o "$NATURE/ScotsPine_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/norway-spruce/v1/lod1.glb" -o "$NATURE/NorwaySpruce_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/lombardy-poplar/v1/lod1.glb" -o "$NATURE/LombardyPoplar_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/dead-spruce/v1/lod1.glb" -o "$NATURE/DeadSpruce_LOD1.glb"
           # 1K CC0 PBR ground textures: grass, compacted dirt/gravel and worn road asphalt.
           curl -fL --retry 3 "https://ambientcg.com/get?file=Grass002_1K-JPG.zip" -o /tmp/Grass002_1K-JPG.zip
           curl -fL --retry 3 "https://ambientcg.com/get?file=Ground002_1K-JPG.zip" -o /tmp/Ground002_1K-JPG.zip
@@ -144,7 +142,7 @@ jobs:
             test -s "$SOLDIERS/${model}.glb" || { echo "::error::Missing soldier model: ${model}.glb"; exit 1; }
           done
           test "$(find "$SOLDIERS" -maxdepth 1 -type f -name '*.glb' | wc -l)" -ge 12
-          for file in "$SOLDIERS"/*.glb "$WEAPONS"/*.glb "$VEHICLES"/*.glb "$BUILDINGS"/*.glb; do
+          for file in "$SOLDIERS"/*.glb "$WEAPONS"/*.glb "$VEHICLES"/*.glb "$BUILDINGS"/*.glb "$NATURE"/*.glb "$PROPS"/*.glb; do
             test -s "$file"
             size="$(wc -c < "$file")"
             test "$size" -gt 50000
@@ -155,7 +153,7 @@ jobs:
           # Inspect the actual binary glTF structure before publishing assets:
           # soldier rigs must contain a skin and baked Idle/Walk/Run clips;
           # all imported game models must contain renderable meshes.
-          export SOLDIERS WEAPONS VEHICLES BUILDINGS
+          export SOLDIERS WEAPONS VEHICLES BUILDINGS NATURE PROPS
           python3 - <<'PY'
           import glob, json, os, struct, sys
 
@@ -199,6 +197,8 @@ jobs:
               os.path.join(os.environ["WEAPONS"], "*.glb"),
               os.path.join(os.environ["VEHICLES"], "*.glb"),
               os.path.join(os.environ["BUILDINGS"], "*.glb"),
+              os.path.join(os.environ["NATURE"], "*.glb"),
+              os.path.join(os.environ["PROPS"], "*.glb"),
           ):
               for path in glob.glob(pattern):
                   doc = read_glb(path)
@@ -235,8 +235,9 @@ jobs:
           Android builds use LOD1 meshes. Source: https://tevy.dev/models/
           Additional CC0 battlefield props: Military Utility Vehicle, Light Helicopter, Quad-Rotor Recon Drone,
           Military Guard Tower and Earth-Filled Barrier Block by tevy.dev. Source: https://tevy.dev/models/
-          Settlement/environment CC0: Aircraft Hangar, Fire Station, Abandoned Fuel Station, Lombardy Poplar,
-          Common Juniper, Mossy Granite Rocks and Wooden Crate. All downloaded at mobile LOD1. Source: https://tevy.dev/models/
+          Settlement/environment CC0: Aircraft Hangar, Abandoned Fuel Station, Lombardy Poplar, Scots Pine,
+          Norway Spruce, Dead Spruce, Mossy Granite Rocks and Wooden Crate. All downloaded at mobile LOD1.
+          Source: https://tevy.dev/models/
 
           HUMANOID ANIMATIONS
           KinemIQ Free Game Animations (15 selected gameplay-relevant soldier clips), CC0 1.0, source:
@@ -252,7 +253,7 @@ jobs:
           BUILDINGS
           Apartment Block, Public Housing Slab, Corner Shop Block, Steel Warehouse,
           Factory Hall, Two-Storey Wooden House and Abandoned Warehouse by tevy.dev.
-          All models are CC0 1.0. Sources: https://tevy.dev/models/
+          All models are CC0 1.0; the scene uses matching LOD0/LOD2 pairs. Sources: https://tevy.dev/models/
 
           PBR GROUND TEXTURES
           Grass 002, Ground 002 and Asphalt 016 by ambientCG.

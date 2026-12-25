@@ -41,7 +41,7 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.equal(red.data.accepted,true);
   assert.notEqual(blue.data.id,red.data.id);
   const state=await waitForState(blue.ws);
-  assert.equal(state.players.length,2);
+  assert.equal(state.players.length,3);
   assert.equal(state.vehicles.length,7);
   assert.ok(state.vehicles.every(v=>v.health===v.maxHealth&&v.health>0));
   assert.equal(state.sectors.length,6);
@@ -83,15 +83,26 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   blue.ws.send(JSON.stringify({type:"reload"}));
   const reloaded=await reloadedPacket;
   assert.equal(reloaded.reserveAmmo,29);
+  const waitPacket=(socket,type)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error(type+" packet timeout")),2000);const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type===type){clearTimeout(timer);socket.off("message",handler);resolve(packet)}};socket.on("message",handler);});
+  const blueRadioPeer=waitPacket(blue.ws,"radio_peer"),blue2RadioPeer=waitPacket(blue2.ws,"radio_peer");
+  blue.ws.send(JSON.stringify({type:"radio_join"}));
+  assert.equal((await blueRadioPeer).id,blue2.data.id);
+  assert.equal((await blue2RadioPeer).id,blue.data.id);
+  const relayedSignal=waitPacket(blue2.ws,"rtc_signal");
+  blue.ws.send(JSON.stringify({type:"rtc_signal",to:blue2.data.id,signal:{test:"squad-radio-signal"}}));
+  const signalPacket=await relayedSignal;
+  assert.equal(signalPacket.from,blue.data.id);
+  assert.equal(signalPacket.signal.test,"squad-radio-signal");
   const health=await fetch(base+"/health").then(r=>r.json());
   assert.equal(health.mode,"online-only");
-  assert.equal(health.players,2);
+  assert.equal(health.players,3);
   assert.equal(health.maxPlayers,100);
   const missing=await fetch(base+"/not-a-route");
   assert.equal(missing.status,404);
 
   // A new match starts from a clean state after the previous room empties.
   blue.ws.close();
+  blue2.ws.close();
   red.ws.close();
   await new Promise(resolve=>setTimeout(resolve,120));
   const restarted=await connect("zsu");

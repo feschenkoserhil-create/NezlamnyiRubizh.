@@ -95,11 +95,11 @@ namespace NezlamnyiRubizh.EditorTools
             TacticalSettlementBuilder.Build(terrain);
             TacticalBuildingAssetBuilder.Build(terrain);
             TacticalEnvironmentBuilder.Build(terrain);
+            // TacticalMilitaryAssetBuilder owns the heavy-vehicle build calls.
+            // Do not invoke the tracked/Grad builders a second time here: duplicate
+            // NetworkObjects at identical spawn positions cause overlapping physics
+            // bodies and ambiguous scene-object replication.
             TacticalMilitaryAssetBuilder.Build(terrain);
-            // These are part of the playable scene, not detached art samples:
-            // both faction MBTs/IFVs and both Grad trucks are networked drivable vehicles.
-            TrackedVehicleWorldBuilder.Build(terrain);
-            GradLauncherWorldBuilder.Build(terrain);
             NetworkMinefieldWorldBuilder.Build(terrain);
             // Bake a shared walkable NavMesh after roads, settlement colliders and cover exist.
             var navigation = world.AddComponent<NavMeshSurface>();

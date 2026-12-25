@@ -179,6 +179,12 @@ test("NPCs fill a missing faction only after the waiting period and leave room f
   const botHealth=await fetch(botBase+"/health").then(r=>r.json());
   assert.equal(botHealth.realPlayers,1);
   assert.equal(botHealth.npcPlayers,4);
+  const idleSocket=new WebSocket(`ws://127.0.0.1:${botPort}`);
+  await new Promise((resolve,reject)=>{idleSocket.once("open",resolve);idleSocket.once("error",reject);});
+  await new Promise(resolve=>setTimeout(resolve,80));
+  const stillReinforced=await fetch(botBase+"/health").then(r=>r.json());
+  assert.equal(stillReinforced.npcPlayers,4,"an unjoined connection must not erase active NPC reinforcements");
+  idleSocket.close();
   const firstBot=bots[0];
   const movingBotState=await new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(new Error("NPC movement timeout")),3500);

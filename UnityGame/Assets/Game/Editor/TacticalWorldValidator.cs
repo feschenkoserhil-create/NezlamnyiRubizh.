@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -239,6 +240,8 @@ namespace NezlamnyiRubizh.EditorTools
                         Animator animator = model.GetComponentInChildren<Animator>(true);
                         if (animator == null)
                             errors.Add("Soldier model has no Animator: " + slot);
+                        else
+                            ValidateHumanoidAnimator(animator, slot, errors);
                         if (!HasRightHandBone(model))
                             errors.Add("Soldier model has no compatible Hand_R/right-hand bone for weapon attachment: " + slot);
                         if (!HasLeftUpperArmBone(model))
@@ -257,8 +260,14 @@ namespace NezlamnyiRubizh.EditorTools
                             GameObject model = roster.GetArrayElementAtIndex(i).objectReferenceValue as GameObject;
                             if (model == null)
                                 errors.Add("Faction soldier model is missing: " + rosterName + "[" + i + "]");
-                            else if (model.GetComponentInChildren<Animator>(true) == null)
-                                errors.Add("Faction soldier model has no Animator: " + rosterName + "[" + i + "]");
+                            else
+                            {
+                                Animator rosterAnimator = model.GetComponentInChildren<Animator>(true);
+                                if (rosterAnimator == null)
+                                    errors.Add("Faction soldier model has no Animator: " + rosterName + "[" + i + "]");
+                                else
+                                    ValidateHumanoidAnimator(rosterAnimator, rosterName + "[" + i + "]", errors);
+                            }
                         }
                     }
                     foreach (string materialName in new[]
@@ -268,8 +277,12 @@ namespace NezlamnyiRubizh.EditorTools
                     })
                         if (so.FindProperty(materialName).objectReferenceValue == null)
                             errors.Add("Faction-specific uniform camouflage material is missing: " + materialName);
-                    if (so.FindProperty("soldierAnimatorController").objectReferenceValue == null)
+                    RuntimeAnimatorController assignedController =
+                        so.FindProperty("soldierAnimatorController").objectReferenceValue as RuntimeAnimatorController;
+                    if (assignedController == null)
                         errors.Add("Soldier locomotion Animator Controller is missing (Idle/Walk/Run clips required).");
+                    else
+                        ValidateSoldierAnimatorController(assignedController, errors);
                     GameObject rifle = so.FindProperty("rifleModel").objectReferenceValue as GameObject;
                     if (rifle == null)
                         errors.Add("Assault rifle GLB is not imported or assigned to NetworkSoldierVisuals.");
@@ -414,6 +427,75 @@ namespace NezlamnyiRubizh.EditorTools
         }
 
 
+
+        private static void ValidateHumanoidAnimator(Animator animator, string label, List<string> errors)
+        {
+            Avatar avatar = animator.avatar;
+            if (avatar == null)
+            {
+                errors.Add("Soldier Animator has no imported Avatar: " + label);
+                return;
+            }
+            if (!avatar.isValid)
+                errors.Add("Soldier Animator Avatar is invalid: " + label);
+            if (!avatar.isHuman)
+                errors.Add("Soldier Animator Avatar is not Humanoid; shared soldier locomotion clips cannot be safely retargeted: " + label);
+        }
+
+        private static void ValidateSoldierAnimatorController(RuntimeAnimatorController runtimeController,
+            List<string> errors)
+        {
+            AnimatorController controller = runtimeController as AnimatorController;
+            if (controller == null)
+            {
+                errors.Add("Soldier Animator Controller must be an editable AnimatorController for locomotion validation.");
+                return;
+            }
+
+            bool HasParameter(string name, AnimatorControllerParameterType type)
+            {
+                foreach (AnimatorControllerParameter parameter in controller.parameters)
+                    if (parameter.name == name && parameter.type == type) return true;
+                return false;
+            }
+
+            if (!HasParameter("MoveSpeed", AnimatorControllerParameterType.Float))
+                errors.Add("Soldier Animator Controller is missing Float parameter MoveSpeed.");
+            if (!HasParameter("Grounded", AnimatorControllerParameterType.Bool))
+                errors.Add("Soldier Animator Controller is missing Bool parameter Grounded.");
+            if (!HasParameter("Stance", AnimatorControllerParameterType.Int))
+                errors.Add("Soldier Animator Controller is missing Int parameter Stance.");
+
+            if (controller.layers == null || controller.layers.Length == 0)
+            {
+                errors.Add("Soldier Animator Controller has no animation layer.");
+                return;
+            }
+
+            AnimatorState defaultState = controller.layers[0].stateMachine.defaultState;
+            BlendTree locomotion = defaultState != null ? defaultState.motion as BlendTree : null;
+            if (locomotion == null)
+            {
+                errors.Add("Soldier Animator default state must contain an Idle/Walk/Run locomotion BlendTree.");
+                return;
+            }
+
+            bool idle = false, walk = false, run = false;
+            foreach (ChildMotion child in locomotion.children)
+            {
+                AnimationClip clip = child.motion as AnimationClip;
+                if (clip == null || clip.length <= 0f) continue;
+                string name = clip.name.ToLowerInvariant();
+                if (name.Contains("idle")) idle = true;
+                if (name.Contains("walk")) walk = true;
+                if (name.Contains("run")) run = true;
+            }
+            if (!idle) errors.Add("Soldier locomotion BlendTree has no valid Idle clip.");
+            if (!walk) errors.Add("Soldier locomotion BlendTree has no valid Walk clip.");
+            if (!run) errors.Add("Soldier locomotion BlendTree has no valid Run clip.");
+            if (locomotion.blendParameter != "MoveSpeed")
+                errors.Add("Soldier locomotion BlendTree must use MoveSpeed as its blend parameter.");
+        }
 
         private static bool HasLeftUpperArmBone(GameObject model)
         {

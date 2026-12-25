@@ -117,6 +117,8 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   const health=await fetch(base+"/health").then(r=>r.json());
   assert.equal(health.mode,"online-only");
   assert.equal(health.players,3);
+  assert.equal(health.realPlayers,3);
+  assert.equal(health.npcPlayers,0);
   assert.equal(health.maxPlayers,100);
   const missing=await fetch(base+"/not-a-route");
   assert.equal(missing.status,404);
@@ -156,6 +158,9 @@ test("NPCs fill a missing faction only after the waiting period and leave room f
   assert.equal(bots.length,4);
   assert.ok(bots.every(p=>p.faction==="occupier"));
   assert.equal(reinforcementState.match.phase,"active");
+  const botHealth=await fetch(botBase+"/health").then(r=>r.json());
+  assert.equal(botHealth.realPlayers,1);
+  assert.equal(botHealth.npcPlayers,4);
   const firstBot=bots[0];
   const movingBotState=await new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(new Error("NPC movement timeout")),3500);
@@ -168,4 +173,7 @@ test("NPCs fill a missing faction only after the waiting period and leave room f
   assert.equal(realPlayerState.players.length,2);
   assert.ok(realPlayerState.players.every(p=>!p.isBot));
   assert.equal(realPlayerState.match.phase,"active");
+  const replacedHealth=await fetch(botBase+"/health").then(r=>r.json());
+  assert.equal(replacedHealth.realPlayers,2);
+  assert.equal(replacedHealth.npcPlayers,0);
 });

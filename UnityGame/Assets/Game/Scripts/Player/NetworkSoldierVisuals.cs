@@ -63,6 +63,7 @@ namespace NezlamnyiRubizh.Player
         private GameObject activeVisual;
         private Animator activeAnimator;
         private GameObject activeWeapon;
+        private bool firstPersonView;
         private ThirdPersonMotor motor;
         private CharacterController characterController;
         private NetworkInfantryWeapon weapon;
@@ -950,6 +951,7 @@ namespace NezlamnyiRubizh.Player
 
         public void SetFirstPersonView(bool enabled)
         {
+            firstPersonView = enabled;
             if (activeVisual == null) return;
             Renderer[] renderers = activeVisual.GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < renderers.Length; i++)
@@ -1008,6 +1010,7 @@ namespace NezlamnyiRubizh.Player
             AttachFieldEquipment();
             ApplyFacialHair(accountCosmetics != null ? (byte)accountCosmetics.EquippedHair : 0);
             AttachWeapon();
+            if (firstPersonView) SetFirstPersonView(true);
             if (activeAnimator != null)
             {
                 activeAnimator.applyRootMotion = false;

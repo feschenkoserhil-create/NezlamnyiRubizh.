@@ -46,6 +46,8 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.notEqual(blue.data.id,red.data.id);
   const state=await waitForState(blue.ws);
   assert.equal(state.players.length,3);
+  const blueSpawn=state.players.find(p=>p.id===blue.data.id),blue2Spawn=state.players.find(p=>p.id===blue2.data.id);
+  assert.ok(Math.hypot(blueSpawn.x-blue2Spawn.x,blueSpawn.z-blue2Spawn.z)>=3.6,"same-faction players must not stack at spawn");
   assert.equal(state.vehicles.length,7);
   assert.ok(state.vehicles.every(v=>v.health===v.maxHealth&&v.health>0));
   assert.equal(state.sectors.length,6);
@@ -180,6 +182,7 @@ test("NPCs fill a missing faction only after the waiting period and leave room f
   const bots=reinforcementState.players.filter(p=>p.isBot);
   assert.equal(bots.length,4);
   assert.ok(bots.every(p=>p.faction==="occupier"));
+  for(let i=0;i<bots.length;i++)for(let j=i+1;j<bots.length;j++)assert.ok(Math.hypot(bots[i].x-bots[j].x,bots[i].z-bots[j].z)>=3.6,"NPC reinforcements must use separated spawn positions");
   assert.equal(reinforcementState.match.phase,"active");
   const botHealth=await fetch(botBase+"/health").then(r=>r.json());
   assert.equal(botHealth.realPlayers,1);

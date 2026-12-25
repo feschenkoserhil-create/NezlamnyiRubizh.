@@ -140,7 +140,8 @@ namespace NezlamnyiRubizh.EditorTools
             var cameraObject = new GameObject("OWNER_THIRD_PERSON_CAMERA");
             cameraObject.transform.SetParent(root.transform, false);
             Camera camera = cameraObject.AddComponent<Camera>();
-            cameraObject.AddComponent<ThermalVisionToggle>();
+            ThermalVisionToggle thermal = cameraObject.AddComponent<ThermalVisionToggle>();
+            SetObject(thermal, "thermalShader", Shader.Find("NezlamnyiRubizh/ThermalVision"));
             cameraObject.tag = "MainCamera";
             camera.fieldOfView = 72f;
             camera.nearClipPlane = 0.08f;

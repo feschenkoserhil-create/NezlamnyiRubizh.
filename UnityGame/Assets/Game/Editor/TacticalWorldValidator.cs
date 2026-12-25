@@ -7,6 +7,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using NezlamnyiRubizh.Combat;
@@ -77,6 +79,29 @@ namespace NezlamnyiRubizh.EditorTools
             }
             if (Object.FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None).Length != 16)
                 errors.Add("Expected exactly 16 networked sector capture points.");
+
+            if (RenderSettings.skybox == null ||
+                RenderSettings.skybox.shader == null ||
+                RenderSettings.skybox.shader.name != "Skybox/Procedural")
+                errors.Add("Atmospheric procedural skybox is missing from the generated world.");
+
+            Volume cinematicVolume = Object.FindFirstObjectByType<Volume>();
+            if (cinematicVolume == null || !cinematicVolume.isGlobal ||
+                cinematicVolume.sharedProfile == null)
+                errors.Add("Global cinematic URP post-processing volume/profile is missing.");
+            else
+            {
+                VolumeProfile profile = cinematicVolume.sharedProfile;
+                if (!profile.TryGet<Tonemapping>(out Tonemapping tone) ||
+                    !tone.active || tone.mode.value != TonemappingMode.ACES)
+                    errors.Add("Cinematic post-processing must use active ACES tonemapping.");
+                if (!profile.TryGet<ColorAdjustments>(out ColorAdjustments grading) || !grading.active)
+                    errors.Add("Cinematic color grading override is missing or inactive.");
+                if (!profile.TryGet<Bloom>(out Bloom bloom) || !bloom.active)
+                    errors.Add("Subtle cinematic bloom override is missing or inactive.");
+                if (!profile.TryGet<Vignette>(out Vignette vignette) || !vignette.active)
+                    errors.Add("Cinematic vignette override is missing or inactive.");
+            }
 
             // Civilian NPCs are explicitly excluded from this combat-only game. Keep a
             // scene-level guard so a future scene-builder change cannot silently re-enable them.
@@ -254,6 +279,15 @@ namespace NezlamnyiRubizh.EditorTools
                     errors.Add("Player prefab camera is missing.");
                 else if (playerCamera.tag != "MainCamera")
                     errors.Add("Owner player camera must be tagged MainCamera for camera-relative aiming.");
+                if (playerCamera != null)
+                {
+                    UniversalAdditionalCameraData cameraData =
+                        playerCamera.GetComponent<UniversalAdditionalCameraData>();
+                    if (cameraData == null || !cameraData.renderPostProcessing)
+                        errors.Add("Owner player camera must enable URP cinematic post-processing.");
+                    else if (cameraData.antialiasing == AntialiasingMode.None)
+                        errors.Add("Owner player camera must enable mobile antialiasing.");
+                }
                 if (prefab.GetComponentInChildren<AudioListener>(true) == null)
                     errors.Add("Player prefab AudioListener is missing.");
                 NetworkSoldierVisuals visuals = prefab.GetComponent<NetworkSoldierVisuals>();

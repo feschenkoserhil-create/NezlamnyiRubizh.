@@ -67,6 +67,8 @@ namespace NezlamnyiRubizh.Player
         private CharacterController characterController;
         private NetworkInfantryWeapon weapon;
         private NetworkCamouflageShop camouflageShop;
+        private NetworkAccountCosmetics accountCosmetics;
+        private GameObject facialHairVisual;
         private CamouflageSuitVisual camouflageVisual;
         private static readonly System.Collections.Generic.Dictionary<string, Material> tapeMaterials =
             new System.Collections.Generic.Dictionary<string, Material>();
@@ -108,6 +110,7 @@ namespace NezlamnyiRubizh.Player
             characterController = GetComponent<CharacterController>();
             weapon = GetComponent<NetworkInfantryWeapon>();
             camouflageShop = GetComponent<NetworkCamouflageShop>();
+            accountCosmetics = GetComponent<NetworkAccountCosmetics>();
             if (visualRoot == null) visualRoot = transform;
         }
 
@@ -127,6 +130,7 @@ namespace NezlamnyiRubizh.Player
             if (weapon != null) weapon.WeaponClassChanged += OnWeaponClassChanged;
             if (camouflageShop == null) camouflageShop = GetComponent<NetworkCamouflageShop>();
             if (camouflageShop != null) camouflageShop.EquippedSuitChanged += OnCamouflageSuitChanged;
+            if (accountCosmetics != null) accountCosmetics.EquippedHairChanged += OnFacialHairChanged;
             replicatedMoveSpeed.OnValueChanged += OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged += OnReplicatedGroundedChanged;
             replicatedStance.OnValueChanged += OnReplicatedStanceChanged;
@@ -140,6 +144,7 @@ namespace NezlamnyiRubizh.Player
             appearanceVariant.OnValueChanged -= OnAppearanceVariantChanged;
             if (weapon != null) weapon.WeaponClassChanged -= OnWeaponClassChanged;
             if (camouflageShop != null) camouflageShop.EquippedSuitChanged -= OnCamouflageSuitChanged;
+            if (accountCosmetics != null) accountCosmetics.EquippedHairChanged -= OnFacialHairChanged;
             replicatedMoveSpeed.OnValueChanged -= OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged -= OnReplicatedGroundedChanged;
             replicatedStance.OnValueChanged -= OnReplicatedStanceChanged;
@@ -187,10 +192,61 @@ namespace NezlamnyiRubizh.Player
             if (IsApprovedInfantryVariant(selected, roster)) appearanceVariant.Value = selected;
         }
         private void OnWeaponClassChanged(InfantryWeaponClass selected) => AttachWeapon();
+        private void OnFacialHairChanged(byte selected) => ApplyFacialHair(selected);
         private void OnCamouflageSuitChanged(byte selected)
         {
             if (camouflageVisual != null) camouflageVisual.SetSuit(selected);
         }
+        private void ApplyFacialHair(byte style)
+        {
+            if (activeVisual == null) return;
+            if (facialHairVisual != null) Destroy(facialHairVisual);
+            facialHairVisual = null;
+            if (style == 0) return;
+
+            Transform head = null;
+            foreach (Transform candidate in activeVisual.GetComponentsInChildren<Transform>(true))
+            {
+                string n = candidate.name.ToLowerInvariant();
+                if (n == "head" || n.EndsWith(":head") || n.Contains("head_joint"))
+                { head = candidate; break; }
+            }
+            if (head == null) return;
+
+            facialHairVisual = new GameObject("PLAYER_FACIAL_HAIR");
+            facialHairVisual.transform.SetParent(head, false);
+            Material hair = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+            hair.name = "Runtime_FacialHair";
+            hair.color = new Color(0.12f, 0.085f, 0.055f);
+            if (style == 1 || style == 2)
+            {
+                GameObject beard = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                beard.name = style == 1 ? "SHORT_BEARD" : "FULL_BEARD";
+                beard.transform.SetParent(facialHairVisual.transform, false);
+                beard.transform.localPosition = new Vector3(0f, -0.105f, 0.072f);
+                beard.transform.localScale = style == 1
+                    ? new Vector3(0.15f, 0.075f, 0.075f)
+                    : new Vector3(0.18f, 0.12f, 0.09f);
+                Collider col = beard.GetComponent<Collider>();
+                if (col != null) Destroy(col);
+                beard.GetComponent<Renderer>().sharedMaterial = hair;
+            }
+            else if (style == 3)
+            {
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    GameObject half = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    half.name = "MOUSTACHE_" + side;
+                    half.transform.SetParent(facialHairVisual.transform, false);
+                    half.transform.localPosition = new Vector3(side * 0.035f, -0.045f, 0.105f);
+                    half.transform.localScale = new Vector3(0.075f, 0.025f, 0.035f);
+                    Collider col = half.GetComponent<Collider>();
+                    if (col != null) Destroy(col);
+                    half.GetComponent<Renderer>().sharedMaterial = hair;
+                }
+            }
+        }
+
         private void OnFactionChanged(CombatFaction previous, CombatFaction current) => RefreshVisual();
         private void OnReplicatedAnimationChanged(float previous, float current) => ApplyReplicatedAnimation();
         private void OnReplicatedGroundedChanged(bool previous, bool current) => ApplyReplicatedAnimation();
@@ -474,6 +530,7 @@ namespace NezlamnyiRubizh.Player
             activeAnimator = activeVisual.GetComponentInChildren<Animator>(true);
             ApplyFactionUniformMaterial();
             AttachFactionTape();
+            ApplyFacialHair(accountCosmetics != null ? (byte)accountCosmetics.EquippedHair : 0);
             AttachWeapon();
             if (activeAnimator != null)
             {

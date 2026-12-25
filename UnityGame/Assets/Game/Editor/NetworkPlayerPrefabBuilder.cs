@@ -44,6 +44,7 @@ namespace NezlamnyiRubizh.EditorTools
             GameObject rifleModel = LoadModel("Weapons/AssaultRifle.glb");
             GameObject marksmanModel = LoadModel("Weapons/DesignatedMarksmanRifle.glb");
             GameObject shotgunModel = LoadModel("Weapons/PumpShotgun.glb");
+            GameObject pistolModel = BuildMakarovPMModel();
             RuntimeAnimatorController animatorController =
                 BuildSoldierAnimatorController("InfantrySoldier.glb");
             var root = new GameObject("NetworkSoldierPlayer");
@@ -83,6 +84,7 @@ namespace NezlamnyiRubizh.EditorTools
             SetObject(visuals, "rifleModel", rifleModel);
             SetObject(visuals, "marksmanModel", marksmanModel);
             SetObject(visuals, "shotgunModel", shotgunModel);
+            SetObject(visuals, "pistolModel", pistolModel);
 
             // Preserve user-assigned models and offsets when the scene generator is rerun.
             if (existingPrefab != null)
@@ -109,6 +111,9 @@ namespace NezlamnyiRubizh.EditorTools
                     Object oldShotgun = oldSerialized.FindProperty("shotgunModel").objectReferenceValue;
                     if (oldShotgun != null)
                         newSerialized.FindProperty("shotgunModel").objectReferenceValue = oldShotgun;
+                    Object oldPistol = oldSerialized.FindProperty("pistolModel").objectReferenceValue;
+                    if (oldPistol != null)
+                        newSerialized.FindProperty("pistolModel").objectReferenceValue = oldPistol;
                     newSerialized.FindProperty("localPosition").vector3Value =
                         oldSerialized.FindProperty("localPosition").vector3Value;
                     newSerialized.FindProperty("localEulerAngles").vector3Value =
@@ -172,10 +177,56 @@ namespace NezlamnyiRubizh.EditorTools
                 "/12. Faction camo materials: " + factionUniforms.Count(material => material != null) +
                 "/4. Animator controller: " + (animatorController != null) +
                 ". Rifle/DMR/shotgun models: " + (rifleModel != null) + "/" +
-                (marksmanModel != null) + "/" + (shotgunModel != null) + ".");
+                (marksmanModel != null) + "/" + (shotgunModel != null) + "/" + (pistolModel != null) + ".");
             return prefab;
         }
 
+
+        private static GameObject BuildMakarovPMModel()
+        {
+            const string folder = "Assets/Game/Models/Weapons";
+            const string path = folder + "/MakarovPM.prefab";
+            GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (existing != null) return existing;
+
+            var root = new GameObject("Makarov_PM_Visual");
+            Material dark = new Material(Shader.Find("Universal Render Pipeline/Lit") ??
+                Shader.Find("Standard")) { name = "PM_Blackened_Steel", color = new Color(0.075f, 0.085f, 0.09f) };
+            Material grip = new Material(Shader.Find("Universal Render Pipeline/Lit") ??
+                Shader.Find("Standard")) { name = "PM_Dark_Grip", color = new Color(0.12f, 0.105f, 0.085f) };
+            AddPart(root.transform, "Slide", new Vector3(0f, 0.035f, 0.055f),
+                new Vector3(0.105f, 0.065f, 0.31f), dark);
+            AddPart(root.transform, "Frame", new Vector3(0f, -0.015f, 0.045f),
+                new Vector3(0.095f, 0.045f, 0.25f), dark);
+            AddPart(root.transform, "Barrel", new Vector3(0f, 0.027f, 0.205f),
+                new Vector3(0.035f, 0.035f, 0.12f), dark);
+            AddPart(root.transform, "Grip", new Vector3(0f, -0.115f, -0.035f),
+                new Vector3(0.085f, 0.19f, 0.105f), grip, new Vector3(-12f, 0f, 0f));
+            AddPart(root.transform, "FrontSight", new Vector3(0f, 0.075f, 0.18f),
+                new Vector3(0.025f, 0.018f, 0.025f), dark);
+            AddPart(root.transform, "RearSight", new Vector3(0f, 0.075f, -0.085f),
+                new Vector3(0.04f, 0.018f, 0.025f), dark);
+            AddPart(root.transform, "TriggerGuard", new Vector3(0f, -0.055f, 0.045f),
+                new Vector3(0.07f, 0.012f, 0.095f), dark);
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            AssetDatabase.SaveAssets();
+            return prefab;
+        }
+
+        private static void AddPart(Transform parent, string partName, Vector3 position,
+            Vector3 scale, Material material, Vector3 rotation = default)
+        {
+            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = partName;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = position;
+            part.transform.localRotation = Quaternion.Euler(rotation);
+            part.transform.localScale = scale;
+            var collider = part.GetComponent<Collider>();
+            if (collider != null) Object.DestroyImmediate(collider);
+            part.GetComponent<MeshRenderer>().sharedMaterial = material;
+        }
 
         private static GameObject LoadModel(string fileName)
         {

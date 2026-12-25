@@ -156,8 +156,9 @@ namespace NezlamnyiRubizh.EditorTools
             NetworkPlayerSetup setup = root.AddComponent<NetworkPlayerSetup>();
             var setupSerialized = new SerializedObject(setup);
             var behaviours = setupSerialized.FindProperty("ownerOnlyBehaviours");
-            behaviours.arraySize = 1;
+            behaviours.arraySize = 2;
             behaviours.GetArrayElementAtIndex(0).objectReferenceValue = cameraRig;
+            behaviours.GetArrayElementAtIndex(1).objectReferenceValue = thermal;
             setupSerialized.FindProperty("playerCamera").objectReferenceValue = camera;
             setupSerialized.FindProperty("audioListener").objectReferenceValue =
                 cameraObject.GetComponent<AudioListener>();

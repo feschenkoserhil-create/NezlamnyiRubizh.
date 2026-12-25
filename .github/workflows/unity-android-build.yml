@@ -27,9 +27,10 @@ jobs:
           WEAPONS="UnityGame/Assets/Game/Models/Weapons"
           VEHICLES="UnityGame/Assets/Game/Models/Vehicles"
           BUILDINGS="UnityGame/Assets/Game/Models/Buildings"
+          TEXTURES="UnityGame/Assets/Game/Textures/Ground"
           ANIMATIONS="UnityGame/Assets/Game/Animations/CC0"
           CREDITS="UnityGame/Assets/StreamingAssets"
-          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$BUILDINGS" "$ANIMATIONS" "$CREDITS"
+          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$BUILDINGS" "$TEXTURES/Grass002" "$TEXTURES/Ground002" "$TEXTURES/Asphalt016" "$ANIMATIONS" "$CREDITS"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/infantry-soldier.glb" -o "$SOLDIERS/InfantrySoldier.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/combat-medic.glb" -o "$SOLDIERS/CombatMedic.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/radio-operator.glb" -o "$SOLDIERS/RadioOperator.glb"
@@ -58,6 +59,19 @@ jobs:
           curl -fL --retry 3 "https://tevy.dev/models/factory-hall/v1/lod2.glb" -o "$BUILDINGS/FactoryHall_LOD2.glb"
           curl -fL --retry 3 "https://tevy.dev/models/village-house/v2/lod2.glb" -o "$BUILDINGS/VillageHouse_LOD2.glb"
           curl -fL --retry 3 "https://tevy.dev/models/abandoned-warehouse/v2/lod2.glb" -o "$BUILDINGS/AbandonedWarehouse_LOD2.glb"
+          # 1K CC0 PBR ground textures: grass, compacted dirt/gravel and worn road asphalt.
+          curl -fL --retry 3 "https://ambientcg.com/get?file=Grass002_1K-JPG.zip" -o /tmp/Grass002_1K-JPG.zip
+          curl -fL --retry 3 "https://ambientcg.com/get?file=Ground002_1K-JPG.zip" -o /tmp/Ground002_1K-JPG.zip
+          curl -fL --retry 3 "https://ambientcg.com/get?file=Asphalt016_1K-JPG.zip" -o /tmp/Asphalt016_1K-JPG.zip
+          unzip -j -o /tmp/Grass002_1K-JPG.zip '*Grass002_1K-JPG_Color.jpg' '*Grass002_1K-JPG_NormalGL.jpg' -d "$TEXTURES/Grass002"
+          unzip -j -o /tmp/Ground002_1K-JPG.zip '*Ground002_1K-JPG_Color.jpg' '*Ground002_1K-JPG_NormalGL.jpg' -d "$TEXTURES/Ground002"
+          unzip -j -o /tmp/Asphalt016_1K-JPG.zip '*Asphalt016_1K-JPG_Color.jpg' '*Asphalt016_1K-JPG_NormalGL.jpg' -d "$TEXTURES/Asphalt016"
+          test -s "$TEXTURES/Grass002/Grass002_1K-JPG_Color.jpg"
+          test -s "$TEXTURES/Grass002/Grass002_1K-JPG_NormalGL.jpg"
+          test -s "$TEXTURES/Ground002/Ground002_1K-JPG_Color.jpg"
+          test -s "$TEXTURES/Ground002/Ground002_1K-JPG_NormalGL.jpg"
+          test -s "$TEXTURES/Asphalt016/Asphalt016_1K-JPG_Color.jpg"
+          test -s "$TEXTURES/Asphalt016/Asphalt016_1K-JPG_NormalGL.jpg"
           curl -fL --retry 3 "https://github.com/Kinemiq/free-game-animations/releases/download/v1.0/KinemIQ_Free_Animations_CC0_FBX.zip" -o /tmp/kinemiq-animations.zip
           echo "4ecea37e2117a762c8d2be10c7e0f06d9c7c9005af0f9caa64c8ce5d424efb0e  /tmp/kinemiq-animations.zip" | sha256sum -c -
           unzip -q /tmp/kinemiq-animations.zip -d "$ANIMATIONS"
@@ -99,9 +113,16 @@ jobs:
           Apartment Block, Public Housing Slab, Corner Shop Block, Steel Warehouse,
           Factory Hall, Two-Storey Wooden House and Abandoned Warehouse by tevy.dev.
           All models are CC0 1.0. Sources: https://tevy.dev/models/
+
+          PBR GROUND TEXTURES
+          Grass 002, Ground 002 and Asphalt 016 by ambientCG.
+          All textures are CC0 and free for commercial use.
+          Sources: https://ambientcg.com/view?id=Grass002
+                   https://ambientcg.com/view?id=Ground002
+                   https://ambientcg.com/view?id=Asphalt016
           EOF
           mkdir -p release
-          tar -czf release/NezlamnyiRubizh-FreeAssets.tar.gz -C UnityGame/Assets Game/Models Game/Animations/CC0 StreamingAssets/THIRD_PARTY_NOTICES.txt
+          tar -czf release/NezlamnyiRubizh-FreeAssets.tar.gz -C UnityGame/Assets Game/Models Game/Textures Game/Animations/CC0 StreamingAssets/THIRD_PARTY_NOTICES.txt
           sha256sum release/NezlamnyiRubizh-FreeAssets.tar.gz
           du -h release/NezlamnyiRubizh-FreeAssets.tar.gz
 
@@ -158,6 +179,12 @@ jobs:
           test -s UnityGame/Assets/Game/Models/Buildings/FactoryHall_LOD2.glb
           test -s UnityGame/Assets/Game/Models/Buildings/VillageHouse_LOD2.glb
           test -s UnityGame/Assets/Game/Models/Buildings/AbandonedWarehouse_LOD2.glb
+          test -s UnityGame/Assets/Game/Textures/Ground/Grass002/Grass002_1K-JPG_Color.jpg
+          test -s UnityGame/Assets/Game/Textures/Ground/Grass002/Grass002_1K-JPG_NormalGL.jpg
+          test -s UnityGame/Assets/Game/Textures/Ground/Ground002/Ground002_1K-JPG_Color.jpg
+          test -s UnityGame/Assets/Game/Textures/Ground/Ground002/Ground002_1K-JPG_NormalGL.jpg
+          test -s UnityGame/Assets/Game/Textures/Ground/Asphalt016/Asphalt016_1K-JPG_Color.jpg
+          test -s UnityGame/Assets/Game/Textures/Ground/Asphalt016/Asphalt016_1K-JPG_NormalGL.jpg
 
       - name: Verify project and required Unity license secret
         shell: bash

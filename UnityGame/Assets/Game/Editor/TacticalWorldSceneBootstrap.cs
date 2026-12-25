@@ -88,6 +88,7 @@ namespace NezlamnyiRubizh.EditorTools
             TacticalSettlementBuilder.Build(terrain);
             TacticalBuildingAssetBuilder.Build(terrain);
             TacticalEnvironmentBuilder.Build(terrain);
+            TacticalMilitaryAssetBuilder.Build(terrain);
             PlaceVehicle(vehiclePrefab, scene, "ZSU_UTILITY_4X4", new Vector2(-640f, -620f), 32f, terrain);
             PlaceVehicle(vehiclePrefab, scene, "CENTRAL_UTILITY_4X4", new Vector2(440f, -220f), 145f, terrain);
             PlaceVehicle(vehiclePrefab, scene, "OCCUPIER_UTILITY_4X4", new Vector2(760f, 680f), 215f, terrain);
@@ -161,7 +162,7 @@ namespace NezlamnyiRubizh.EditorTools
             if (!Application.isBatchMode)
                 EditorUtility.DisplayDialog(
                     "Scene created",
-                    "TacticalWorld.unity, a network soldier prefab, seven network vehicles and 35 authored CC0 city/industrial buildings were created. The generated scene includes a 2 km terrain, PBR ground/road surfaces, 35 imported CC0 building instances with LODs and colliders, procedural forest/sector cover, 16 capture sectors, seven networked wheeled vehicles, three imported weapon models, online match systems, Android touch controls and faction spawns. The currently assigned four soldier GLBs are generic fictional-uniform rig bases only; they are NOT final ZSU Pixel/Multicam or opposing-faction uniforms. Faction-accurate soldier assets remain a separate required art integration step.",
+                    "TacticalWorld.unity, a network soldier prefab, seven drivable wheeled vehicles, eight balanced static heavy military vehicles and one transport aircraft, and 35 authored CC0 city/industrial buildings were created. The generated scene includes a 2 km terrain, PBR ground/road surfaces, 35 imported CC0 building instances with LODs and colliders, procedural forest/sector cover, 16 capture sectors, seven networked wheeled vehicles, three imported weapon models, online match systems, Android touch controls and faction spawns. The currently assigned four soldier GLBs are generic fictional-uniform rig bases only; they are NOT final ZSU Pixel/Multicam or opposing-faction uniforms. Faction-accurate soldier assets remain a separate required art integration step.",
                     "OK");
             Debug.Log("[Nezlamnyi Rubizh] TacticalWorld scene created: " + ScenePath +
                 ". 2 km terrain, PBR roads/ground, 35 CC0 building instances with LODs/colliders, forest cover, 16 sector points, faction spawns, squad roster, match director, registered player prefab, seven networked vehicles, three weapon models and Android touch UI are authored. Current soldier GLBs are generic rig bases, not final faction uniforms. Runtime tests remain required.");

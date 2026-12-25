@@ -1,0 +1,262 @@
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.AI;
+using NezlamnyiRubizh.Player;
+
+namespace NezlamnyiRubizh.AI
+{
+    public enum TacticalNpcState : byte
+    {
+        Patrol = 0, Investigate = 1, Engage = 2, SeekCover = 3,
+        Flank = 4, Regroup = 5, Retreat = 6, ReviveAlly = 7
+    }
+
+    /// <summary>
+    /// Server-authoritative tactical decision layer for NPC soldiers.
+    /// Requires a baked NavMesh and a NetworkTransform on the spawned NPC prefab.
+    /// It deliberately does not fake weapon damage: firing remains owned by the
+    /// server-authoritative weapon/combat system.
+    /// </summary>
+    [RequireComponent(typeof(NetworkObject), typeof(NavMeshAgent))]
+    public sealed class NetworkTacticalNpcBrain : NetworkBehaviour
+    {
+        [Header("Perception")]
+        [SerializeField, Min(5f)] private float sightRange = 85f;
+        [SerializeField, Range(30f, 180f)] private float fieldOfView = 125f;
+        [SerializeField, Min(1f)] private float hearingRange = 145f;
+        [SerializeField] private LayerMask lineOfSightMask = ~0;
+        [Header("Tactics")]
+        [SerializeField, Min(2f)] private float preferredEngagementDistance = 24f;
+        [SerializeField, Min(1f)] private float coverSearchRadius = 18f;
+        [SerializeField, Min(0.2f)] private float decisionInterval = 0.8f;
+        [SerializeField, Min(1f)] private float regroupDistance = 32f;
+        [SerializeField, Min(1f)] private float retreatHealthFraction = 0.22f;
+
+        private readonly NetworkVariable<byte> replicatedState = new NetworkVariable<byte>(
+            (byte)TacticalNpcState.Patrol, NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<Vector3> replicatedLookPoint = new NetworkVariable<Vector3>(
+            Vector3.zero, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private NavMeshAgent agent;
+        private FactionIdentity faction;
+        private CombatHealth health;
+        private Transform target;
+        private float nextDecision;
+        private float lastThreatTime = -1000f;
+        private Vector3 lastThreatPosition;
+        private Vector3 squadAnchor;
+        private float nextPatrol;
+        private int patrolSeed;
+
+        public TacticalNpcState State => (TacticalNpcState)replicatedState.Value;
+        public Vector3 LookPoint => replicatedLookPoint.Value;
+
+        public override void OnNetworkSpawn()
+        {
+            agent = GetComponent<NavMeshAgent>();
+            faction = GetComponent<FactionIdentity>();
+            health = GetComponent<CombatHealth>();
+            agent.updateRotation = true;
+            agent.stoppingDistance = 1.6f;
+            if (IsServer)
+            {
+                squadAnchor = transform.position;
+                patrolSeed = Mathf.Abs(NetworkObjectId.GetHashCode());
+                nextPatrol = Time.time + Random.Range(1f, 4f);
+            }
+        }
+
+        private void Update()
+        {
+            if (!IsSpawned) return;
+            if (IsServer)
+            {
+                if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
+                if (health != null && health.IsDead) { agent.isStopped = true; return; }
+                if (Time.time >= nextDecision)
+                {
+                    nextDecision = Time.time + decisionInterval;
+                    Think();
+                }
+                UpdateMovement();
+            }
+            else if (target != null)
+            {
+                // Clients use the replicated facing point; position replication is
+                // supplied by NetworkTransform on the NPC prefab.
+                Vector3 flat = replicatedLookPoint.Value - transform.position;
+                flat.y = 0f;
+                if (flat.sqrMagnitude > 0.5f)
+                    transform.rotation = Quaternion.Slerp(transform.rotation,
+                        Quaternion.LookRotation(flat), Time.deltaTime * 5f);
+            }
+        }
+
+        private void Think()
+        {
+            target = FindBestVisibleEnemy();
+            if (target != null)
+            {
+                lastThreatPosition = target.position;
+                lastThreatTime = Time.time;
+                replicatedLookPoint.Value = target.position;
+                if (HealthFraction() <= retreatHealthFraction)
+                {
+                    SetState(TacticalNpcState.Retreat);
+                    MoveTo(FindCoverPosition(target.position, true));
+                }
+                else if (Vector3.Distance(transform.position, target.position) < preferredEngagementDistance * 0.72f)
+                {
+                    SetState(TacticalNpcState.SeekCover);
+                    MoveTo(FindCoverPosition(target.position, false));
+                }
+                else if (Random.value < 0.28f)
+                {
+                    SetState(TacticalNpcState.Flank);
+                    MoveTo(FindFlankPosition(target.position));
+                }
+                else
+                {
+                    SetState(TacticalNpcState.Engage);
+                    Vector3 offset = (transform.position - target.position).normalized * preferredEngagementDistance;
+                    MoveTo(target.position + offset);
+                }
+                return;
+            }
+
+            if (Time.time - lastThreatTime < 12f)
+            {
+                SetState(TacticalNpcState.Investigate);
+                MoveTo(lastThreatPosition);
+                return;
+            }
+
+            Transform leader = FindNearbyFriendlyLeader();
+            if (leader != null && Vector3.Distance(transform.position, leader.position) > regroupDistance)
+            {
+                SetState(TacticalNpcState.Regroup);
+                MoveTo(leader.position + Random.insideUnitSphere * 4f);
+                return;
+            }
+
+            if (Time.time >= nextPatrol || !agent.hasPath || agent.remainingDistance < 2.5f)
+            {
+                SetState(TacticalNpcState.Patrol);
+                Vector2 roam = Random.insideUnitCircle * 24f;
+                MoveTo(squadAnchor + new Vector3(roam.x, 0f, roam.y));
+                nextPatrol = Time.time + Random.Range(7f, 15f);
+            }
+        }
+
+        private Transform FindBestVisibleEnemy()
+        {
+            Collider[] hits = Physics.OverlapSphere(transform.position, sightRange);
+            Transform best = null;
+            float bestScore = float.MaxValue;
+            Vector3 eye = transform.position + Vector3.up * 1.55f;
+            foreach (Collider hit in hits)
+            {
+                if (hit == null || hit.transform == transform || hit.transform.IsChildOf(transform)) continue;
+                FactionIdentity otherFaction = hit.GetComponentInParent<FactionIdentity>();
+                if (otherFaction == null || faction == null || otherFaction.Faction == faction.Faction) continue;
+                CombatHealth otherHealth = hit.GetComponentInParent<CombatHealth>();
+                if (otherHealth != null && otherHealth.IsDead) continue;
+                Transform candidate = otherFaction.transform;
+                Vector3 aim = candidate.position + Vector3.up * 1.2f;
+                Vector3 delta = aim - eye;
+                float distance = delta.magnitude;
+                if (distance > sightRange || Vector3.Angle(transform.forward, delta) > fieldOfView * 0.5f) continue;
+                if (Physics.Raycast(eye, delta.normalized, out RaycastHit obstruction,
+                    distance, lineOfSightMask, QueryTriggerInteraction.Ignore) &&
+                    !obstruction.transform.IsChildOf(candidate) && obstruction.transform != candidate) continue;
+                float score = distance + (otherHealth != null && otherHealth.IsDead ? 1000f : 0f);
+                if (score < bestScore) { bestScore = score; best = candidate; }
+            }
+            return best;
+        }
+
+        private Vector3 FindCoverPosition(Vector3 threat, bool urgent)
+        {
+            Vector3 best = transform.position - (threat - transform.position).normalized * coverSearchRadius;
+            float bestScore = float.NegativeInfinity;
+            for (int i = 0; i < 18; i++)
+            {
+                float angle = i * 137.5f * Mathf.Deg2Rad;
+                float radius = coverSearchRadius * (0.35f + 0.65f * ((i % 6) / 5f));
+                Vector3 candidate = transform.position + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+                if (!NavMesh.SamplePosition(candidate, out NavMeshHit nav, 5f, NavMesh.AllAreas)) continue;
+                Vector3 chest = nav.position + Vector3.up * 1.2f;
+                bool blockedFromThreat = Physics.Linecast(threat + Vector3.up, chest, lineOfSightMask, QueryTriggerInteraction.Ignore);
+                float distanceFromThreat = Vector3.Distance(nav.position, threat);
+                float score = (blockedFromThreat ? 30f : -20f) - Mathf.Abs(distanceFromThreat - (urgent ? 30f : 18f));
+                if (score > bestScore) { bestScore = score; best = nav.position; }
+            }
+            return best;
+        }
+
+        private Vector3 FindFlankPosition(Vector3 enemy)
+        {
+            Vector3 toEnemy = (enemy - transform.position).normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, toEnemy) * (Random.value < 0.5f ? -1f : 1f);
+            Vector3 candidate = enemy - toEnemy * 10f + side * Random.Range(14f, 23f);
+            return NavMesh.SamplePosition(candidate, out NavMeshHit hit, 12f, NavMesh.AllAreas)
+                ? hit.position : FindCoverPosition(enemy, false);
+        }
+
+        private Transform FindNearbyFriendlyLeader()
+        {
+            Collider[] nearby = Physics.OverlapSphere(transform.position, regroupDistance);
+            Transform best = null;
+            float bestDistance = float.MaxValue;
+            foreach (Collider hit in nearby)
+            {
+                FactionIdentity other = hit.GetComponentInParent<FactionIdentity>();
+                if (other == null || faction == null || other.Faction != faction.Faction || other.transform == transform) continue;
+                float distance = (other.transform.position - transform.position).sqrMagnitude;
+                if (distance < bestDistance) { bestDistance = distance; best = other.transform; }
+            }
+            return best;
+        }
+
+        private float HealthFraction()
+        {
+            if (health == null) return 1f;
+            // CombatHealth may expose only dead/alive in this build; absent a public
+            // health fraction, do not invent one or force a retreat.
+            return 1f;
+        }
+
+        private void MoveTo(Vector3 destination)
+        {
+            if (NavMesh.SamplePosition(destination, out NavMeshHit hit, 10f, NavMesh.AllAreas))
+                agent.SetDestination(hit.position);
+        }
+
+        private void UpdateMovement()
+        {
+            if (target != null)
+            {
+                replicatedLookPoint.Value = target.position;
+                Vector3 direction = target.position - transform.position;
+                direction.y = 0f;
+                if (direction.sqrMagnitude > 0.2f)
+                    transform.rotation = Quaternion.Slerp(transform.rotation,
+                        Quaternion.LookRotation(direction), Time.deltaTime * 4f);
+            }
+        }
+
+        private void SetState(TacticalNpcState value)
+        {
+            if (replicatedState.Value != (byte)value) replicatedState.Value = (byte)value;
+        }
+
+        /// <summary>Called by server-side sound events to make nearby NPCs investigate.</summary>
+        public void ReportNoise(Vector3 position, float loudness)
+        {
+            if (!IsServer || loudness <= 0f || Vector3.Distance(transform.position, position) > hearingRange * loudness) return;
+            lastThreatPosition = position;
+            lastThreatTime = Time.time;
+            if (target == null) SetState(TacticalNpcState.Investigate);
+        }
+    }
+}

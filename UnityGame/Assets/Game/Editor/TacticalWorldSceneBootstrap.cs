@@ -100,6 +100,7 @@ namespace NezlamnyiRubizh.EditorTools
             // both faction MBTs/IFVs and both Grad trucks are networked drivable vehicles.
             TrackedVehicleWorldBuilder.Build(terrain);
             GradLauncherWorldBuilder.Build(terrain);
+            NetworkMinefieldWorldBuilder.Build(terrain);
             // Bake a shared walkable NavMesh after roads, settlement colliders and cover exist.
             var navigation = world.AddComponent<NavMeshSurface>();
             navigation.collectObjects = CollectObjects.All;

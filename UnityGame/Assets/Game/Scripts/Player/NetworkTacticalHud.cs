@@ -231,7 +231,7 @@ namespace NezlamnyiRubizh.Player
 
             float squadLineY = matchDirector != null ? y + 126 : y + 58;
             GUI.Label(new Rect(x + 12, squadLineY, width - 24, 22),
-                squad > 0 ? "Група " + squad + "  •  " + squadMembers + "/4 бійців" : "Загін: очікування сервера",
+                squad > 0 ? "Група " + squad + "  •  " + squadMembers + "/7 бійців" : "Загін: очікування сервера",
                 lineStyle);
 
             float rosterHeaderY = squadLineY + 26;
@@ -247,7 +247,7 @@ namespace NezlamnyiRubizh.Player
 
                 if (foundSelf)
                 {
-                    for (int i = 0; i < roster.Members.Count && shown < 4; i++)
+                    for (int i = 0; i < roster.Members.Count && shown < 7; i++)
                     {
                         SquadRosterEntry entry = roster.Members[i];
                         if (entry.Faction != self.Faction || entry.SquadNumber != self.SquadNumber) continue;
@@ -282,7 +282,8 @@ namespace NezlamnyiRubizh.Player
             string protection = health != null && health.IsSpawnProtected ? "  •  ЗАХИСТ" : "";
             string weaponName = weapon == null ? "—" :
                 weapon.SelectedWeapon == InfantryWeaponClass.Marksman ? "DMR" :
-                weapon.SelectedWeapon == InfantryWeaponClass.Shotgun ? "ДРОБОВИК" : "АВТОМАТ";
+                weapon.SelectedWeapon == InfantryWeaponClass.Shotgun ? "ДРОБОВИК" :
+                weapon.SelectedWeapon == InfantryWeaponClass.MakarovPM ? "ПМ" : "АВТОМАТ";
             string radioState = radio != null && radio.IsTransmitting
                 ? "РАЦІЯ  ПЕРЕДАЧА" : "РАЦІЯ  ГОТОВА";
             GUI.Label(new Rect(x + 12, bottomY - 40f, width - 24, 18), radioState, lineStyle);

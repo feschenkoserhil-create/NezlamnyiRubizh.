@@ -15,6 +15,7 @@ namespace NezlamnyiRubizh.Items
     {
         private const int StartingCigarettes = 5;
         private const int StartingEnergyDrinks = 3;
+        private const int MaximumConsumables = 30;
         private const float SmokeDuration = 12f;
         private const float EnergyBoostDuration = 18f;
         private const float EnergySpeedMultiplier = 1.22f;
@@ -46,6 +47,24 @@ namespace NezlamnyiRubizh.Items
 
         public int Cigarettes => cigarettes.Value;
         public int EnergyDrinks => energyDrinks.Value;
+
+        public bool AddCigarettesServer(int amount)
+        {
+            if (!IsServer || amount <= 0 || cigarettes.Value >= MaximumConsumables) return false;
+            int next = Mathf.Min(MaximumConsumables, cigarettes.Value + amount);
+            if (next == cigarettes.Value) return false;
+            cigarettes.Value = next;
+            return true;
+        }
+
+        public bool AddEnergyDrinksServer(int amount)
+        {
+            if (!IsServer || amount <= 0 || energyDrinks.Value >= MaximumConsumables) return false;
+            int next = Mathf.Min(MaximumConsumables, energyDrinks.Value + amount);
+            if (next == energyDrinks.Value) return false;
+            energyDrinks.Value = next;
+            return true;
+        }
         public bool IsSmoking => smoking.Value;
         public bool HasEnergyBoost => NetworkManager.Singleton != null &&
             NetworkManager.Singleton.ServerTime.Time < energyBoostUntil.Value;

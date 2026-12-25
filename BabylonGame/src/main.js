@@ -1,4 +1,5 @@
 import "./style.css";
+import {applyTerrainMaterials} from "./terrain-materials.js";
 import {Engine,Scene,Mesh,VertexData,Vector3,Color4,HemisphericLight,DirectionalLight,MeshBuilder,StandardMaterial,Color3,FreeCamera,Scalar,TransformNode,DynamicTexture} from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import {SceneLoader} from "@babylonjs/core/Loading/sceneLoader.js";
@@ -24,8 +25,9 @@ const bridgeMat=makeMaterial("bridge_concrete","#777b78"),bridgeRailMat=makeMate
 const wallMat=makeMaterial("concrete","#77766d");
 for(const z of [-520,-120,300,650]){const x=155+Math.sin(((z+880)/19.5)*.105)*115;const bridge=MeshBuilder.CreateBox("river_bridge",{width:42,height:1.2,depth:15},scene);bridge.position.set(x,terrainHeight(x,z)+1,z);bridge.material=bridgeMat;bridge.rotation.y=-.12;bridge.checkCollisions=true;for(const side of [-1,1]){const rail=MeshBuilder.CreateBox("bridge_rail",{width:42,height:.7,depth:.35},scene);rail.position.set(x,terrainHeight(x,z)+1.85,z+side*7);rail.material=bridgeRailMat;rail.rotation.y=-.12;}}
 
-const roadMat=makeMaterial("road","#343735"),roofMat=makeMaterial("roof","#49483f"),treeMat=makeMaterial("foliage","#46543a"),trunkMat=makeMaterial("bark","#594632");
-for(let i=-3;i<=3;i++){const road=MeshBuilder.CreateGround("road_"+i,{width:16,height:1700},scene);road.position.x=i*145;road.position.y=.04;road.material=roadMat;const cross=MeshBuilder.CreateGround("cross_"+i,{width:1700,height:14},scene);cross.position.z=i*145;cross.position.y=.045;cross.material=roadMat}
+const roadMeshes=[];const roadMat=makeMaterial("road","#343735"),roofMat=makeMaterial("roof","#49483f"),treeMat=makeMaterial("foliage","#46543a"),trunkMat=makeMaterial("bark","#594632");
+for(let i=-3;i<=3;i++){const road=MeshBuilder.CreateGround("road_"+i,{width:16,height:1700},scene);road.position.x=i*145;road.position.y=.04;road.material=roadMat;roadMeshes.push(road);const cross=MeshBuilder.CreateGround("cross_"+i,{width:1700,height:14},scene);cross.position.z=i*145;cross.position.y=.045;cross.material=roadMat;roadMeshes.push(cross)}
+applyTerrainMaterials(scene,ground,roadMeshes);
 for(let i=0;i<64;i++){const x=((i*179)%1300)-650,z=((i*293)%1300)-650;if(Math.abs(x)<70||Math.abs(z)<70)continue;const h=5+(i%4)*2,w=10+(i%5)*3;const b=MeshBuilder.CreateBox("building_"+i,{width:w,height:h,depth:10+(i%3)*4},scene);b.position.set(x,terrainHeight(x,z)+h/2,z);b.material=wallMat;b.checkCollisions=true;const roof=MeshBuilder.CreateBox("roof_"+i,{width:w+1,height:.5,depth:11+(i%3)*4},scene);roof.position.set(x,terrainHeight(x,z)+h+.25,z);roof.material=roofMat}
 const villageMat=makeMaterial("village_plaster","#9a927b"),villageRoof=makeMaterial("village_roof","#51453a");
 for(let village=0;village<18;village++){const cx=((village*211)%1500)-750,cz=((village*337)%1500)-750;if(Math.abs(cx)<110&&Math.abs(cz)<110)continue;for(let h=0;h<9;h++){const x=cx+(h%3)*24-24,z=cz+Math.floor(h/3)*27-27,height=4+(h%3)*.8;const house=MeshBuilder.CreateBox("village_house_"+village+"_"+h,{width:13+(h%2)*3,height,depth:12+(h%3)},scene);house.position.set(x,terrainHeight(x,z)+height/2,z);house.material=villageMat;house.checkCollisions=true;const roof=MeshBuilder.CreateBox("village_roof_"+village+"_"+h,{width:15+(h%2)*3,height:.6,depth:14+(h%3)},scene);roof.position.set(x,terrainHeight(x,z)+height+.3,z);roof.material=villageRoof;}}

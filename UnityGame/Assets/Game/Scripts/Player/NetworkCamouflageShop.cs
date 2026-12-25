@@ -1,6 +1,7 @@
 using Unity.Netcode;
 using UnityEngine;
 using System;
+using NezlamnyiRubizh.Items;
 
 namespace NezlamnyiRubizh.Player
 {
@@ -49,6 +50,28 @@ namespace NezlamnyiRubizh.Player
 
         private static int Price(byte suitId) => suitId == 1 ? 350 : suitId == 2 ? 500 : 650;
 
+        public void BuySupply(byte itemId)
+        {
+            if (!IsSpawned || !IsOwner || itemId < 1 || itemId > 2) return;
+            BuySupplyRpc(itemId);
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = true)]
+        private void BuySupplyRpc(byte itemId, RpcParams rpcParams = default)
+        {
+            if (!IsServer || rpcParams.Receive.SenderClientId != OwnerClientId ||
+                itemId < 1 || itemId > 2) return;
+            NetworkConsumableSystem supplies = GetComponent<NetworkConsumableSystem>();
+            if (supplies == null) return;
+            int price = itemId == 1 ? 120 : 180;
+            if (credits.Value < price) return;
+            bool added = itemId == 1
+                ? supplies.AddCigarettesServer(5)
+                : supplies.AddEnergyDrinksServer(3);
+            if (!added) return;
+            credits.Value -= price;
+        }
+
         private void OnGUI()
         {
             if (!IsSpawned || !IsOwner) return;
@@ -60,6 +83,14 @@ namespace NezlamnyiRubizh.Player
             DrawSuitButton(x, y, w, h, 1, "ЛІСОВИЙ", 350);
             DrawSuitButton(x, y + h + 5f, w, h, 2, "ОСІННІЙ", 500);
             DrawSuitButton(x, y + (h + 5f) * 2f, w, h, 3, "ЗИМОВИЙ", 650);
+            float supplyY = y + (h + 5f) * 3f + 10f;
+            GUI.Box(new Rect(x, supplyY - 4f, w, h * 2f + 10f), "ПОСТАЧАННЯ");
+            if (GUI.Button(new Rect(x + 5f, supplyY + 20f, w - 10f, h - 4f),
+                "+5 ЦИГАРОК  [120 ₴]"))
+                BuySupply(1);
+            if (GUI.Button(new Rect(x + 5f, supplyY + h + 20f, w - 10f, h - 4f),
+                "+3 ЕНЕРГЕТИКИ  [180 ₴]"))
+                BuySupply(2);
         }
 
         private void DrawSuitButton(float x, float y, float w, float h, int id, string title, int price)

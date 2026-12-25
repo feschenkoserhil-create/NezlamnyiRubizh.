@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "test": "node --test server/server.test.js"
+    "test": "node --test server/server.test.js",
+    "test:load": "node server/load-test.js"
   },
   "dependencies": {
     "@babylonjs/core": "^7.54.3",

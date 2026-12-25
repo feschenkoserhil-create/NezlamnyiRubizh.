@@ -1,5 +1,5 @@
 import "./style.css";
-import {Engine,Scene,Vector3,Color4,HemisphericLight,DirectionalLight,MeshBuilder,StandardMaterial,Color3,FreeCamera,Scalar,TransformNode} from "@babylonjs/core";
+import {Engine,Scene,Vector3,Color4,HemisphericLight,DirectionalLight,MeshBuilder,StandardMaterial,Color3,FreeCamera,Scalar,TransformNode,DynamicTexture} from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import {SceneLoader} from "@babylonjs/core/Loading/sceneLoader.js";
 const $=id=>document.getElementById(id),canvas=$("world");
@@ -17,6 +17,9 @@ for(let i=-3;i<=3;i++){const road=MeshBuilder.CreateGround("road_"+i,{width:16,h
 for(let i=0;i<64;i++){const x=((i*179)%1300)-650,z=((i*293)%1300)-650;if(Math.abs(x)<70||Math.abs(z)<70)continue;const h=5+(i%4)*2,w=10+(i%5)*3;const b=MeshBuilder.CreateBox("building_"+i,{width:w,height:h,depth:10+(i%3)*4},scene);b.position.set(x,h/2,z);b.material=wallMat;b.checkCollisions=true;const roof=MeshBuilder.CreateBox("roof_"+i,{width:w+1,height:.5,depth:11+(i%3)*4},scene);roof.position.set(x,h+.25,z);roof.material=roofMat}
 for(let i=0;i<160;i++){const x=((i*97)%1700)-850,z=((i*157)%1700)-850;if(Math.abs(x)<80||Math.abs(z)<80)continue;const t=MeshBuilder.CreateCylinder("tree_"+i,{height:3.8,diameter:.4},scene);t.position.set(x,1.9,z);t.material=trunkMat;const crown=MeshBuilder.CreateSphere("crown_"+i,{diameter:4.5+(i%3)},scene);crown.position.set(x,4.7,z);crown.material=treeMat}
 const markerMat=makeMaterial("sector_zsu","#315cbb");for(let i=0;i<6;i++){const marker=MeshBuilder.CreateCylinder("sector_"+i,{height:.18,diameter:28,tessellation:32},scene);marker.position.set((i-2.5)*190,.12,(i%2?1:-1)*230);marker.material=markerMat}
+function addMapLabel(label,x,z,color="#e8e9dc"){const marker=MeshBuilder.CreateCylinder("city_marker_"+label,{height:.3,diameter:5,tessellation:20},scene);marker.position.set(x,.2,z);marker.material=markerMat;const plane=MeshBuilder.CreatePlane("city_label_"+label,{width:34,height:8},scene);plane.position.set(x,13,z);plane.billboardMode=MeshBuilder.BILLBOARDMODE_ALL;const tex=new DynamicTexture("label_texture_"+label,{width:512,height:128},scene,false);tex.hasAlpha=true;tex.drawText(label,16,88,"bold 54px Arial",color,"#152018dd",true);const mat=new StandardMaterial("label_mat_"+label,scene);mat.diffuseTexture=tex;mat.emissiveColor=new Color3(1,1,1);mat.disableLighting=true;plane.material=mat}
+for(const city of [["ЛЬВІВ",-650,-120],["КИЇВ",-40,-20],["ХАРКІВ",430,-230],["ДНІПРО",230,-70],["ЗАПОРІЖЖЯ",270,130],["ГУЛЯЙПОЛЕ",410,300],["БЕРДЯНСЬК",570,460],["ДОНЕЦЬК",690,120],["ЛУГАНСЬК",820,-100]])addMapLabel(city[0],city[1],city[2]);
+for(const region of [["РЕГІОН 1",700,-560],["РЕГІОН 2",850,-340],["РЕГІОН 3",870,350],["РЕГІОН 4",650,600]])addMapLabel(region[0],region[1],region[2],"#ffb0a0");
 camera=new FreeCamera("camera",new Vector3(0,3,-6),scene);camera.minZ=.08;camera.inputs.clear();localRoot=makeSoldier("local_soldier","#536b46");localRoot.setEnabled(false);
 return scene}
 function playSoldierAnimation(name){const group=soldierAnimations.find(g=>g.name.toLowerCase().includes(name.toLowerCase()));if(!group||activeAnimation===group.name)return;for(const g of soldierAnimations)g.stop();group.start(true);activeAnimation=group.name;}

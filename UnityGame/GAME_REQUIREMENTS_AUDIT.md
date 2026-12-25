@@ -119,3 +119,10 @@
 - Switching weapon saves the current pool and restores the selected weapon's previous pool instead of refilling it. This closes an ammunition duplication/exploit path caused by repeated weapon switching.
 - Firing and completed reloads persist their updated values to the matching weapon pool. The HUD continues to read the active weapon's replicated magazine/reserve values.
 - Static source checks passed; no Unity compile or multiplayer runtime test is available in this environment.
+
+
+## Procedural terrain surface material (2026-12-25)
+- Added `TacticalTerrainSurfaceBuilder` in `Assets/Editor`.
+- The scene-generation pass now creates and persists a 1024×1024 deterministic ground albedo texture with multi-scale field/soil variation and a reusable URP Lit material under `Assets/Game/GeneratedMaterials`.
+- The generated material is assigned to the tactical terrain mesh renderer during editor scene generation; the texture is actual terrain content, not archive padding.
+- Source changes committed, but Unity import, shader compatibility, Android texture compression, and on-device visual/performance checks remain unverified until a licensed Unity CI run succeeds.

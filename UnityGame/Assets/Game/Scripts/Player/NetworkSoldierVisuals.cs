@@ -479,6 +479,10 @@ namespace NezlamnyiRubizh.Player
             Transform leftThigh = FindBone(root, "thigh_l", "leftupleg");
             Transform leftCalf = FindBone(root, "calf_l", "leftleg");
             Transform rightCalf = FindBone(root, "calf_r", "rightleg");
+            Transform leftHand = FindBone(root, "hand_l", "lefthand");
+            Transform rightHand = FindBone(root, "hand_r", "righthand");
+            Transform leftFoot = FindBone(root, "foot_l", "leftfoot");
+            Transform rightFoot = FindBone(root, "foot_r", "rightfoot");
 
             // Combat helmet: shell, rolled rim, side rails, chin strap and front NVG mount.
             if (head != null)
@@ -575,6 +579,12 @@ namespace NezlamnyiRubizh.Player
             AddKneeProtection(leftCalf, "LEFT");
             AddKneeProtection(rightCalf, "RIGHT");
 
+            // Gloves and reinforced combat boots follow the animated hand/foot bones.
+            AddHandProtection(leftHand, "LEFT");
+            AddHandProtection(rightHand, "RIGHT");
+            AddBootProtection(leftFoot, "LEFT");
+            AddBootProtection(rightFoot, "RIGHT");
+
             // Collapse the many small kit pieces into a few skinned-to-bone static
             // renderers per material. This keeps the detailed silhouette affordable
             // when dozens of network soldiers are visible on Android.
@@ -644,6 +654,30 @@ namespace NezlamnyiRubizh.Player
                     equipmentVisuals.Add(meshObject);
                 }
             }
+        }
+
+        private void AddHandProtection(Transform hand, string side)
+        {
+            if (hand == null) return;
+            Material glove = GetEquipmentMaterial(new Color(0.095f, 0.105f, 0.09f));
+            Material cuff = GetEquipmentMaterial(new Color(0.18f, 0.19f, 0.15f));
+            AddEquipmentPart(hand, side + "_TACTICAL_GLOVE", PrimitiveType.Sphere,
+                new Vector3(0f, 0f, 0.018f), new Vector3(0.105f, 0.07f, 0.12f), glove);
+            AddEquipmentPart(hand, side + "_GLOVE_WRIST_CUFF", PrimitiveType.Cylinder,
+                new Vector3(0f, -0.025f, -0.015f), new Vector3(0.052f, 0.022f, 0.052f), cuff);
+        }
+
+        private void AddBootProtection(Transform foot, string side)
+        {
+            if (foot == null) return;
+            Material boot = GetEquipmentMaterial(new Color(0.095f, 0.105f, 0.085f));
+            Material sole = GetEquipmentMaterial(new Color(0.045f, 0.05f, 0.045f));
+            AddEquipmentPart(foot, side + "_COMBAT_BOOT_UPPER", PrimitiveType.Cube,
+                new Vector3(0f, 0.005f, 0.015f), new Vector3(0.13f, 0.13f, 0.23f), boot);
+            AddEquipmentPart(foot, side + "_COMBAT_BOOT_SOLE", PrimitiveType.Cube,
+                new Vector3(0f, -0.065f, 0.025f), new Vector3(0.135f, 0.025f, 0.24f), sole);
+            AddEquipmentPart(foot, side + "_BOOT_ANKLE_COLLAR", PrimitiveType.Cylinder,
+                new Vector3(0f, 0.055f, -0.015f), new Vector3(0.058f, 0.045f, 0.058f), boot);
         }
 
         private void AddKneeProtection(Transform leg, string side)

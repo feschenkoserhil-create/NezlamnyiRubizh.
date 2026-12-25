@@ -2,6 +2,7 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
 using NezlamnyiRubizh.Combat;
+using NezlamnyiRubizh.Player;
 
 namespace NezlamnyiRubizh.AI
 {

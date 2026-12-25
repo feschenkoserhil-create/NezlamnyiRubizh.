@@ -106,14 +106,32 @@ namespace NezlamnyiRubizh.EditorTools
             {
                 TextureImporterType desired = normalMap
                     ? TextureImporterType.NormalMap : TextureImporterType.Default;
-                bool changed = importer.textureType != desired ||
-                    importer.sRGBTexture == normalMap ||
-                    importer.wrapMode != TextureWrapMode.Repeat;
-                importer.textureType = desired;
-                importer.sRGBTexture = !normalMap;
-                importer.wrapMode = TextureWrapMode.Repeat;
-                importer.filterMode = FilterMode.Trilinear;
-                importer.anisoLevel = 8;
+                bool changed = false;
+                if (importer.textureType != desired)
+                {
+                    importer.textureType = desired;
+                    changed = true;
+                }
+                if (importer.sRGBTexture == normalMap)
+                {
+                    importer.sRGBTexture = !normalMap;
+                    changed = true;
+                }
+                if (importer.wrapMode != TextureWrapMode.Repeat)
+                {
+                    importer.wrapMode = TextureWrapMode.Repeat;
+                    changed = true;
+                }
+                if (importer.filterMode != FilterMode.Trilinear)
+                {
+                    importer.filterMode = FilterMode.Trilinear;
+                    changed = true;
+                }
+                if (importer.anisoLevel != 8)
+                {
+                    importer.anisoLevel = 8;
+                    changed = true;
+                }
                 if (changed) importer.SaveAndReimport();
             }
             return AssetDatabase.LoadAssetAtPath<Texture2D>(path);

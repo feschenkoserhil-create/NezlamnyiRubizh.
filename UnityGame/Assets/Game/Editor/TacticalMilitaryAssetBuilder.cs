@@ -21,10 +21,7 @@ namespace NezlamnyiRubizh.EditorTools
         public static void Build(TacticalWorldGenerator terrain)
         {
             GradLauncherWorldBuilder.Build(terrain);
-            Add(terrain, "MainBattleTank_LOD1.glb", "ZSU_MAIN_BATTLE_TANK", -590f, -500f, 28f, 1f);
-            Add(terrain, "MainBattleTank_LOD1.glb", "OCCUPIER_MAIN_BATTLE_TANK", 650f, 520f, 208f, 1f);
-            Add(terrain, "TrackedInfantryFightingVehicle_LOD1.glb", "ZSU_TRACKED_IFV", -485f, -565f, 18f, 1f);
-            Add(terrain, "TrackedInfantryFightingVehicle_LOD1.glb", "OCCUPIER_TRACKED_IFV", 735f, 585f, 198f, 1f);
+            TrackedVehicleWorldBuilder.Build(terrain);
             Add(terrain, "TowedHowitzer_LOD1.glb", "ZSU_FIELD_HOWITZER", -650f, -455f, 35f, 1f);
             Add(terrain, "TowedHowitzer_LOD1.glb", "OCCUPIER_FIELD_HOWITZER", 790f, 475f, 215f, 1f);
             Add(terrain, "ArmouredScrapTruck_LOD1.glb", "ZSU_ARMOURED_SUPPORT_TRUCK", -700f, -590f, 30f, 1f);

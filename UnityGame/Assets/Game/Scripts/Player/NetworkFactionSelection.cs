@@ -11,6 +11,10 @@ namespace NezlamnyiRubizh.Player
     [RequireComponent(typeof(NetworkObject))]
     public sealed class NetworkFactionSelection : NetworkBehaviour
     {
+        // Keep RPC request codes independent from CombatFaction and UnitBranch enum
+        // values; those enums describe different concepts and may evolve separately.
+        private enum FactionChoiceRequest : byte { Zsu = 1, Sbu = 2, Occupier = 3 }
+
         [SerializeField] private FactionIdentity identity;
         [SerializeField] private bool allowOccupierSelection = true;
         private readonly NetworkVariable<bool> factionLockedThisLife = new NetworkVariable<bool>(false,
@@ -94,18 +98,18 @@ namespace NezlamnyiRubizh.Player
 
         public void SelectZsu()
         {
-            if (IsSpawned && IsOwner) RequestFactionRpc((byte)CombatFaction.ZSU);
+            if (IsSpawned && IsOwner) RequestFactionRpc((byte)FactionChoiceRequest.Zsu);
         }
 
         public void SelectSbu()
         {
-            if (IsSpawned && IsOwner) RequestFactionRpc((byte)UnitBranch.SBU);
+            if (IsSpawned && IsOwner) RequestFactionRpc((byte)FactionChoiceRequest.Sbu);
         }
 
         public void SelectOccupier()
         {
             if (IsSpawned && IsOwner && allowOccupierSelection)
-                RequestFactionRpc((byte)UnitBranch.Occupier);
+                RequestFactionRpc((byte)FactionChoiceRequest.Occupier);
         }
 
         [Rpc(SendTo.Server, RequireOwnership = true)]
@@ -118,9 +122,9 @@ namespace NezlamnyiRubizh.Player
                  (health == null || !health.IsDead))) return;
 
             CombatFaction requestedCombatFaction;
-            if (requestedFaction == (byte)UnitBranch.ZSU || requestedFaction == (byte)UnitBranch.SBU)
+            if (requestedFaction == (byte)FactionChoiceRequest.Zsu || requestedFaction == (byte)FactionChoiceRequest.Sbu)
                 requestedCombatFaction = CombatFaction.ZSU;
-            else if (requestedFaction == (byte)UnitBranch.Occupier && allowOccupierSelection)
+            else if (requestedFaction == (byte)FactionChoiceRequest.Occupier && allowOccupierSelection)
                 requestedCombatFaction = CombatFaction.Occupier;
             else
                 return;
@@ -131,13 +135,13 @@ namespace NezlamnyiRubizh.Player
                 return;
 
             bool accepted = false;
-            if (requestedFaction == (byte)UnitBranch.ZSU)
+            if (requestedFaction == (byte)FactionChoiceRequest.Zsu)
             {
                 identity.Configure(CombatFaction.ZSU, identity.Callsign);
                 identity.ConfigureBranch(UnitBranch.ZSU);
                 accepted = true;
             }
-            else if (requestedFaction == (byte)UnitBranch.SBU)
+            else if (requestedFaction == (byte)FactionChoiceRequest.Sbu)
             {
                 identity.Configure(CombatFaction.ZSU, identity.Callsign);
                 identity.ConfigureBranch(UnitBranch.SBU);

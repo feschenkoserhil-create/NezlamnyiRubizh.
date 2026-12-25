@@ -309,6 +309,13 @@ namespace NezlamnyiRubizh.EditorTools
                         errors.Add("Soldier locomotion Animator Controller is missing (Idle/Walk/Run clips required).");
                     else
                         ValidateSoldierAnimatorController(assignedController, errors);
+
+                    GameObject baseSoldier = so.FindProperty("zsuMale").objectReferenceValue as GameObject;
+                    Animator baseAnimator = baseSoldier != null
+                        ? baseSoldier.GetComponentInChildren<Animator>(true) : null;
+                    if (baseAnimator != null && baseAnimator.avatar != null)
+                        ValidateRetargetedAnimationAssets(baseAnimator.avatar, errors);
+
                     GameObject rifle = so.FindProperty("rifleModel").objectReferenceValue as GameObject;
                     if (rifle == null)
                         errors.Add("Assault rifle GLB is not imported or assigned to NetworkSoldierVisuals.");
@@ -456,6 +463,56 @@ namespace NezlamnyiRubizh.EditorTools
         }
 
 
+
+        private static void ValidateRetargetedAnimationAssets(Avatar sourceAvatar, List<string> errors)
+        {
+            const string animationFolder = "Assets/Game/Animations/CC0";
+            if (!AssetDatabase.IsValidFolder(animationFolder))
+            {
+                errors.Add("Licensed CC0 soldier animation folder is missing.");
+                return;
+            }
+
+            int importedModels = 0;
+            int importedClips = 0;
+            bool hasIdle = false, hasWalk = false, hasRun = false;
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { animationFolder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                ModelImporter importer = AssetImporter.GetAtPath(path) as ModelImporter;
+                if (importer == null) continue;
+                importedModels++;
+
+                if (!importer.importAnimation)
+                    errors.Add("Animation FBX has animation import disabled: " + path);
+                if (importer.animationType != ModelImporterAnimationType.Human)
+                    errors.Add("Animation FBX is not configured as Humanoid: " + path);
+                if (importer.avatarSetup != ModelImporterAvatarSetup.CopyFromOtherAvatar)
+                    errors.Add("Animation FBX must retarget from the soldier Humanoid Avatar: " + path);
+                if (importer.sourceAvatar != sourceAvatar)
+                    errors.Add("Animation FBX is not mapped to the base soldier Avatar: " + path);
+
+                foreach (Object asset in AssetDatabase.LoadAllAssetsAtPath(path))
+                {
+                    AnimationClip clip = asset as AnimationClip;
+                    if (clip == null || clip.name.StartsWith("__preview__") || clip.length <= 0f)
+                        continue;
+                    importedClips++;
+                    string name = clip.name.ToLowerInvariant();
+                    if (name.Contains("idle")) hasIdle = true;
+                    if (name.Contains("walk")) hasWalk = true;
+                    if (name.Contains("run")) hasRun = true;
+                }
+            }
+
+            if (importedModels < 30)
+                errors.Add("Expected the complete CC0 animation pack (at least 30 imported FBX files); found " + importedModels + ".");
+            if (importedClips < 30)
+                errors.Add("Expected at least 30 usable imported animation clips; found " + importedClips + ".");
+            if (!hasIdle) errors.Add("Retargeted CC0 animation pack has no Idle clip.");
+            if (!hasWalk) errors.Add("Retargeted CC0 animation pack has no Walk clip.");
+            if (!hasRun) errors.Add("Retargeted CC0 animation pack has no Run clip.");
+        }
 
         private static void ValidateHumanoidAnimator(Animator animator, string label, List<string> errors)
         {

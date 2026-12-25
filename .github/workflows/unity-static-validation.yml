@@ -1,0 +1,102 @@
+name: Unity Project Static Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - unity-3d-foundation
+    paths:
+      - 'UnityGame/**'
+      - '.github/workflows/unity-static-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate project without Unity license
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Validate Unity version and package manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s UnityGame/ProjectSettings/ProjectVersion.txt
+          grep -F '6000.0.23f1' UnityGame/ProjectSettings/ProjectVersion.txt
+          test -s UnityGame/Packages/manifest.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("UnityGame/Packages/manifest.json").read_text())
+          deps = manifest.get("dependencies", {})
+          required = {
+              "com.unity.render-pipelines.universal",
+              "com.unity.inputsystem",
+              "com.unity.netcode.gameobjects",
+              "com.unity.transport",
+          }
+          missing = sorted(required - deps.keys())
+          if missing:
+              raise SystemExit("Missing required packages: " + ", ".join(missing))
+          print("PASS: Unity manifest parses and required URP, Input System and networking packages are declared")
+          PY
+          test -d UnityGame/Assets/Game/Scripts
+          test -d UnityGame/Assets/Editor
+
+      - name: Parse all C# source files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet tree-sitter tree-sitter-c-sharp
+          python3 - <<'PY'
+          from pathlib import Path
+          from tree_sitter import Language, Parser
+          import tree_sitter_c_sharp
+          parser = Parser(Language(tree_sitter_c_sharp.language()))
+          sources = sorted(Path("UnityGame/Assets").rglob("*.cs"))
+          if not sources:
+              raise SystemExit("No Unity C# source files found")
+          failures = []
+          for path in sources:
+              tree = parser.parse(path.read_bytes())
+              stack = [tree.root_node]
+              while stack:
+                  node = stack.pop()
+                  if node.type == "ERROR" or node.is_missing:
+                      failures.append(f"{path}:{node.start_point.row + 1}:{node.start_point.column + 1}: {node.type}")
+                  stack.extend(node.children)
+          if failures:
+              print("\\n".join(failures))
+              raise SystemExit(f"C# syntax validation failed: {len(failures)} issue(s)")
+          print(f"PASS: {len(sources)} C# files contain no parser syntax errors")
+          PY
+
+      - name: Verify core game systems are present
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in \
+            UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs \
+            UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs \
+            UnityGame/Assets/Game/Scripts/Networking/NetworkPlayerSpawnCoordinator.cs \
+            UnityGame/Assets/Game/Scripts/Player/NetworkFactionSelection.cs \
+            UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs \
+            UnityGame/Assets/Game/Scripts/Combat/NetworkInfantryWeapon.cs \
+            UnityGame/Assets/Game/Scripts/Vehicles/NetworkVehicleController.cs \
+            UnityGame/Assets/Game/Scripts/World/TacticalWorldGenerator.cs \
+            UnityGame/Assets/Editor/TacticalWorldSceneBootstrap.cs; do
+            test -s "$file" || { echo "::error::Missing core game system: $file"; exit 1; }
+          done
+          echo "PASS: multiplayer, faction, soldier, combat, vehicle and tactical-world source files exist"
+
+      - name: State build boundary
+        shell: bash
+        run: |
+          echo "This workflow checks source syntax and project structure only."
+          echo "It does not compile Unity assemblies, validate runtime behavior or generate an APK."
+          echo "Android packaging remains a separate licensed Unity build."

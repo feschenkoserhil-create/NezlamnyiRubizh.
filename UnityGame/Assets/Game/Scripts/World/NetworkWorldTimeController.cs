@@ -30,6 +30,7 @@ namespace NezlamnyiRubizh.World
         private Camera activeCamera;
 
         public float NormalizedTime => normalizedTime;
+        public float DaylightFactor => Mathf.Clamp01((Mathf.Sin((normalizedTime - 0.25f) * Mathf.PI * 2f) + 0.12f) / 0.72f);
 
         public WorldTimePhase Phase
         {
@@ -75,7 +76,7 @@ namespace NezlamnyiRubizh.World
         private void ApplyLighting()
         {
             if (sun == null) return;
-            float daylight = Mathf.Clamp01((Mathf.Sin((normalizedTime - 0.25f) * Mathf.PI * 2f) + 0.12f) / 0.72f);
+            float daylight = DaylightFactor;
             float darkness = 1f - daylight;
 
             sun.transform.rotation = Quaternion.Euler((normalizedTime * 360f) - 90f, 32f, 0f);
@@ -98,8 +99,6 @@ namespace NezlamnyiRubizh.World
                 new Color(0.018f, 0.024f, 0.045f), new Color(0.30f, 0.32f, 0.27f), daylight);
             RenderSettings.ambientGroundColor = Color.Lerp(
                 new Color(0.008f, 0.012f, 0.025f), new Color(0.12f, 0.13f, 0.11f), daylight);
-            RenderSettings.fogColor = Color.Lerp(
-                new Color(0.018f, 0.028f, 0.065f), new Color(0.56f, 0.59f, 0.58f), daylight);
 
             if (starRenderer != null && starMaterial != null)
             {

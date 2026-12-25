@@ -200,7 +200,11 @@ namespace NezlamnyiRubizh.Player
                 ? zsuVariants : occupierVariants;
             if (IsApprovedInfantryVariant(selected, roster)) appearanceVariant.Value = selected;
         }
-        private void OnWeaponClassChanged(InfantryWeaponClass selected) => AttachWeapon();
+        private void OnWeaponClassChanged(InfantryWeaponClass selected)
+        {
+            AttachWeapon();
+            if (firstPersonView) SetFirstPersonView(true);
+        }
         private void OnFacialHairChanged(byte selected) => ApplyFacialHair(selected);
         private void OnCamouflageSuitChanged(byte selected)
         {

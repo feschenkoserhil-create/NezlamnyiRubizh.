@@ -3,6 +3,7 @@ using System.Collections;
 using Unity.Netcode;
 using UnityEngine;
 using NezlamnyiRubizh.Player;
+using NezlamnyiRubizh.Vehicles;
 
 namespace NezlamnyiRubizh.Combat
 {
@@ -318,6 +319,15 @@ namespace NezlamnyiRubizh.Combat
             if (!foundHit) return origin + direction * range;
 
             RaycastHit hit = nearestHit;
+
+            // A vehicle tyre is a separate, valid hit target. Damage is applied
+            // only by this server-side raycast, never by a client request.
+            NetworkVehicleTireDamage tireDamage =
+                hit.collider.GetComponentInParent<NetworkVehicleTireDamage>();
+            WheelCollider hitWheel = hit.collider.GetComponent<WheelCollider>();
+            if (tireDamage != null && hitWheel != null)
+                tireDamage.ServerPuncture(hitWheel);
+
             CombatHealth target = hit.collider.GetComponentInParent<CombatHealth>();
             FactionIdentity targetFaction = hit.collider.GetComponentInParent<FactionIdentity>();
             if (target != null && !target.IsDead &&

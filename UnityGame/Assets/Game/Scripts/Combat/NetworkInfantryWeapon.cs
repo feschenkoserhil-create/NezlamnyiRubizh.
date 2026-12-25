@@ -75,12 +75,6 @@ namespace NezlamnyiRubizh.Combat
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<int> pistolMagazineState = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<int> pistolReserveState = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-        private readonly NetworkVariable<Vector3> replicatedShotStart = new NetworkVariable<Vector3>(
-            Vector3.zero, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-        private readonly NetworkVariable<Vector3> replicatedShotEnd = new NetworkVariable<Vector3>(
-            Vector3.zero, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-        private readonly NetworkVariable<int> replicatedShotSequence = new NetworkVariable<int>(
-            0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         [Header("Shot presentation")]
         [SerializeField, Min(0.01f)] private float tracerDuration = 0.075f;
         [SerializeField, Min(0.001f)] private float tracerWidth = 0.012f;
@@ -109,7 +103,6 @@ namespace NezlamnyiRubizh.Combat
             faction = GetComponentInParent<FactionIdentity>();
             ownerHealth = GetComponentInParent<CombatHealth>();
             selectedClass.OnValueChanged += OnSelectedClassChanged;
-            replicatedShotSequence.OnValueChanged += OnReplicatedShot;
             if (ownerHealth != null) ownerHealth.Died += OnOwnerDied;
             if (IsServer)
             {
@@ -129,7 +122,6 @@ namespace NezlamnyiRubizh.Combat
         public override void OnNetworkDespawn()
         {
             selectedClass.OnValueChanged -= OnSelectedClassChanged;
-            replicatedShotSequence.OnValueChanged -= OnReplicatedShot;
             if (ownerHealth != null) ownerHealth.Died -= OnOwnerDied;
             if (reloadRoutine != null)
             {
@@ -261,9 +253,7 @@ namespace NezlamnyiRubizh.Combat
             {
                 shotEnd = ApplyServerRay(origin, direction, shotRange, GetDamage(weaponClass));
             }
-            replicatedShotStart.Value = origin;
-            replicatedShotEnd.Value = shotEnd;
-            replicatedShotSequence.Value++;
+            PresentShotRpc(origin, shotEnd);
         }
 
         [Rpc(SendTo.Server, RequireOwnership = true)]
@@ -336,10 +326,15 @@ namespace NezlamnyiRubizh.Combat
             return hit.point;
         }
 
-        private void OnReplicatedShot(int previous, int current)
+        [Rpc(SendTo.ClientsAndHost)]
+        private void PresentShotRpc(Vector3 start, Vector3 end)
         {
             if (!IsClient) return;
-            ShowTracer(replicatedShotStart.Value, replicatedShotEnd.Value);
+
+            // A reliable per-shot RPC preserves every muzzle flash and tracer in
+            // automatic fire. A replicated "latest shot" NetworkVariable could
+            // collapse several rapid shots into one visual update.
+            ShowTracer(start, end);
             NetworkSoldierVisuals visuals = GetComponent<NetworkSoldierVisuals>();
             if (visuals != null) visuals.PlayWeaponMuzzleFlash();
             if (IsOwner && Camera.main != null)

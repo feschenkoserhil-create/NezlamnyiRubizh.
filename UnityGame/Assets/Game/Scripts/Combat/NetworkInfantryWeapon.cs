@@ -339,6 +339,13 @@ namespace NezlamnyiRubizh.Combat
         private void OnReplicatedShot(int previous, int current)
         {
             ShowTracer(replicatedShotStart.Value, replicatedShotEnd.Value);
+            NetworkSoldierVisuals visuals = GetComponent<NetworkSoldierVisuals>();
+            if (visuals != null) visuals.PlayWeaponMuzzleFlash();
+            if (IsOwner && Camera.main != null)
+            {
+                ThirdPersonCameraRig cameraRig = Camera.main.GetComponent<ThirdPersonCameraRig>();
+                if (cameraRig != null) cameraRig.AddWeaponRecoil(SelectedWeapon);
+            }
         }
 
         private void ShowTracer(Vector3 start, Vector3 end)

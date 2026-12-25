@@ -76,6 +76,8 @@ namespace NezlamnyiRubizh.EditorTools
 
             var left = new WheelCollider[4];
             var right = new WheelCollider[4];
+            var wheelVisuals = new Transform[8];
+            Material roadWheelMaterial = CreateTrackWheelMaterial(prefabName + "_RoadWheel");
             float trackX = Mathf.Max(0.65f, bounds.extents.x * 0.72f);
             float wheelRadius = Mathf.Clamp(bounds.extents.y * 0.27f, 0.32f, 0.62f);
             float bottom = bounds.min.y + wheelRadius + 0.05f;
@@ -83,10 +85,16 @@ namespace NezlamnyiRubizh.EditorTools
             {
                 float t = i / 3f;
                 float z = Mathf.Lerp(-bounds.extents.z * 0.72f, bounds.extents.z * 0.72f, t);
+                Vector3 leftPosition = new Vector3(-trackX, bottom, z);
+                Vector3 rightPosition = new Vector3(trackX, bottom, z);
                 left[i] = CreateTrackWheel(root.transform, "LEFT_TRACK_WHEEL_" + i,
-                    new Vector3(-trackX, bottom, z), wheelRadius);
+                    leftPosition, wheelRadius);
                 right[i] = CreateTrackWheel(root.transform, "RIGHT_TRACK_WHEEL_" + i,
-                    new Vector3(trackX, bottom, z), wheelRadius);
+                    rightPosition, wheelRadius);
+                wheelVisuals[i] = CreateTrackWheelVisual(root.transform,
+                    "LEFT_TRACK_ROAD_WHEEL_VISUAL_" + i, leftPosition, wheelRadius, roadWheelMaterial);
+                wheelVisuals[i + 4] = CreateTrackWheelVisual(root.transform,
+                    "RIGHT_TRACK_ROAD_WHEEL_VISUAL_" + i, rightPosition, wheelRadius, roadWheelMaterial);
             }
 
             VehicleDriveController drive = root.AddComponent<VehicleDriveController>();
@@ -100,7 +108,7 @@ namespace NezlamnyiRubizh.EditorTools
             SetArray(driveData.FindProperty("rearWheels"), new Object[0]);
             SetArray(driveData.FindProperty("leftTrackWheels"), left);
             SetArray(driveData.FindProperty("rightTrackWheels"), right);
-            SetArray(driveData.FindProperty("wheelMeshes"), new Object[0]);
+            SetArray(driveData.FindProperty("wheelMeshes"), wheelVisuals);
             driveData.FindProperty("frontAntiRoll").floatValue = 0f;
             driveData.FindProperty("rearAntiRoll").floatValue = 0f;
             driveData.FindProperty("aerodynamicDownforce").floatValue = 0f;
@@ -146,6 +154,31 @@ namespace NezlamnyiRubizh.EditorTools
             instance.transform.position = new Vector3(x,
                 terrain.SampleHeight(x, z) - modelBottomOffset + 0.08f, z);
             instance.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        }
+
+        private static Transform CreateTrackWheelVisual(Transform parent, string name,
+            Vector3 localPosition, float radius, Material material)
+        {
+            GameObject visual = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            visual.name = name;
+            visual.transform.SetParent(parent, false);
+            visual.transform.localPosition = localPosition;
+            visual.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            visual.transform.localScale = new Vector3(radius * 2f, 0.16f, radius * 2f);
+            visual.GetComponent<Renderer>().sharedMaterial = material;
+            Object.DestroyImmediate(visual.GetComponent<Collider>());
+            return visual.transform;
+        }
+
+        private static Material CreateTrackWheelMaterial(string name)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            var material = new Material(shader) { name = name };
+            Color color = new Color(0.10f, 0.11f, 0.105f);
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+            if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+            return material;
         }
 
         private static WheelCollider CreateTrackWheel(Transform parent, string name,

@@ -9,7 +9,8 @@
     "test": "node --test server/server.test.js",
     "test:load": "node server/load-test.js",
     "test:browser": "node server/browser-smoke-test.js",
-    "android:icons": "node scripts/generate-android-icons.mjs"
+    "android:icons": "node scripts/generate-android-icons.mjs",
+    "assets:download": "node scripts/fetch-free-assets.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^7.54.3",

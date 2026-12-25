@@ -120,7 +120,22 @@ namespace NezlamnyiRubizh.Vehicles
 
         private void FixedUpdate()
         {
-            if (!IsServer || drive == null || !IsOccupied) return;
+            if (!IsServer || drive == null) return;
+
+            // An empty vehicle holds its parking brake and replicates that lamp
+            // state too; otherwise clients could keep showing the last driver's
+            // reverse/brake lights after the driver exits or disconnects.
+            if (!IsOccupied)
+            {
+                throttle = steering = 0f;
+                brake = 1f;
+                handbrake = true;
+                drive.SetControls(0f, 0f, 1f, true);
+                replicatedBrakeLamp.Value = true;
+                replicatedReverseLamp.Value = false;
+                ApplyReplicatedLampState();
+                return;
+            }
 
             // A driver can die while seated. Do not leave a dead player in control
             // of a moving vehicle until the respawn timer completes.

@@ -15,7 +15,7 @@ jobs:
         with: {node-version: 22, cache: npm, cache-dependency-path: BabylonGame/package.json}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "21"}
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
       - name: Install Android SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Install web dependencies

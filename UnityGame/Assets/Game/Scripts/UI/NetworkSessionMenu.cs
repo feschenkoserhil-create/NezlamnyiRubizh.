@@ -44,8 +44,11 @@ namespace NezlamnyiRubizh.UI
             {
                 Rect status = new Rect(12f, Screen.height - 58f,
                     Mathf.Min(360f, Screen.width - 170f), 44f);
-                GUI.Box(status, manager.IsHost ? "Ви — HOST" :
-                    manager.IsServer ? "Виділений сервер" : "ПІДКЛЮЧЕНО ДО СЕРВЕРА");
+                string sessionStatus = manager.IsHost ? "ВИ — HOST" :
+                    manager.IsServer ? "ВИДІЛЕНИЙ СЕРВЕР" : "ПІДКЛЮЧЕНО ДО СЕРВЕРА";
+                if (manager.IsServer && session != null)
+                    sessionStatus += "  •  ГРАВЦІ " + session.ConnectedPlayerCount + "/" + session.MaxPlayers;
+                GUI.Box(status, sessionStatus);
                 if (GUI.Button(new Rect(Screen.width - 152f, Screen.height - 58f, 140f, 44f), "ВІДКЛЮЧИТИСЬ"))
                     manager.Shutdown();
 

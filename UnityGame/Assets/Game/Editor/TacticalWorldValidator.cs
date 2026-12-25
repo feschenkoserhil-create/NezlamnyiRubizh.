@@ -312,7 +312,13 @@ namespace NezlamnyiRubizh.EditorTools
                                             string materialName = material.name.ToLowerInvariant();
                                             if (materialName.Contains("camo") ||
                                                 materialName.Contains("shirt") ||
-                                                materialName.Contains("dress"))
+                                                materialName.Contains("dress") ||
+                                                materialName.Contains("snow") ||
+                                                materialName.Contains("knit") ||
+                                                materialName.Contains("scarf") ||
+                                                materialName.Contains("desert") ||
+                                                materialName.Contains("jungle") ||
+                                                materialName.Contains("tie"))
                                             {
                                                 hasUniformSlot = true;
                                                 break;

@@ -16,6 +16,7 @@ namespace NezlamnyiRubizh.Combat
         private Collider[] colliders;
         private Transform[] casings;
         private int nextIndex;
+        private int[] generations;
         private static Material brassMaterial;
 
         private void Awake()
@@ -29,6 +30,7 @@ namespace NezlamnyiRubizh.Combat
             bodies = new Rigidbody[poolSize];
             colliders = new Collider[poolSize];
             casings = new Transform[poolSize];
+            generations = new int[poolSize];
             if (brassMaterial == null)
             {
                 Shader shader = Shader.Find("Universal Render Pipeline/Lit");
@@ -78,7 +80,7 @@ namespace NezlamnyiRubizh.Combat
             Transform shell = casings[index];
             if (body == null || shell == null) return;
 
-            StopCoroutineIfRunning(shell);
+            int generation = ++generations[index];
             shell.SetParent(null, true);
             Vector3 port = transform.TransformPoint(new Vector3(0.055f, 0.035f, 0.015f));
             shell.position = port;
@@ -91,22 +93,15 @@ namespace NezlamnyiRubizh.Combat
                 transform.forward * Random.Range(0.05f, 0.22f);
             body.AddForce(direction.normalized * ejectionImpulse, ForceMode.Impulse);
             body.AddTorque(Random.insideUnitSphere * 0.035f, ForceMode.Impulse);
-            StartCoroutine(ReturnToPool(index));
+            StartCoroutine(ReturnToPool(index, generation));
         }
 
-        private void StopCoroutineIfRunning(Transform shell)
-        {
-            // A casing can be reused while its previous return timer is still active.
-            // The generation token in the coroutine prevents an old timer returning it early.
-            if (shell != null) shell.GetInstanceID();
-        }
-
-        private IEnumerator ReturnToPool(int index)
+        private IEnumerator ReturnToPool(int index, int generation)
         {
             Transform shell = casings[index];
             Rigidbody body = bodies[index];
             yield return new WaitForSeconds(casingLifetime);
-            if (shell == null || body == null) yield break;
+            if (shell == null || body == null || generations[index] != generation) yield break;
             body.velocity = Vector3.zero;
             body.angularVelocity = Vector3.zero;
             body.isKinematic = true;

@@ -43,3 +43,11 @@ This is the visual acceptance specification for the player and replicated soldie
 3. Inspect arm tape from close and gameplay camera distances while walking, running, crouching and aiming.
 4. Verify the same faction, uniform and tape appear on a second connected client and after late join.
 5. Profile Android memory, draw calls and frame time with a full squad; use LODs and shared materials where needed.
+
+
+## Expanded soldier roster implementation — 2026-12-25
+- The network player visual now supports a replicated appearance variant index and separate 12-entry rosters for ZSU and opposing faction. Server assigns a default variant based on the owning client's ID so nearby players do not all render as the same model; the owner can request a validated roster index through the server RPC.
+- The player prefab builder loads the full 12-model free Vinish.Dev pack into both faction rosters: Infantry, Winter, Desert, Medic, Tank Crewman, Pilot, Radio Operator, Field Officer, Paratrooper, Jungle Scout, Navy Sailor and Combat Engineer.
+- Four separate procedural fabric materials are generated: ZSU MM-14-inspired digital pixel pattern, ZSU Multicam-style organic pattern, opposing-faction field pattern, and opposing-faction Multicam-style pattern. The material pass only replaces renderer slots whose material names identify clothing/fabric; it logs a warning if no clothing slot is recognised.
+- These are a first roster/material implementation, not final authentic clothing. The Vinish meshes are generic fictional uniforms; generated pixel/organic patterns are not certified exact MM-14 or official Multicam artwork. Helmets, plate carriers, pouches, boots, patches and body silhouettes still require model-specific inspection and material-slot assignment. Do not mark the uniform acceptance gate complete until side-by-side in-game review confirms it.
+- The Unity validator now requires all 12 models in both faction rosters and all four faction fabric materials.

@@ -223,6 +223,7 @@ namespace NezlamnyiRubizh.EditorTools
                 Check<NetworkTransform>(prefab, errors);
                 Check<CharacterController>(prefab, errors);
                 Check<FactionIdentity>(prefab, errors);
+                Check<NetworkFactionSelection>(prefab, errors);
                 Check<CombatHealth>(prefab, errors);
                 Check<ThirdPersonMotor>(prefab, errors);
                 Check<NetworkThirdPersonInputRelay>(prefab, errors);
@@ -296,13 +297,45 @@ namespace NezlamnyiRubizh.EditorTools
                             }
                         }
                     }
-                    foreach (string materialName in new[]
+                    // The two armies must retain four separately authored 3D
+                    // camouflage materials; a missing texture or a shared material
+                    // silently collapses the visual distinction between factions.
+                    string[] factionMaterialNames =
                     {
                         "zsuPixelMaterial", "zsuMulticamMaterial",
                         "occupierFieldMaterial", "occupierMulticamMaterial"
-                    })
-                        if (so.FindProperty(materialName).objectReferenceValue == null)
+                    };
+                    var factionMaterials = new System.Collections.Generic.HashSet<Material>();
+                    foreach (string materialName in factionMaterialNames)
+                    {
+                        Material factionMaterial =
+                            so.FindProperty(materialName).objectReferenceValue as Material;
+                        if (factionMaterial == null)
+                        {
                             errors.Add("Faction-specific uniform camouflage material is missing: " + materialName);
+                            continue;
+                        }
+                        if (factionMaterial.mainTexture == null)
+                            errors.Add("Faction camouflage material has no 3D fabric texture: " + materialName);
+                        if (!factionMaterials.Add(factionMaterial))
+                            errors.Add("Faction camouflage slots must use four distinct materials; duplicate at " + materialName);
+                    }
+
+                    foreach (string requiredMaterialPath in new[]
+                    {
+                        "Assets/Game/GeneratedMaterials/Uniforms/ZSU_MM14_Pixel.mat",
+                        "Assets/Game/GeneratedMaterials/Uniforms/ZSU_Multicam.mat",
+                        "Assets/Game/GeneratedMaterials/Uniforms/Occupier_Field.mat",
+                        "Assets/Game/GeneratedMaterials/Uniforms/Occupier_Multicam.mat"
+                    })
+                    {
+                        if (AssetDatabase.LoadAssetAtPath<Material>(requiredMaterialPath) == null)
+                            errors.Add("Required authored faction uniform material asset is missing: " + requiredMaterialPath);
+                    }
+
+                    NetworkFactionSelection factionSelection = prefab.GetComponent<NetworkFactionSelection>();
+                    if (factionSelection == null)
+                        errors.Add("Online player prefab must include server-validated ZSU vs occupier faction selection.");
                     RuntimeAnimatorController assignedController =
                         so.FindProperty("soldierAnimatorController").objectReferenceValue as RuntimeAnimatorController;
                     if (assignedController == null)

@@ -38,7 +38,6 @@ namespace NezlamnyiRubizh.EditorTools
                 LoadNatureModel("ScotsPine_LOD1.glb"),
                 LoadNatureModel("NorwaySpruce_LOD1.glb"),
                 LoadNatureModel("LombardyPoplar_LOD1.glb"),
-                LoadNatureModel("CommonJuniper_LOD1.glb"),
                 LoadNatureModel("DeadSpruce_LOD1.glb")
             };
 
@@ -67,13 +66,11 @@ namespace NezlamnyiRubizh.EditorTools
                     Vector3 position = new Vector3(x, terrain.SampleHeight(x, z), z);
                     int speciesSlot = treeIndex % 12;
                     int species = speciesSlot == 0 ? 0 : speciesSlot == 1 ? 1 :
-                        speciesSlot == 2 ? 2 : speciesSlot == 3 ? 3 :
-                        speciesSlot == 11 ? 4 : (speciesSlot % 2 == 0 ? 0 : 1);
+                        speciesSlot == 2 ? 2 : speciesSlot == 11 ? 3 :
+                        (speciesSlot % 2 == 0 ? 0 : 1);
                     float scale = species == 3
-                        ? 0.72f + (float)rng.NextDouble() * 0.45f
-                        : species == 4
-                            ? 0.48f + (float)rng.NextDouble() * 0.24f
-                            : 0.42f + (float)rng.NextDouble() * 0.20f;
+                        ? 0.48f + (float)rng.NextDouble() * 0.24f
+                        : 0.42f + (float)rng.NextDouble() * 0.20f;
                     float yaw = (float)rng.NextDouble() * 360f;
                     GameObject importedSpecies = forestSpecies[species];
                     if (importedSpecies != null)

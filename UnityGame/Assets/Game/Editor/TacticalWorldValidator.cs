@@ -487,7 +487,7 @@ namespace NezlamnyiRubizh.EditorTools
                     errors.Add("Animation FBX has animation import disabled: " + path);
                 if (importer.animationType != ModelImporterAnimationType.Human)
                     errors.Add("Animation FBX is not configured as Humanoid: " + path);
-                if (importer.avatarSetup != ModelImporterAvatarSetup.CopyFromOtherAvatar)
+                if (importer.avatarSetup != ModelImporterAvatarSetup.CopyFromOther)
                     errors.Add("Animation FBX must retarget from the soldier Humanoid Avatar: " + path);
                 if (importer.sourceAvatar != sourceAvatar)
                     errors.Add("Animation FBX is not mapped to the base soldier Avatar: " + path);

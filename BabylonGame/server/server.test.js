@@ -7,17 +7,18 @@ const port=18777;
 const base=`http://127.0.0.1:${port}`;
 let child;
 const sockets=[];
-async function waitForServer(){
+async function waitForServerAt(url){
   for(let i=0;i<60;i++){
-    try{const r=await fetch(base+"/health");if(r.ok)return}catch{}
+    try{const r=await fetch(url+"/health");if(r.ok)return}catch{}
     await new Promise(resolve=>setTimeout(resolve,100));
   }
   throw new Error("server did not become ready");
 }
+async function waitForServer(){return waitForServerAt(base)}
 function waitForState(ws){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("state timeout")),3000);const onMessage=raw=>{const d=JSON.parse(raw.toString());if(d.type==="state"){clearTimeout(timer);ws.off("message",onMessage);resolve(d)}};ws.on("message",onMessage)})}
-function connect(faction){
+function connectAt(targetPort,faction){
   return new Promise((resolve,reject)=>{
-    const ws=new WebSocket(`ws://127.0.0.1:${port}`);
+    const ws=new WebSocket(`ws://127.0.0.1:${targetPort}`);
     sockets.push(ws);
     const timer=setTimeout(()=>reject(new Error("welcome timeout")),4000);
     ws.on("error",reject);
@@ -28,6 +29,7 @@ function connect(faction){
     ws.on("open",()=>ws.send(JSON.stringify({type:"join",protocol:1,faction})));
   });
 }
+function connect(faction){return connectAt(port,faction)}
 
 test("online-only server handshake, factions and health endpoint",async t=>{
   child=spawn(process.execPath,["server/server.js"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port)},stdio:"ignore"});
@@ -134,4 +136,28 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   const newRound=await waitForState(restarted.ws);
   assert.equal(newRound.match.phase,"active");
   assert.equal(newRound.players.length,2);
+});
+
+test("NPCs fill a missing faction only after the waiting period and leave room for real players",async t=>{
+  const botPort=18780,botBase=`http://127.0.0.1:${botPort}`;
+  child=spawn(process.execPath,["server/server.js"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(botPort),BOT_WAIT_SECONDS:"1"},stdio:"ignore"});
+  t.after(()=>{for(const ws of sockets)try{ws.close()}catch{};child?.kill("SIGTERM")});
+  await waitForServerAt(botBase);
+  const blue=await connectAt(botPort,"zsu");
+  const waiting=await waitForState(blue.ws);
+  assert.equal(waiting.match.phase,"waiting");
+  const reinforcementState=await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error("NPC reinforcement timeout")),5000);
+    const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="state"&&packet.players.some(p=>p.isBot)){clearTimeout(timer);blue.ws.off("message",handler);resolve(packet)}};
+    blue.ws.on("message",handler);
+  });
+  const bots=reinforcementState.players.filter(p=>p.isBot);
+  assert.equal(bots.length,4);
+  assert.ok(bots.every(p=>p.faction==="occupier"));
+  assert.equal(reinforcementState.match.phase,"active");
+  const red=await connectAt(botPort,"occupier");
+  const realPlayerState=await waitForState(blue.ws);
+  assert.equal(realPlayerState.players.length,2);
+  assert.ok(realPlayerState.players.every(p=>!p.isBot));
+  assert.equal(realPlayerState.match.phase,"active");
 });

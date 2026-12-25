@@ -392,17 +392,13 @@ jobs:
           set -euo pipefail
           test -f UnityGame/ProjectSettings/ProjectVersion.txt
           test -f UnityGame/Packages/manifest.json
-          missing=0
-          for key in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
-            if [ -z "${!key:-}" ]; then
-              echo "::error::Required GitHub Actions secret ${key} is missing. Configure the free Unity Personal activation as documented by GameCI."
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
+          if [ -z "${UNITY_LICENSE:-}" ]; then
+            echo "::error::Required GitHub Actions secret UNITY_LICENSE is missing. Add a Unity Personal .ulf license file as the UNITY_LICENSE secret."
+            echo "::error::UNITY_EMAIL and UNITY_PASSWORD are optional when using a pre-activated .ulf license file."
             echo "::error::Android build stopped before Unity starts; no APK was generated. Do not put credentials in repository files or chat."
             exit 1
           fi
+          echo "PASS: pre-activated Unity license file is present. Email/password are optional for this license-file activation path."
 
       - name: Generate tactical world scene and network player prefab
         uses: game-ci/unity-builder@v4

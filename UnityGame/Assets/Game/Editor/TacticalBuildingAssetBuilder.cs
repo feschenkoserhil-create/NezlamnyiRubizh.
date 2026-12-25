@@ -98,15 +98,22 @@ namespace NezlamnyiRubizh.EditorTools
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
             var models = new System.Collections.Generic.Dictionary<string, GameObject>();
+            var lowDetailModels = new System.Collections.Generic.Dictionary<string, GameObject>();
             foreach (Placement placement in Placements)
             {
                 if (models.ContainsKey(placement.Model)) continue;
                 string path = ModelFolder + "/" + placement.Model + ".glb";
+                string lowPath = ModelFolder + "/" + placement.Model + "_LOD2.glb";
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                AssetDatabase.ImportAsset(lowPath, ImportAssetOptions.ForceSynchronousImport);
                 GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                GameObject lowModel = AssetDatabase.LoadAssetAtPath<GameObject>(lowPath);
                 if (model == null)
                     throw new InvalidOperationException("Required CC0 building model did not import: " + path);
+                if (lowModel == null)
+                    throw new InvalidOperationException("Required CC0 building LOD2 model did not import: " + lowPath);
                 models.Add(placement.Model, model);
+                lowDetailModels.Add(placement.Model, lowModel);
             }
 
             GameObject previous = GameObject.Find(RootName);
@@ -136,6 +143,30 @@ namespace NezlamnyiRubizh.EditorTools
                     colliderCount++;
                 }
 
+                Renderer[] highDetailRenderers = instance.GetComponentsInChildren<Renderer>(true);
+                GameObject lowDetailInstance =
+                    PrefabUtility.InstantiatePrefab(lowDetailModels[placement.Model]) as GameObject;
+                if (lowDetailInstance == null)
+                    throw new InvalidOperationException("Could not instantiate building LOD2: " + placement.Model);
+                lowDetailInstance.name = "LOD2";
+                lowDetailInstance.transform.SetParent(instance.transform, false);
+                lowDetailInstance.transform.localPosition = Vector3.zero;
+                lowDetailInstance.transform.localRotation = Quaternion.identity;
+                lowDetailInstance.transform.localScale = Vector3.one;
+                Renderer[] lowDetailRenderers = lowDetailInstance.GetComponentsInChildren<Renderer>(true);
+                if (highDetailRenderers.Length == 0 || lowDetailRenderers.Length == 0)
+                    throw new InvalidOperationException("Building model has no renderers for LOD setup: " + placement.Model);
+
+                LODGroup lodGroup = instance.AddComponent<LODGroup>();
+                lodGroup.fadeMode = LODFadeMode.CrossFade;
+                lodGroup.animateCrossFading = true;
+                lodGroup.SetLODs(new[]
+                {
+                    new LOD(0.20f, highDetailRenderers),
+                    new LOD(0.04f, lowDetailRenderers)
+                });
+                lodGroup.RecalculateBounds();
+
                 foreach (Transform child in instance.GetComponentsInChildren<Transform>(true))
                     GameObjectUtility.SetStaticEditorFlags(child.gameObject,
                         StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
@@ -143,8 +174,9 @@ namespace NezlamnyiRubizh.EditorTools
 
             AssetDatabase.SaveAssets();
             Debug.Log("[Nezlamnyi Rubizh] Imported " + models.Count +
-                " CC0 building models and placed " + Placements.Length +
-                " city/industrial buildings with " + colliderCount + " mesh colliders.");
+                " CC0 building models with LOD1/LOD2 and placed " + Placements.Length +
+                " city/industrial buildings with " + colliderCount +
+                " mesh colliders and distance-based LODGroups.");
         }
     }
 }

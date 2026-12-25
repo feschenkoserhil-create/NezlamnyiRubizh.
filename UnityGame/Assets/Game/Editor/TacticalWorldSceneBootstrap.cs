@@ -65,7 +65,6 @@ namespace NezlamnyiRubizh.EditorTools
 
             TacticalRegion[] regions = BuildRegionAssets();
             GameObject playerPrefab = NetworkPlayerPrefabBuilder.BuildOrUpdate();
-            GameObject[] civilianPrefabs = CivilianNpcPrefabBuilder.BuildAll();
             GameObject vehiclePrefab = NetworkVehiclePrefabBuilder.BuildOrUpdate();
             GameObject quadBikePrefab = NetworkLightVehiclePrefabBuilder.BuildQuadBike();
             GameObject duneBuggyPrefab = NetworkLightVehiclePrefabBuilder.BuildDuneBuggy();
@@ -134,9 +133,6 @@ namespace NezlamnyiRubizh.EditorTools
             manager.NetworkConfig.TickRate = 30;
             manager.NetworkConfig.ConnectionApproval = true;
             manager.NetworkConfig.PlayerPrefab = playerPrefab;
-            for (int i = 0; i < civilianPrefabs.Length; i++)
-                manager.AddNetworkPrefab(civilianPrefabs[i]);
-
             var spawnCoordinator = networkRoot.AddComponent<NetworkPlayerSpawnCoordinator>();
             var so = new SerializedObject(spawnCoordinator);
             so.FindProperty("zsuSpawnPoints").arraySize = 3;
@@ -160,17 +156,7 @@ namespace NezlamnyiRubizh.EditorTools
             matchObject.AddComponent<NetworkObject>();
             matchObject.AddComponent<NetworkMatchDirector>();
 
-            // Populate all city districts and rural hamlets with networked civilian residents.
-            var civilianPopulationObject = new GameObject("NETWORK CIVILIAN POPULATION");
-            civilianPopulationObject.AddComponent<NetworkObject>();
-            var civilianPopulation = civilianPopulationObject.AddComponent<NetworkCivilianPopulationDirector>();
-            var civilianPopulationSerialized = new SerializedObject(civilianPopulation);
-            var civilianPrefabArray = civilianPopulationSerialized.FindProperty("civilianPrefabs");
-            civilianPrefabArray.arraySize = civilianPrefabs.Length;
-            for (int i = 0; i < civilianPrefabs.Length; i++)
-                civilianPrefabArray.GetArrayElementAtIndex(i).objectReferenceValue =
-                    civilianPrefabs[i].GetComponent<NetworkObject>();
-            civilianPopulationSerialized.ApplyModifiedPropertiesWithoutUndo();
+            // Civilian NPC population is intentionally disabled; the world contains combatants only.
 
             var lighting = new GameObject("WORLD LIGHTING");
             var sun = lighting.AddComponent<Light>();

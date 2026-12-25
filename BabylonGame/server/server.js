@@ -4,7 +4,10 @@ import {randomUUID} from "node:crypto";
 const port=Number(process.env.PORT||7777),maxPlayers=100,clients=new Map();
 const vehicles=[{id:"utility",type:"utility",x:-18,z:12,yaw:0,occupant:null},{id:"ifv",type:"ifv",x:22,z:18,yaw:0,occupant:null},{id:"tank",type:"tank",x:55,z:22,yaw:0,occupant:null},{id:"pickup",type:"pickup",x:-52,z:24,yaw:0,occupant:null}];
 const sectors=[{id:"A",x:-250,z:-220,owner:null,capturingFaction:null,progress:0},{id:"B",x:-80,z:210,owner:null,capturingFaction:null,progress:0},{id:"C",x:160,z:-150,owner:null,capturingFaction:null,progress:0},{id:"D",x:320,z:220,owner:null,capturingFaction:null,progress:0},{id:"E",x:540,z:-80,owner:null,capturingFaction:null,progress:0},{id:"F",x:700,z:340,owner:null,capturingFaction:null,progress:0}];
-const match={phase:"active",remaining:1200,tickets:{zsu:300,occupier:300},winner:null,bleedClock:0};
+const MATCH_DURATION=1200,STARTING_TICKETS=300;
+const match={phase:"waiting",remaining:MATCH_DURATION,tickets:{zsu:STARTING_TICKETS,occupier:STARTING_TICKETS},winner:null,bleedClock:0};
+function resetMatch(){match.phase="waiting";match.remaining=MATCH_DURATION;match.tickets={zsu:STARTING_TICKETS,occupier:STARTING_TICKETS};match.winner=null;match.bleedClock=0;for(const s of sectors){s.owner=null;s.capturingFaction=null;s.progress=0;}}
+function startMatch(){if(match.phase!=="waiting")return;match.phase="active";match.remaining=MATCH_DURATION;match.tickets={zsu:STARTING_TICKETS,occupier:STARTING_TICKETS};match.winner=null;match.bleedClock=0;}
 const weapons={ak74:{damage:34,cooldown:280,range:38,cone:.105,magazine:30},dmr:{damage:65,cooldown:720,range:90,cone:.035,magazine:10},shotgun:{damage:75,cooldown:850,range:12,cone:.24,magazine:8}};
 const http=createServer((req,res)=>{if(req.method!=="GET"||(req.url!=="/"&&req.url!=="/health")){res.writeHead(404);res.end();return}res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});res.end(JSON.stringify({game:"Nezlamnyi Rubizh",mode:"online-only",players:[...clients.values()].filter(p=>p.joined).length,maxPlayers,protocol:1}))});
 const wss=new WebSocketServer({server:http,maxPayload:1024});
@@ -27,7 +30,7 @@ wss.on("connection",ws=>{if(clients.size>=maxPlayers){send(ws,{type:"reject",rea
 const p={id:randomUUID(),x:0,z:0,yaw:0,faction:"zsu",health:100,kills:0,ammo:30,weapon:"ak74",vehicleId:null,alive:true,joined:false,lastMessage:0,lastMove:0,lastShot:0,lastHorn:0};
 clients.set(ws,p);
 ws.on("message",raw=>{const now=Date.now();if(now-p.lastMessage<25)return;p.lastMessage=now;let d;try{d=JSON.parse(raw.toString())}catch{return}
-if(d.type==="join"&&!p.joined&&d.protocol===1){p.joined=true;p.faction=d.faction==="occupier"?"occupier":"zsu";p.x=p.faction==="zsu"?-350:350;p.z=0;send(ws,{type:"welcome",accepted:true,id:p.id,maxPlayers,health:p.health,ammo:p.ammo,x:p.x,z:p.z});broadcast();return}
+if(d.type==="join"&&!p.joined&&d.protocol===1){p.joined=true;if(match.phase==="waiting")startMatch();p.faction=d.faction==="occupier"?"occupier":"zsu";p.x=p.faction==="zsu"?-350:350;p.z=0;send(ws,{type:"welcome",accepted:true,id:p.id,maxPlayers,health:p.health,ammo:p.ammo,x:p.x,z:p.z});broadcast();return}
 if(!p.joined)return;
 if(d.type==="enter_vehicle"&&p.alive&&!p.vehicleId){const v=vehicles.find(v=>v.id===d.id);if(!v||v.occupant)return;if(Math.hypot(v.x-p.x,v.z-p.z)>7)return;v.occupant=p.id;p.vehicleId=v.id;p.x=v.x;p.z=v.z;send(ws,{type:"vehicle",vehicleId:v.id,entered:true,x:v.x,z:v.z});broadcast();return}
 if(d.type==="exit_vehicle"&&p.alive&&p.vehicleId){const v=vehicles.find(v=>v.id===p.vehicleId);if(v){v.occupant=null;p.x=v.x+3;p.z=v.z+2;}p.vehicleId=null;send(ws,{type:"vehicle",vehicleId:null,entered:false,x:p.x,z:p.z});broadcast();return}
@@ -37,7 +40,7 @@ if(d.type==="horn"&&p.alive&&p.vehicleId&&now-p.lastHorn>1500){p.lastHorn=now;co
 if(d.type==="weapon"&&p.alive&&typeof d.weapon==="string"&&weapons[d.weapon]){p.weapon=d.weapon;p.ammo=weapons[p.weapon].magazine;send(ws,{type:"combat",health:p.health,ammo:p.ammo,kills:p.kills,weapon:p.weapon,hit:false});return}
 if(d.type==="reload"&&p.alive){p.ammo=(weapons[p.weapon]||weapons.ak74).magazine;send(ws,{type:"combat",health:p.health,ammo:p.ammo,kills:p.kills,hit:false});}
 });
-ws.on("close",()=>{if(p.vehicleId){const occupied=vehicles.find(v=>v.id===p.vehicleId);if(occupied)occupied.occupant=null;}p.joined=false;clients.delete(ws);broadcast()});
+ws.on("close",()=>{if(p.vehicleId){const occupied=vehicles.find(v=>v.id===p.vehicleId);if(occupied)occupied.occupant=null;}p.joined=false;clients.delete(ws);if(![...clients.values()].some(client=>client.joined))resetMatch();broadcast()});
 });
 setInterval(()=>{for(const s of sectors){const nearby=[...clients.values()].filter(p=>p.joined&&p.alive&&Math.hypot(p.x-s.x,p.z-s.z)<=48);const zsu=nearby.filter(p=>p.faction==="zsu").length,occupiers=nearby.filter(p=>p.faction==="occupier").length;const present=zsu>0&&occupiers===0?"zsu":occupiers>0&&zsu===0?"occupier":null;if(!present)continue;if(s.owner===present){s.capturingFaction=null;s.progress=0;continue}if(s.capturingFaction!==present){s.capturingFaction=present;s.progress=0}s.progress=Math.min(100,s.progress+(s.owner?5:10));if(s.progress>=100){s.owner=present;s.capturingFaction=null;s.progress=0}}
 if(match.phase==="active"){match.remaining=Math.max(0,match.remaining-1);const zsuCount=sectors.filter(s=>s.owner==="zsu").length,occupierCount=sectors.filter(s=>s.owner==="occupier").length;match.bleedClock++;if(match.bleedClock>=5){match.bleedClock=0;if(zsuCount>occupierCount)match.tickets.occupier=Math.max(0,match.tickets.occupier-1);else if(occupierCount>zsuCount)match.tickets.zsu=Math.max(0,match.tickets.zsu-1);}if(match.remaining===0||match.tickets.zsu===0||match.tickets.occupier===0){match.phase="finished";match.winner=match.tickets.zsu===match.tickets.occupier? "draw":match.tickets.zsu>match.tickets.occupier?"zsu":"occupier";}}

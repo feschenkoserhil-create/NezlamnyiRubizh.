@@ -18,3 +18,10 @@ No hosting account, DNS domain, or paid service has been created or purchased. A
 
 ## Approved Android launcher icon
 Place the exact previously approved square icon at `public/assets/app-icon-approved.png` (minimum 512×512). The Android icon generator refuses to use a different image or a promotional collage. The workflow is manual-only; no APK packaging should be started until this source image exists and the online 3D browser test passes.
+
+
+## Free online server preview (prepared)
+
+The repository includes a Render Blueprint at the repository root (`render.yaml`) for a no-cost test server. To create it, sign in to Render, connect this GitHub repository, choose **New → Blueprint**, and deploy the detected Blueprint. Render will assign an HTTPS hostname such as `your-service.onrender.com`; use `wss://your-service.onrender.com` as the game's WebSocket address. No payment method or paid plan is needed for the Free instance, but the account owner must create and authorize the service.
+
+Important Free-plan limits: the service sleeps after 15 minutes without inbound traffic, takes about a minute to wake, has an ephemeral filesystem, and is intended for testing rather than production. Server restarts disconnect players; the server now closes sessions gracefully. The 100-client workflow is a simulated load test, not proof of 100 real phones or stable production capacity. Do not treat the free preview as the final always-on multiplayer infrastructure.

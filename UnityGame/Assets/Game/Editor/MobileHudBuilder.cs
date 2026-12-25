@@ -21,8 +21,18 @@ namespace NezlamnyiRubizh.EditorTools
             {
                 var es = new GameObject("EVENT SYSTEM");
                 eventSystem = es.AddComponent<EventSystem>();
-                es.AddComponent<InputSystemUIInputModule>();
             }
+
+            // Scenes may already contain an EventSystem with the legacy input
+            // module. The project uses the new Input System, so make the HUD
+            // usable on Android regardless of which EventSystem was present.
+            StandaloneInputModule legacyModule =
+                eventSystem.GetComponent<StandaloneInputModule>();
+            if (legacyModule != null)
+                Object.DestroyImmediate(legacyModule);
+
+            if (eventSystem.GetComponent<InputSystemUIInputModule>() == null)
+                eventSystem.gameObject.AddComponent<InputSystemUIInputModule>();
 
             var canvasObject = new GameObject("ANDROID_TOUCH_CONTROLS",
                 typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));

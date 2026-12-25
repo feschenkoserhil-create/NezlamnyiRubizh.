@@ -52,7 +52,7 @@ jobs:
           curl -fL --retry 3 "https://tevy.dev/models/light-helicopter/v1/lod1.glb" -o "$VEHICLES/LightHelicopter_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/quad-rotor-recon-drone/v1/lod1.glb" -o "$VEHICLES/ReconDrone_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/military-guard-tower/v1/lod1.glb" -o "$BUILDINGS/MilitaryGuardTower_LOD1.glb"
-          curl -fL --retry 3 "https://tevy.dev/models/earth-filled-barrier/v1/lod1.glb" -o "$BUILDINGS/EarthFilledBarrier_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/earth-filled-barrier-block/v1/lod1.glb" -o "$BUILDINGS/EarthFilledBarrier_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/aircraft-hangar/v1/lod1.glb" -o "$BUILDINGS/AircraftHangar_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/abandoned-fuel-station/v1/lod1.glb" -o "$BUILDINGS/AbandonedFuelStation_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/wooden-crate/v1/lod1.glb" -o "$PROPS/WoodenCrate_LOD1.glb"

@@ -56,7 +56,13 @@ namespace NezlamnyiRubizh.Vehicles
         public override void OnNetworkSpawn()
         {
             if (drive == null) drive = GetComponent<VehicleDriveController>();
-            if (drive != null) drive.enabled = IsServer;
+            if (drive != null)
+            {
+                // Keep the controller active on clients for local lamp presentation;
+                // only the server runs WheelCollider/Rigidbody simulation.
+                drive.enabled = true;
+                drive.SetSimulationEnabled(IsServer);
+            }
             if (body != null)
             {
                 body.isKinematic = !IsServer;

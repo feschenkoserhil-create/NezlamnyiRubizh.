@@ -89,7 +89,27 @@ namespace NezlamnyiRubizh.EditorTools
             new Placement("AbandonedWarehouse", "OCCUPIER_REGION_3_DAMAGED_WAREHOUSE", 940, -350, 90),
             new Placement("VillageHouse", "OCCUPIER_REGION_3_HOUSE", 840, -450, 0),
             new Placement("VillageHouse", "OCCUPIER_REGION_4_HOUSE", 650, -920, 90),
-            new Placement("SteelWarehouse", "OCCUPIER_REGION_4_WAREHOUSE", 850, -900, 0)
+            new Placement("SteelWarehouse", "OCCUPIER_REGION_4_WAREHOUSE", 850, -900, 0),
+
+            // Additional low-rise residential streets and service buildings to fill the gaps between landmarks.
+            new Placement("VillageHouse", "KYIV_OUTSKIRTS_HOUSE_01", -690, 360, 180),
+            new Placement("CornerShopBlock", "KYIV_LOCAL_MARKET", -390, 390, 90),
+            new Placement("VillageHouse", "LVIV_OUTSKIRTS_HOUSE_02", -940, 430, 270),
+            new Placement("VillageHouse", "LVIV_GARDEN_HOUSE", -760, 690, 90),
+            new Placement("VillageHouse", "KHARKIV_OUTSKIRTS_HOUSE_01", 520, 690, 180),
+            new Placement("CornerShopBlock", "KHARKIV_LOCAL_SHOP", 790, 450, 270),
+            new Placement("SteelWarehouse", "DNIPRO_SERVICE_DEPOT", 120, 40, 180),
+            new Placement("VillageHouse", "DNIPRO_RIVER_SUBURB", 80, 250, 90),
+            new Placement("VillageHouse", "ZAPORIZHZHIA_SUBURB_HOUSE", 300, -180, 270),
+            new Placement("CornerShopBlock", "ZAPORIZHZHIA_LOCAL_SHOP", 560, -110, 180),
+            new Placement("VillageHouse", "HULIAIPOLE_GARDEN_HOUSE", 500, -470, 90),
+            new Placement("AbandonedWarehouse", "HULIAIPOLE_SERVICE_DEPOT", 700, -410, 180),
+            new Placement("VillageHouse", "BERDIANSK_COASTAL_HOUSE", 700, -760, 0),
+            new Placement("CornerShopBlock", "BERDIANSK_PORT_SHOP", 930, -650, 90),
+            new Placement("VillageHouse", "DONETSK_SUBURB_HOUSE", 650, 60, 180),
+            new Placement("SteelWarehouse", "DONETSK_WORKSHOP", 900, 180, 90),
+            new Placement("VillageHouse", "LUHANSK_SUBURB_HOUSE", 780, 510, 270),
+            new Placement("CornerShopBlock", "LUHANSK_LOCAL_SHOP", 970, 270, 0)
         };
 
         public static void Build(TacticalWorldGenerator terrain)

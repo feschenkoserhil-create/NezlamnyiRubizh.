@@ -948,6 +948,20 @@ namespace NezlamnyiRubizh.Player
             activeAnimator.SetInteger("Stance", replicatedStance.Value);
         }
 
+        public void SetFirstPersonView(bool enabled)
+        {
+            if (activeVisual == null) return;
+            Renderer[] renderers = activeVisual.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer renderer = renderers[i];
+                if (renderer == null) continue;
+                bool weaponPart = activeWeapon != null &&
+                    (renderer.transform == activeWeapon.transform || renderer.transform.IsChildOf(activeWeapon.transform));
+                renderer.enabled = enabled ? weaponPart : true;
+            }
+        }
+
         private void RefreshVisual()
         {
             if (!IsSpawned || factionIdentity == null) return;

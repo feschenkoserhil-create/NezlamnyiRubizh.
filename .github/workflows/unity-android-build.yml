@@ -386,12 +386,21 @@ jobs:
         shell: bash
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
           set -euo pipefail
           test -f UnityGame/ProjectSettings/ProjectVersion.txt
           test -f UnityGame/Packages/manifest.json
-          if [ -z "${UNITY_LICENSE:-}" ]; then
-            echo "::error::UNITY_LICENSE GitHub Actions secret is missing. A Unity Personal license activation file is required by GameCI; no paid subscription is assumed."
+          missing=0
+          for key in UNITY_LICENSE UNITY_EMAIL UNITY_PASSWORD; do
+            if [ -z "${!key:-}" ]; then
+              echo "::error::Required GitHub Actions secret ${key} is missing. Configure the free Unity Personal activation as documented by GameCI."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::Android build stopped before Unity starts; no APK was generated. Do not put credentials in repository files or chat."
             exit 1
           fi
 
@@ -399,6 +408,8 @@ jobs:
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: UnityGame
           unityVersion: 6000.0.23f1
@@ -409,6 +420,8 @@ jobs:
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: UnityGame
           unityVersion: 6000.0.23f1
@@ -419,6 +432,8 @@ jobs:
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: UnityGame
           unityVersion: 6000.0.23f1
@@ -503,6 +518,8 @@ jobs:
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           projectPath: UnityGame
           unityVersion: 6000.0.23f1

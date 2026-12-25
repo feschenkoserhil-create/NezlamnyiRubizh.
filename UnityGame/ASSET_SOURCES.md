@@ -42,3 +42,11 @@ The current repository still contains no imported model binaries. These sources 
 - Exact package: `KinemIQ_Free_Animations_CC0_FBX.zip`, SHA-256 `4ecea37e2117a762c8d2be10c7e0f06d9c7c9005af0f9caa64c8ce5d424efb0e`.
 - Verified clips include crouch idle/walk, jog, sprint, jump, hit reactions, death, roll and get-up. The pack does not include a dedicated prone rifle idle or kneeling rifle aim pose.
 - Imported by the CI asset workflow into `Assets/Game/Animations/CC0/FBX`; Unity Humanoid retargeting still requires an Editor import/build validation.
+
+## Expanded rigged soldier set and uniform requirements — 2026-12-25
+- The Unity Android asset-preparation workflow now downloads and verifies all 12 Vinish.Dev rigged soldier GLBs, not only the original four: Infantry, Winter, Desert, Medic, Tank Crewman, Pilot, Radio Operator, Field Officer, Paratrooper, Jungle Scout, Navy Sailor and Combat Engineer.
+- Eight additional files are checked individually and included in the prepared free-asset bundle. Their shared 17-bone humanoid rig and Idle/Walk/Run clips are stated by the source; the CI job verifies each downloaded file is a non-empty binary GLB.
+- Source page and license: https://vinish.dev/free-3d-models/soldiers — CC BY 4.0, attribution required. Direct GLB files are served from https://vinish-models.pages.dev/soldiers/.
+- Important: these are generic fictional uniform bases, not authentic ZSU Pixel/Multicam or opposing-faction uniforms. They are not to be represented as faction-accurate without separate uniform materials and visual review.
+- The runtime faction identification bands were changed from primitive cylinders to wrapped mesh strips on both upper arms. This is an initial geometry improvement, not a finished cloth-texture art pass. The current colors remain ZSU blue/yellow/green and opposing faction red/white.
+- Detailed visual acceptance requirements are in `UNIFORM_AND_IDENTIFICATION_SPEC.md`. The extra models are downloaded into the build asset bundle; assignment as additional playable character choices and Android runtime validation remain pending.

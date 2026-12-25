@@ -247,9 +247,16 @@ namespace NezlamnyiRubizh.EditorTools
                 int buildingColliders = authoredBuildings.GetComponentsInChildren<MeshCollider>(true).Length;
                 if (buildingColliders < 35)
                     errors.Add("Expected collision meshes on authored buildings; found " + buildingColliders + ".");
-                int buildingLods = authoredBuildings.GetComponentsInChildren<LODGroup>(true).Length;
-                if (buildingLods != 35)
-                    errors.Add("Expected 35 distance-based building LOD groups; found " + buildingLods + ".");
+                LODGroup[] buildingGroups = authoredBuildings.GetComponentsInChildren<LODGroup>(true);
+                if (buildingGroups.Length != 35)
+                    errors.Add("Expected 35 distance-based building LOD groups; found " + buildingGroups.Length + ".");
+                foreach (LODGroup group in buildingGroups)
+                {
+                    LOD[] levels = group.GetLODs();
+                    if (levels.Length != 2 || levels[0].renderers.Length == 0 ||
+                        levels[1].renderers.Length == 0)
+                        errors.Add("Building LODGroup must contain populated high- and low-detail levels: " + group.name);
+                }
             }
 
             foreach (string buildingModel in new[]

@@ -1,6 +1,7 @@
 using UnityEngine;
 using Unity.Netcode;
 using NezlamnyiRubizh.Player;
+using NezlamnyiRubizh.Combat;
 
 namespace NezlamnyiRubizh.World
 {
@@ -50,7 +51,12 @@ namespace NezlamnyiRubizh.World
             {
                 NetworkObject player = client.PlayerObject;
                 if (player == null || !player.IsSpawned) continue;
-                if (Vector3.Distance(transform.position, player.transform.position) > radius) continue;
+                // Dead or downed players must not hold or capture objectives.
+                CombatHealth health = player.GetComponent<CombatHealth>();
+                if (health != null && health.IsDead) continue;
+
+                Vector3 offset = player.transform.position - transform.position;
+                if (offset.sqrMagnitude > radius * radius) continue;
 
                 FactionIdentity identity = player.GetComponent<FactionIdentity>();
                 if (identity == null) continue;

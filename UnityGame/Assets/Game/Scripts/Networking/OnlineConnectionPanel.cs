@@ -26,7 +26,7 @@ namespace NezlamnyiRubizh.Player
             var manager = NetworkManager.Singleton;
             if (!manager.IsListening) return;
             statusText.text = manager.IsServer
-                ? "СЕРВЕР АКТИВНИЙ · " + manager.ConnectedClientsIds.Count + "/100"
+                ? "СЕРВЕР АКТИВНИЙ · " + manager.ConnectedClientsIds.Count + "/" + (session != null ? session.MaxPlayers : 100)
                 : manager.IsConnectedClient ? "ПІДКЛЮЧЕНО ДО СЕРВЕРА" : "ПІДКЛЮЧЕННЯ...";
         }
 

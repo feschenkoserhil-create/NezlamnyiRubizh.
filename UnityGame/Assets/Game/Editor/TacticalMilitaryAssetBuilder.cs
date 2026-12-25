@@ -14,6 +14,7 @@ namespace NezlamnyiRubizh.EditorTools
     public static class TacticalMilitaryAssetBuilder
     {
         private const string VehicleFolder = "Assets/Game/Models/Vehicles";
+        private const string BuildingFolder = "Assets/Game/Models/Buildings";
 
         public static void Build(TacticalWorldGenerator terrain)
         {
@@ -26,13 +27,31 @@ namespace NezlamnyiRubizh.EditorTools
             Add(terrain, "ArmouredScrapTruck_LOD1.glb", "ZSU_ARMOURED_SUPPORT_TRUCK", -700f, -590f, 30f, 1f);
             Add(terrain, "ArmouredScrapTruck_LOD1.glb", "OCCUPIER_ARMOURED_SUPPORT_TRUCK", 820f, 630f, 210f, 1f);
             Add(terrain, "MilitaryTransportPlane_LOD1.glb", "STATIC_MILITARY_TRANSPORT_AIRCRAFT", -100f, -850f, 90f, 1f);
+            Add(terrain, "MilitaryUtilityVehicle_LOD1.glb", "ZSU_MILITARY_UTILITY_4X4_A", -760f, -630f, 28f, 1f);
+            Add(terrain, "MilitaryUtilityVehicle_LOD1.glb", "ZSU_MILITARY_UTILITY_4X4_B", -700f, -660f, 28f, 1f);
+            Add(terrain, "MilitaryUtilityVehicle_LOD1.glb", "OCCUPIER_MILITARY_UTILITY_4X4_A", 760f, 630f, 208f, 1f);
+            Add(terrain, "MilitaryUtilityVehicle_LOD1.glb", "OCCUPIER_MILITARY_UTILITY_4X4_B", 700f, 660f, 208f, 1f);
+            Add(terrain, "LightHelicopter_LOD1.glb", "ZSU_STATIC_LIGHT_HELICOPTER", -640f, -720f, 35f, 1f);
+            Add(terrain, "LightHelicopter_LOD1.glb", "OCCUPIER_STATIC_LIGHT_HELICOPTER", 640f, 720f, 215f, 1f);
+            Add(terrain, "ReconDrone_LOD1.glb", "ZSU_RECON_DRONE_PROP", -775f, -735f, 35f, 1f);
+            Add(terrain, "ReconDrone_LOD1.glb", "OCCUPIER_RECON_DRONE_PROP", 775f, 735f, 215f, 1f);
+            Add(terrain, "MilitaryGuardTower_LOD1.glb", "ZSU_CHECKPOINT_GUARD_TOWER", -850f, -650f, 35f, 1f, BuildingFolder);
+            Add(terrain, "MilitaryGuardTower_LOD1.glb", "OCCUPIER_CHECKPOINT_GUARD_TOWER", 850f, 650f, 215f, 1f, BuildingFolder);
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "ZSU_FIELD_BARRIER_01", -820f, -690f, 0f, 1f, BuildingFolder);
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "ZSU_FIELD_BARRIER_02", -818f, -688f, 90f, 1f, BuildingFolder);
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "ZSU_FIELD_BARRIER_03", -816f, -686f, 180f, 1f, BuildingFolder);
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "OCCUPIER_FIELD_BARRIER_01", 820f, 690f, 180f, 1f, BuildingFolder);
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "OCCUPIER_FIELD_BARRIER_02", 818f, 688f, 270f, 1f, BuildingFolder);
+            Add(terrain, "EarthFilledBarrier_LOD1.glb", "OCCUPIER_FIELD_BARRIER_03", 816f, 686f, 0f, 1f, BuildingFolder);
+            Debug.Log("[Nezlamnyi Rubizh] Added symmetric static military bases: 4 heavy vehicles, 4 utility 4x4s, 2 helicopters, 2 recon drone props, 2 guard towers and 6 earth-filled barriers across both factions. Helicopters and drones remain static props until network flight controllers are implemented.");
             Debug.Log("[Nezlamnyi Rubizh] Added balanced static heavy-asset set: 4 ZSU vehicles, 4 opposing vehicles, 1 transport aircraft. Static colliders are enabled where mesh data is available; tracked and aircraft driving are not claimed.");
         }
 
         private static void Add(TacticalWorldGenerator terrain, string fileName,
-            string objectName, float x, float z, float yaw, float scale)
+            string objectName, float x, float z, float yaw, float scale,
+            string folder = VehicleFolder)
         {
-            string path = VehicleFolder + "/" + fileName;
+            string path = folder + "/" + fileName;
             if (!File.Exists(path))
                 throw new FileNotFoundException("Required free CC0 military asset is missing: " + path, path);
 

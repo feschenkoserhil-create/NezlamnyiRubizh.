@@ -49,6 +49,7 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.equal(state.vehicles.length,7);
   assert.ok(state.vehicles.every(v=>v.health===v.maxHealth&&v.health>0));
   assert.equal(state.sectors.length,6);
+  assert.deepEqual(state.sectors.map(sector=>sector.name),["Гуляйполе","Запоріжжя","Дніпро","Харків","Бердянськ","Донецьк"]);
   assert.equal(state.match.phase,"active");
   assert.equal(state.match.remaining,1200);
   assert.deepEqual(state.match.tickets,{zsu:300,occupier:300});

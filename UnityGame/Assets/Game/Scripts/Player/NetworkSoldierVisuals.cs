@@ -574,6 +574,76 @@ namespace NezlamnyiRubizh.Player
                     new Vector3(-0.105f, -0.12f, 0.075f), new Vector3(0.105f, 0.17f, 0.075f), straps);
             AddKneeProtection(leftCalf, "LEFT");
             AddKneeProtection(rightCalf, "RIGHT");
+
+            // Collapse the many small kit pieces into a few skinned-to-bone static
+            // renderers per material. This keeps the detailed silhouette affordable
+            // when dozens of network soldiers are visible on Android.
+            CombineEquipmentMeshes();
+        }
+
+        private void CombineEquipmentMeshes()
+        {
+            var groups = new System.Collections.Generic.Dictionary<Transform,
+                System.Collections.Generic.Dictionary<Material, System.Collections.Generic.List<CombineInstance>>>();
+
+            for (int i = 0; i < equipmentVisuals.Count; i++)
+            {
+                GameObject part = equipmentVisuals[i];
+                if (part == null) continue;
+                Transform bone = part.transform.parent;
+                MeshFilter filter = part.GetComponent<MeshFilter>();
+                Renderer sourceRenderer = part.GetComponent<Renderer>();
+                if (bone == null || filter == null || filter.sharedMesh == null ||
+                    sourceRenderer == null || sourceRenderer.sharedMaterial == null) continue;
+
+                if (!groups.TryGetValue(bone, out var byMaterial))
+                {
+                    byMaterial = new System.Collections.Generic.Dictionary<Material,
+                        System.Collections.Generic.List<CombineInstance>>();
+                    groups.Add(bone, byMaterial);
+                }
+
+                Material material = sourceRenderer.sharedMaterial;
+                if (!byMaterial.TryGetValue(material, out var instances))
+                {
+                    instances = new System.Collections.Generic.List<CombineInstance>();
+                    byMaterial.Add(material, instances);
+                }
+
+                instances.Add(new CombineInstance
+                {
+                    mesh = filter.sharedMesh,
+                    transform = bone.worldToLocalMatrix * part.transform.localToWorldMatrix
+                });
+            }
+
+            for (int i = 0; i < equipmentVisuals.Count; i++)
+                if (equipmentVisuals[i] != null) Destroy(equipmentVisuals[i]);
+            equipmentVisuals.Clear();
+
+            foreach (var boneGroup in groups)
+            {
+                foreach (var materialGroup in boneGroup.Value)
+                {
+                    if (materialGroup.Value.Count == 0) continue;
+                    var combined = new Mesh
+                    {
+                        name = "Combined_FieldKit_" + boneGroup.Key.name + "_" + materialGroup.Key.name
+                    };
+                    combined.CombineMeshes(materialGroup.Value.ToArray(), true, true, false);
+                    GameObject meshObject = new GameObject(combined.name);
+                    meshObject.transform.SetParent(boneGroup.Key, false);
+                    meshObject.transform.localPosition = Vector3.zero;
+                    meshObject.transform.localRotation = Quaternion.identity;
+                    meshObject.transform.localScale = Vector3.one;
+                    meshObject.AddComponent<MeshFilter>().sharedMesh = combined;
+                    MeshRenderer meshRenderer = meshObject.AddComponent<MeshRenderer>();
+                    meshRenderer.sharedMaterial = materialGroup.Key;
+                    meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                    meshRenderer.receiveShadows = true;
+                    equipmentVisuals.Add(meshObject);
+                }
+            }
         }
 
         private void AddKneeProtection(Transform leg, string side)

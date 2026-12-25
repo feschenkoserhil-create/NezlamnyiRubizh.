@@ -23,6 +23,8 @@ namespace NezlamnyiRubizh.Player
         private float pitch = 12f;
         private bool aiming;
         private bool firstPerson;
+        private float recoilPitch;
+        private float recoilYaw;
         private NetworkSoldierVisuals localVisuals;
         private NetworkInfantryWeapon localWeapon;
         private Camera attachedCamera;
@@ -54,6 +56,15 @@ namespace NezlamnyiRubizh.Player
         }
 
         public void SetAiming(bool value) => aiming = value;
+
+        public void AddWeaponRecoil(InfantryWeaponClass weaponClass)
+        {
+            float kick = weaponClass == InfantryWeaponClass.Marksman ? 1.65f :
+                weaponClass == InfantryWeaponClass.Shotgun ? 2.1f :
+                weaponClass == InfantryWeaponClass.MakarovPM ? 0.55f : 0.85f;
+            recoilPitch = Mathf.Min(5f, recoilPitch + kick);
+            recoilYaw = Mathf.Clamp(recoilYaw + UnityEngine.Random.Range(-0.32f, 0.32f), -1.2f, 1.2f);
+        }
         public bool IsFirstPerson => firstPerson;
         public void ToggleViewMode() => SetFirstPerson(!firstPerson);
         public void SetFirstPerson(bool value)
@@ -121,7 +132,10 @@ namespace NezlamnyiRubizh.Player
                     1f - Mathf.Exp(-aimSharpness * Time.deltaTime));
             }
 
-            Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
+            recoilPitch = Mathf.Lerp(recoilPitch, 0f, 1f - Mathf.Exp(-8f * Time.deltaTime));
+            recoilYaw = Mathf.Lerp(recoilYaw, 0f, 1f - Mathf.Exp(-10f * Time.deltaTime));
+            Quaternion rotation = Quaternion.Euler(
+                Mathf.Clamp(pitch - recoilPitch, minPitch, maxPitch), yaw + recoilYaw, 0f);
             Vector3 pivot = target.position + Vector3.up * currentShoulderOffset.y +
                 (firstPerson ? target.forward * 0.06f : target.right * currentShoulderOffset.x);
             Vector3 desired = firstPerson ? pivot : pivot - rotation * Vector3.forward * currentDistance;

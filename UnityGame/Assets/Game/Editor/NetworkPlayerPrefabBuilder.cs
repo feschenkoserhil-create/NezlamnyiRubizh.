@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using System.Linq;
 using Unity.Netcode;
 using Unity.Netcode.Components;
@@ -146,6 +147,10 @@ namespace NezlamnyiRubizh.EditorTools
             var cameraObject = new GameObject("OWNER_THIRD_PERSON_CAMERA");
             cameraObject.transform.SetParent(root.transform, false);
             Camera camera = cameraObject.AddComponent<Camera>();
+            UniversalAdditionalCameraData cameraData = cameraObject.AddComponent<UniversalAdditionalCameraData>();
+            cameraData.renderPostProcessing = true;
+            cameraData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+            cameraData.dithering = true;
             ThermalVisionToggle thermal = cameraObject.AddComponent<ThermalVisionToggle>();
             SetObject(thermal, "thermalShader", Shader.Find("NezlamnyiRubizh/ThermalVision"));
             cameraObject.tag = "MainCamera";

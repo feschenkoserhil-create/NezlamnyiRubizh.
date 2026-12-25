@@ -1,1 +1,0 @@
-Trigger Android APK workflow after ETC2 setting path correction.

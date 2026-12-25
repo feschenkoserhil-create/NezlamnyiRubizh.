@@ -72,7 +72,8 @@ namespace NezlamnyiRubizh.Combat
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<int> shotgunReserveState = new NetworkVariable<int>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-        private readonly NetworkVariable<int> pistolMagazineState = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);\n        private readonly NetworkVariable<int> pistolReserveState = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);\n        private readonly NetworkVariable<Vector3> replicatedShotStart = new NetworkVariable<Vector3>(
+        private readonly NetworkVariable<int> pistolMagazineState = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<int> pistolReserveState = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);\n        private readonly NetworkVariable<Vector3> replicatedShotStart = new NetworkVariable<Vector3>(
             Vector3.zero, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<Vector3> replicatedShotEnd = new NetworkVariable<Vector3>(
             Vector3.zero, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
@@ -117,7 +118,8 @@ namespace NezlamnyiRubizh.Combat
                 marksmanReserveState.Value = GetStartingReserve(InfantryWeaponClass.Marksman);
                 shotgunMagazineState.Value = GetMagazineCapacity(InfantryWeaponClass.Shotgun);
                 shotgunReserveState.Value = GetStartingReserve(InfantryWeaponClass.Shotgun);
-                pistolMagazineState.Value = GetMagazineCapacity(InfantryWeaponClass.MakarovPM);\n                pistolReserveState.Value = GetStartingReserve(InfantryWeaponClass.MakarovPM);\n                LoadAmmoForClass(InfantryWeaponClass.AssaultRifle);
+                pistolMagazineState.Value = GetMagazineCapacity(InfantryWeaponClass.MakarovPM);
+                pistolReserveState.Value = GetStartingReserve(InfantryWeaponClass.MakarovPM);\n                LoadAmmoForClass(InfantryWeaponClass.AssaultRifle);
             }
         }
 
@@ -161,7 +163,7 @@ namespace NezlamnyiRubizh.Combat
 
         public void RequestWeaponClass(InfantryWeaponClass weaponClass)
         {
-            if (!IsSpawned || !IsOwner || (byte)weaponClass > (byte)InfantryWeaponClass.Shotgun) return;
+            if (!IsSpawned || !IsOwner || (byte)weaponClass > (byte)InfantryWeaponClass.MakarovPM) return;
             WeaponClassRequestRpc((byte)weaponClass);
         }
 
@@ -397,6 +399,10 @@ namespace NezlamnyiRubizh.Combat
                     shotgunMagazineState.Value = magazine.Value;
                     shotgunReserveState.Value = reserve.Value;
                     break;
+                case InfantryWeaponClass.MakarovPM:
+                    pistolMagazineState.Value = magazine.Value;
+                    pistolReserveState.Value = reserve.Value;
+                    break;
             }
         }
 
@@ -416,14 +422,20 @@ namespace NezlamnyiRubizh.Combat
                     magazine.Value = shotgunMagazineState.Value;
                     reserve.Value = shotgunReserveState.Value;
                     break;
+                case InfantryWeaponClass.MakarovPM:
+                    magazine.Value = pistolMagazineState.Value;
+                    reserve.Value = pistolReserveState.Value;
+                    break;
             }
         }
 
         private float GetDamage(InfantryWeaponClass type) =>
-            type == InfantryWeaponClass.Marksman ? marksmanDamage : rifleDamage;
+            type == InfantryWeaponClass.Marksman ? marksmanDamage :
+            type == InfantryWeaponClass.MakarovPM ? pistolDamage : rifleDamage;
         private float GetRoundsPerMinute(InfantryWeaponClass type) =>
             type == InfantryWeaponClass.Marksman ? marksmanRoundsPerMinute :
-            type == InfantryWeaponClass.Shotgun ? shotgunRoundsPerMinute :\n            type == InfantryWeaponClass.MakarovPM ? pistolRoundsPerMinute : rifleRoundsPerMinute;
+            type == InfantryWeaponClass.Shotgun ? shotgunRoundsPerMinute :
+            type == InfantryWeaponClass.MakarovPM ? pistolRoundsPerMinute : rifleRoundsPerMinute;
         private float GetRange(InfantryWeaponClass type) =>
             type == InfantryWeaponClass.Marksman ? marksmanRange :
             type == InfantryWeaponClass.Shotgun ? shotgunRange :\n            type == InfantryWeaponClass.MakarovPM ? pistolRange : rifleRange;

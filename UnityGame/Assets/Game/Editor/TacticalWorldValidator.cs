@@ -186,6 +186,30 @@ namespace NezlamnyiRubizh.EditorTools
                         if (!HasLeftUpperArmBone(model))
                             errors.Add("Soldier model has no left upper-arm bone for faction tape: " + slot);
                     }
+                    foreach (string rosterName in new[] { "zsuVariants", "occupierVariants" })
+                    {
+                        SerializedProperty roster = so.FindProperty(rosterName);
+                        if (roster == null || roster.arraySize != 12)
+                        {
+                            errors.Add("Faction soldier roster must contain exactly 12 imported model variants: " + rosterName);
+                            continue;
+                        }
+                        for (int i = 0; i < roster.arraySize; i++)
+                        {
+                            GameObject model = roster.GetArrayElementAtIndex(i).objectReferenceValue as GameObject;
+                            if (model == null)
+                                errors.Add("Faction soldier model is missing: " + rosterName + "[" + i + "]");
+                            else if (model.GetComponentInChildren<Animator>(true) == null)
+                                errors.Add("Faction soldier model has no Animator: " + rosterName + "[" + i + "]");
+                        }
+                    }
+                    foreach (string materialName in new[]
+                    {
+                        "zsuPixelMaterial", "zsuMulticamMaterial",
+                        "occupierFieldMaterial", "occupierMulticamMaterial"
+                    })
+                        if (so.FindProperty(materialName).objectReferenceValue == null)
+                            errors.Add("Faction-specific uniform camouflage material is missing: " + materialName);
                     if (so.FindProperty("soldierAnimatorController").objectReferenceValue == null)
                         errors.Add("Soldier locomotion Animator Controller is missing (Idle/Walk/Run clips required).");
                     GameObject rifle = so.FindProperty("rifleModel").objectReferenceValue as GameObject;

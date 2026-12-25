@@ -1,10 +1,16 @@
 name: Babylon Online 3D Android
 on:
+  push:
+    branches: [babylon-online-3d]
+    paths:
+      - "BabylonGame/**"
+      - ".github/workflows/babylon-android-build.yml"
   workflow_dispatch:
     inputs:
       game_server_url:
-        description: "Реальна публічна адреса WSS (wss://...)"
-        required: true
+        description: "Публічна адреса WSS (можна додати пізніше в грі)"
+        required: false
+        default: ""
         type: string
 permissions:
   contents: read
@@ -55,14 +61,16 @@ jobs:
       - name: Verify 3D world launches after online handshake
         working-directory: BabylonGame
         run: npm run test:browser
-      - name: Validate production game server address
+      - name: Validate optional public game server address
         env:
           GAME_SERVER_URL: ${{ inputs.game_server_url }}
         run: |
-          case "$GAME_SERVER_URL" in
-            wss://*) ;;
-            *) echo "A real public wss:// endpoint is required; refusing to package a fake or insecure address." >&2; exit 1 ;;
-          esac
+          if [ -n "$GAME_SERVER_URL" ]; then
+            case "$GAME_SERVER_URL" in
+              wss://*) ;;
+              *) echo "Only a real public wss:// endpoint is accepted." >&2; exit 1 ;;
+            esac
+          fi
           echo "VITE_GAME_SERVER_URL=$GAME_SERVER_URL" >> "$GITHUB_ENV"
       - name: Build web bundle
         working-directory: BabylonGame

@@ -464,6 +464,9 @@ namespace NezlamnyiRubizh.Player
 
             activeVisual = Instantiate(prefab, visualRoot, false);
             activeVisual.name = "SoldierVisual_" + factionIdentity.Faction + "_" + BodyType;
+            camouflageVisual = activeVisual.GetComponent<CamouflageSuitVisual>();
+            if (camouflageVisual == null) camouflageVisual = activeVisual.AddComponent<CamouflageSuitVisual>();
+            if (camouflageShop != null) camouflageVisual.SetSuit((byte)camouflageShop.EquippedSuit);
             activeVisual.transform.localPosition = localPosition;
             activeVisual.transform.localRotation = Quaternion.Euler(localEulerAngles);
             displayedLean = 0f;

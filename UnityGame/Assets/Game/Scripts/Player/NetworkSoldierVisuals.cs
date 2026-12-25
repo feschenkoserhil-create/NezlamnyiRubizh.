@@ -839,6 +839,9 @@ namespace NezlamnyiRubizh.Player
                 name = "Faction_Fabric_" + key,
                 color = Color.white,
                 mainTexture = texture,
+                mainTextureScale = multicam
+                    ? (webbing ? new Vector2(0.45f, 0.45f) : new Vector2(0.8f, 0.8f))
+                    : (webbing ? new Vector2(0.22f, 0.22f) : new Vector2(0.45f, 0.45f)),
                 enableInstancing = true
             };
             if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0f);

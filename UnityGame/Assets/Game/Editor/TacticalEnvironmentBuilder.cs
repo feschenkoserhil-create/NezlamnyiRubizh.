@@ -48,7 +48,7 @@ namespace NezlamnyiRubizh.EditorTools
             for (int patch = 0; patch < forests.Length; patch++)
             {
                 Vector3 center = forests[patch];
-                int count = patch == 3 ? 28 : 42;
+                int count = patch == 3 ? 40 : 56;
                 for (int i = 0; i < count; i++)
                 {
                     float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
@@ -71,7 +71,7 @@ namespace NezlamnyiRubizh.EditorTools
                     barrierMaterial, terrain);
 
             Debug.Log("[Nezlamnyi Rubizh] Environment dressing generated: " +
-                treeIndex + " pine trees and " + sectors.Length + " sector cover sites.");
+                treeIndex + " layered pine trees, denser brush/rock belts and " + sectors.Length + " sector cover sites.");
             AssetDatabase.SaveAssets();
         }
 
@@ -97,7 +97,7 @@ namespace NezlamnyiRubizh.EditorTools
             for (int belt = 0; belt < belts.Length; belt++)
             {
                 Vector3 center = belts[belt];
-                for (int i = 0; i < 26; i++)
+                for (int i = 0; i < 34; i++)
                 {
                     float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
                     float radius = 18f + (float)rng.NextDouble() * 72f;
@@ -119,7 +119,7 @@ namespace NezlamnyiRubizh.EditorTools
                     bushCount++;
                 }
 
-                for (int i = 0; i < 5; i++)
+                for (int i = 0; i < 6; i++)
                 {
                     float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
                     float radius = 25f + (float)rng.NextDouble() * 62f;
@@ -245,6 +245,7 @@ namespace NezlamnyiRubizh.EditorTools
             AppendCone(vertices, leafTriangles, 1.55f, 2.7f, 2.1f, 9);
             AppendCone(vertices, leafTriangles, 1.18f, 3.75f, 2.0f, 9);
             AppendCone(vertices, leafTriangles, 0.78f, 4.8f, 1.75f, 9);
+            AppendCone(vertices, leafTriangles, 0.48f, 5.65f, 1.35f, 9);
 
             var mesh = new Mesh { name = "LowPolyPineTree" };
             mesh.SetVertices(vertices);

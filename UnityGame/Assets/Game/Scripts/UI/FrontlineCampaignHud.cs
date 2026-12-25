@@ -42,8 +42,8 @@ namespace NezlamnyiRubizh.UI
             };
 
             campaignText.text =
-                $"ФРОНТ  |  ЗСУ: {campaign.ZsuControlledSectors} секторів   " +
-                $"ОКУПАНТИ: {campaign.OccupierControlledSectors}\n" +
+                $"ФРОНТ  |  ЗСУ: {campaign.ZsuControlledSectors}/{campaign.TotalSectors}   " +
+                $"ОКУПАНТИ: {campaign.OccupierControlledSectors}/{campaign.TotalSectors}\n" +
                 $"СПІРНІ: {campaign.ContestedSectors}   |   " +
                 $"ПОСТАЧАННЯ: {campaign.ZsuLogistics} : {campaign.OccupierLogistics}\n" +
                 phase;

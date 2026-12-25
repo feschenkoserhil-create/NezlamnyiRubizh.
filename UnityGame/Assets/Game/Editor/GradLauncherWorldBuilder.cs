@@ -2,6 +2,9 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using Unity.Netcode;
+using Unity.Netcode.Components;
+using NezlamnyiRubizh.Vehicles;
 using NezlamnyiRubizh.World;
 
 namespace NezlamnyiRubizh.EditorTools
@@ -61,7 +64,12 @@ namespace NezlamnyiRubizh.EditorTools
             AddBox(root.transform, "LAUNCHER_FRONT_FRAME", new Vector3(0f, 2.04f, 0.48f),
                 new Vector3(1.9f, 0.18f, 0.22f), body);
 
-            // Wheels are visual meshes only; this static prop is not a drivable vehicle.
+            // Six visible wheels are paired with six WheelColliders. The front axle steers;
+            // all six wheels receive drive torque through the shared vehicle controller.
+            var frontWheels = new WheelCollider[2];
+            var rearWheels = new WheelCollider[4];
+            var wheelMeshes = new Transform[6];
+            int wheelIndex = 0;
             for (int axle = 0; axle < 3; axle++)
             {
                 float wheelZ = -2.25f + axle * 2.25f;
@@ -75,7 +83,21 @@ namespace NezlamnyiRubizh.EditorTools
                     wheel.transform.localScale = new Vector3(0.78f, 0.22f, 0.78f);
                     wheel.GetComponent<Renderer>().sharedMaterial = rubber;
                     Object.DestroyImmediate(wheel.GetComponent<Collider>());
-                    EditorUtility.SetDirty(wheel);
+                    wheelMeshes[wheelIndex] = wheel.transform;
+
+                    var wheelColliderObject = new GameObject("WHEEL_COLLIDER_" + axle + "_" + side);
+                    wheelColliderObject.transform.SetParent(root.transform, false);
+                    wheelColliderObject.transform.localPosition = wheel.transform.localPosition;
+                    wheelColliderObject.transform.localRotation = Quaternion.identity;
+                    WheelCollider wheelCollider = wheelColliderObject.AddComponent<WheelCollider>();
+                    wheelCollider.radius = 0.39f;
+                    wheelCollider.suspensionDistance = 0.28f;
+                    wheelCollider.mass = 42f;
+                    wheelCollider.wheelDampingRate = 1.6f;
+                    wheelCollider.forceAppPointDistance = 0.25f;
+                    if (axle == 0) frontWheels[side < 0 ? 0 : 1] = wheelCollider;
+                    else rearWheels[(axle - 1) * 2 + (side < 0 ? 0 : 1)] = wheelCollider;
+                    wheelIndex++;
                 }
             }
 
@@ -88,18 +110,80 @@ namespace NezlamnyiRubizh.EditorTools
             var renderer = tubeObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = metal;
 
-            // A single simple collider avoids dozens of tiny static colliders.
+            // Dynamic network vehicle: server-owned rigidbody and six-wheel suspension.
+            root.AddComponent<NetworkObject>();
+            root.AddComponent<NetworkTransform>();
+            Rigidbody body = root.AddComponent<Rigidbody>();
+            body.mass = 11800f;
+            body.drag = 0.035f;
+            body.angularDrag = 1.35f;
+            body.centerOfMass = new Vector3(0f, 0.82f, 0.15f);
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+
             var collider = root.AddComponent<BoxCollider>();
             collider.center = new Vector3(0f, 1.72f, 0.05f);
-            collider.size = new Vector3(2.8f, 3.35f, 7.55f);
+            collider.size = new Vector3(2.8f, 2.45f, 7.55f);
 
-            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
-            {
-                if (child == root.transform) continue;
-                child.gameObject.isStatic = true;
-            }
-            root.isStatic = true;
-            StaticBatchingUtility.Combine(root);
+            VehicleDriveController drive = root.AddComponent<VehicleDriveController>();
+            var driveData = new SerializedObject(drive);
+            SetArray(driveData.FindProperty("frontWheels"), frontWheels);
+            SetArray(driveData.FindProperty("rearWheels"), rearWheels);
+            SetArray(driveData.FindProperty("wheelMeshes"), wheelMeshes);
+            driveData.FindProperty("motorTorque").floatValue = 5200f;
+            driveData.FindProperty("maxSpeedKph").floatValue = 82f;
+            driveData.FindProperty("maxSteerAngle").floatValue = 26f;
+            driveData.FindProperty("allWheelDrive").boolValue = true;
+            driveData.FindProperty("frontAntiRoll").floatValue = 9800f;
+            driveData.FindProperty("rearAntiRoll").floatValue = 7600f;
+            driveData.ApplyModifiedPropertiesWithoutUndo();
+
+            var seat = new GameObject("DRIVER_SEAT");
+            seat.transform.SetParent(root.transform, false);
+            seat.transform.localPosition = new Vector3(-0.48f, 1.12f, -1.7f);
+            var exit = new GameObject("DRIVER_EXIT");
+            exit.transform.SetParent(root.transform, false);
+            exit.transform.localPosition = new Vector3(2.25f, 0.3f, -1.5f);
+
+            var engineObject = new GameObject("ENGINE_AUDIO");
+            engineObject.transform.SetParent(root.transform, false);
+            AudioSource engine = engineObject.AddComponent<AudioSource>();
+            engine.clip = CreateLoopClip(name + "_Engine", 72f, 108f);
+            engine.loop = true;
+            engine.playOnAwake = false;
+            engine.spatialBlend = 1f;
+            engine.minDistance = 6f;
+            engine.maxDistance = 100f;
+            var hornObject = new GameObject("HORN_AUDIO");
+            hornObject.transform.SetParent(root.transform, false);
+            AudioSource horn = hornObject.AddComponent<AudioSource>();
+            horn.clip = CreateHornClip(name + "_Horn");
+            horn.spatialBlend = 1f;
+            horn.playOnAwake = false;
+            VehicleAudio audio = root.AddComponent<VehicleAudio>();
+            var audioData = new SerializedObject(audio);
+            audioData.FindProperty("vehicle").objectReferenceValue = drive;
+            audioData.FindProperty("engine").objectReferenceValue = engine;
+            audioData.FindProperty("horn").objectReferenceValue = horn;
+            audioData.ApplyModifiedPropertiesWithoutUndo();
+
+            NetworkVehicleController network = root.AddComponent<NetworkVehicleController>();
+            var networkData = new SerializedObject(network);
+            networkData.FindProperty("vehicleAudio").objectReferenceValue = audio;
+            networkData.FindProperty("driverSeat").objectReferenceValue = seat.transform;
+            networkData.FindProperty("exitPoint").objectReferenceValue = exit.transform;
+            networkData.ApplyModifiedPropertiesWithoutUndo();
+            root.AddComponent<VehicleInputBridge>();
+            root.AddComponent<NetworkVehicleWheelVisualSync>();
+            root.AddComponent<GroundImprintTrail>();
+            NetworkVehicleTireDamage tireDamage = root.AddComponent<NetworkVehicleTireDamage>();
+            var tireData = new SerializedObject(tireDamage);
+            WheelCollider[] allWheels = new WheelCollider[6];
+            frontWheels.CopyTo(allWheels, 0);
+            rearWheels.CopyTo(allWheels, 2);
+            SetArray(tireData.FindProperty("wheels"), allWheels);
+            SetArray(tireData.FindProperty("wheelMeshes"), wheelMeshes);
+            tireData.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static Mesh BuildTubeBankMesh()
@@ -174,6 +258,47 @@ namespace NezlamnyiRubizh.EditorTools
         {
             triangles.Add(a); triangles.Add(b); triangles.Add(c);
             triangles.Add(a); triangles.Add(c); triangles.Add(d);
+        }
+
+        private static void SetArray(SerializedProperty property, Object[] values)
+        {
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++)
+                property.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+        }
+
+        private static AudioClip CreateLoopClip(string clipName, float baseFrequency, float harmonic)
+        {
+            const int sampleRate = 22050;
+            int samples = sampleRate * 2;
+            float[] data = new float[samples];
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / sampleRate;
+                float modulation = 0.78f + 0.16f * Mathf.Sin(2f * Mathf.PI * 2.1f * t);
+                data[i] = modulation * (0.10f * Mathf.Sin(2f * Mathf.PI * baseFrequency * t) +
+                    0.035f * Mathf.Sin(2f * Mathf.PI * harmonic * t));
+            }
+            AudioClip clip = AudioClip.Create(clipName, samples, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        private static AudioClip CreateHornClip(string clipName)
+        {
+            const int sampleRate = 22050;
+            int samples = Mathf.RoundToInt(sampleRate * 0.62f);
+            float[] data = new float[samples];
+            for (int i = 0; i < samples; i++)
+            {
+                float t = (float)i / sampleRate;
+                float envelope = Mathf.Clamp01(t / 0.03f) * Mathf.Clamp01((0.62f - t) / 0.12f);
+                data[i] = envelope * 0.22f * (Mathf.Sin(2f * Mathf.PI * 392f * t) +
+                    0.7f * Mathf.Sin(2f * Mathf.PI * 494f * t));
+            }
+            AudioClip clip = AudioClip.Create(clipName, samples, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
         }
 
         private static void AddBox(Transform parent, string name, Vector3 position,

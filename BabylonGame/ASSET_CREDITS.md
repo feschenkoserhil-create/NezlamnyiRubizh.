@@ -7,3 +7,5 @@
 - Crew-Cab Pickup: tevy.dev, CC0 1.0. Source: https://tevy.dev/models/pickup-truck
 
 The infantry models are generic fictional uniforms, not authentic insignia or issued equipment. The models are not authored by this project. Any recolouring or adaptation must be identified as a modification and preserve required attribution.
+
+- Brick Apartment Building, Walk-Up Apartments, Corner Apartments with Shops: models by vinish.dev, CC BY 4.0. Source: https://vinish.dev/free-3d-models/apartment-buildings

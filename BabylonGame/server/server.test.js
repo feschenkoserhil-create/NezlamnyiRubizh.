@@ -70,6 +70,15 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   const protectedPlayer=afterTeleport.players.find(p=>p.id===blue.data.id);
   assert.ok(Math.abs(protectedPlayer.x-(-349.8))<0.01);
   assert.ok(Math.abs(protectedPlayer.z)<0.01);
+  // Repeated packets cannot exceed the server-side movement budget.
+  const speedStart=protectedPlayer.x;
+  for(let n=1;n<=8;n++){
+    blue.ws.send(JSON.stringify({type:"move",x:speedStart+n*.28,z:0,yaw:0}));
+    await new Promise(resolve=>setTimeout(resolve,30));
+  }
+  const speedState=await waitForState(blue.ws);
+  const speedPlayer=speedState.players.find(p=>p.id===blue.data.id);
+  assert.ok(speedPlayer.x-speedStart<=2.05,"movement budget must prevent packet-rate speed exploits");
   // Role changes are authoritative and set the matching weapon loadout.
   const rolePacket=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("role packet timeout")),2000);const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="combat"&&packet.role==="marksman"){clearTimeout(timer);blue.ws.off("message",handler);resolve(packet)}};blue.ws.on("message",handler);});
   blue.ws.send(JSON.stringify({type:"class",role:"marksman"}));

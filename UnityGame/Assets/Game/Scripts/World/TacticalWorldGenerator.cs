@@ -112,6 +112,10 @@ namespace NezlamnyiRubizh.World
                 renderer.sharedMaterial = material;
             }
             renderer.sharedMaterial.enableInstancing = true;
+#if UNITY_EDITOR
+            if (!Application.isPlaying)
+                NezlamnyiRubizh.EditorTools.TacticalTerrainSurfaceBuilder.Apply(renderer);
+#endif
         }
     }
 }

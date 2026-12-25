@@ -31,6 +31,7 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private GameObject rifleModel;
         [SerializeField] private GameObject marksmanModel;
         [SerializeField] private GameObject shotgunModel;
+        [SerializeField] private GameObject pistolModel;
         [SerializeField] private Vector3 weaponLocalPosition = new Vector3(0.025f, -0.015f, 0.035f);
         [SerializeField] private Vector3 weaponLocalEulerAngles = new Vector3(0f, 90f, 0f);
         [SerializeField] private Vector3 weaponLocalScale = Vector3.one * 0.72f;
@@ -377,7 +378,8 @@ namespace NezlamnyiRubizh.Player
             InfantryWeaponClass selected = weapon != null
                 ? weapon.SelectedWeapon : InfantryWeaponClass.AssaultRifle;
             GameObject selectedModel = selected == InfantryWeaponClass.Marksman ? marksmanModel :
-                selected == InfantryWeaponClass.Shotgun ? shotgunModel : rifleModel;
+                selected == InfantryWeaponClass.Shotgun ? shotgunModel :
+                selected == InfantryWeaponClass.MakarovPM ? pistolModel : rifleModel;
             if (selectedModel == null) return;
             Transform socket = FindWeaponSocket(activeVisual.transform);
             if (socket == null)

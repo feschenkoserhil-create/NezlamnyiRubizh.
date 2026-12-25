@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using Unity.Netcode;
@@ -10,6 +11,7 @@ namespace NezlamnyiRubizh.Player
     {
         [SerializeField] private OnlineSessionController session;
         private InputField addressField;
+        private InputField capacityField;
         private Text statusText;
 
         private void Awake()
@@ -39,18 +41,21 @@ namespace NezlamnyiRubizh.Player
             rect.anchorMax = new Vector2(0.5f, 1f);
             rect.pivot = new Vector2(0.5f, 1f);
             rect.anchoredPosition = new Vector2(0f, -18f);
-            rect.sizeDelta = new Vector2(620f, 150f);
+            rect.sizeDelta = new Vector2(620f, 220f);
             panel.GetComponent<Image>().color = new Color(0.035f, 0.055f, 0.05f, 0.88f);
 
-            addressField = MakeInput(panel.transform, "IP СЕРВЕРА (наприклад 192.168.1.10)",
-                new Vector2(0f, -42f), new Vector2(580f, 48f));
-            addressField.text = "127.0.0.1";
-            MakeButton(panel.transform, "СТВОРИТИ КІМНАТУ", new Vector2(-145f, -98f),
-                () => StartHost());
-            MakeButton(panel.transform, "ПІДКЛЮЧИТИСЯ", new Vector2(145f, -98f),
-                () => JoinServer());
             statusText = MakeText(panel.transform, "НЕ ПІДКЛЮЧЕНО",
-                new Vector2(0f, -12f), new Vector2(580f, 30f), 20);
+                new Vector2(0f, -20f), new Vector2(580f, 30f), 20);
+            addressField = MakeInput(panel.transform, "IP СЕРВЕРА (наприклад 192.168.1.10)",
+                new Vector2(0f, -58f), new Vector2(580f, 44f));
+            addressField.text = "127.0.0.1";
+            capacityField = MakeInput(panel.transform, "МІСЦЬ 2–100",
+                new Vector2(210f, -112f), new Vector2(150f, 40f));
+            capacityField.text = "100";
+            MakeButton(panel.transform, "СТВОРИТИ КІМНАТУ", new Vector2(-145f, -170f),
+                () => StartHost());
+            MakeButton(panel.transform, "ПІДКЛЮЧИТИСЯ", new Vector2(145f, -170f),
+                () => JoinServer());
         }
 
         private void StartHost()
@@ -58,7 +63,13 @@ namespace NezlamnyiRubizh.Player
             if (session == null) { SetStatus("ПОМИЛКА: НЕМАЄ МЕРЕЖЕВОГО КОНТРОЛЕРА"); return; }
             // Host-local client connects through loopback; Unity Transport still binds 0.0.0.0 inside StartHost().
             session.SetServerAddress("127.0.0.1", 7777);
-            SetStatus(session.StartHost() ? "СТВОРЮЄТЬСЯ КІМНАТА · UDP 7777" : "НЕ ВДАЛОСЯ СТВОРИТИ КІМНАТУ");
+            if (!int.TryParse(capacityField.text, out int capacity) || capacity < 2 || capacity > 100)
+            {
+                SetStatus("ЛІМІТ ГРАВЦІВ МАЄ БУТИ ВІД 2 ДО 100");
+                return;
+            }
+            session.SetMaxPlayers(capacity);
+            SetStatus(session.StartHost() ? "СТВОРЮЄТЬСЯ КІМНАТА · UDP 7777 · ЛІМІТ " + capacity : "НЕ ВДАЛОСЯ СТВОРИТИ КІМНАТУ");
         }
 
         private void JoinServer()

@@ -32,6 +32,8 @@ jobs:
           mkdir -p public/assets/vehicles
           curl -fL --retry 3 https://tevy.dev/models/military-utility-vehicle/v1/lod0.glb -o public/assets/vehicles/MilitaryUtilityVehicle.glb
           curl -fL --retry 3 https://tevy.dev/models/tracked-infantry-fighting-vehicle/v1/lod1.glb -o public/assets/vehicles/TrackedIFV.glb
+          curl -fL --retry 3 https://tevy.dev/models/main-battle-tank/v1/lod1.glb -o public/assets/vehicles/MainBattleTank.glb
+          curl -fL --retry 3 https://tevy.dev/models/pickup-truck/v1/lod1.glb -o public/assets/vehicles/MilitaryPickup.glb
           for f in public/assets/vehicles/*.glb; do test -s "$f"; test "$(od -An -tx1 -N4 "$f" | tr -d ' \\n')" = "676c5446"; done
       - name: Build web bundle
         working-directory: BabylonGame
@@ -47,7 +49,7 @@ jobs:
           APK="BabylonGame/android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
           file "$APK"
-          aapt dump badging "$APK" | grep "com.nezlamnyi.rubizh"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep "com.nezlamnyi.rubizh"
           sha256sum "$APK"
       - uses: actions/upload-artifact@v4
         with:

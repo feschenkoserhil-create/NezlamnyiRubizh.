@@ -148,3 +148,10 @@
 - The tactical-world validator now checks every primary soldier model slot and every expanded faction-roster entry for an imported, valid Humanoid Avatar. A non-Humanoid or missing Avatar is reported as a blocking issue because the shared locomotion controller cannot safely retarget generic clips across unrelated rigs.
 - The validator also inspects the assigned Animator Controller: it requires the Float `MoveSpeed`, Bool `Grounded`, and Int `Stance` parameters, a default locomotion BlendTree driven by `MoveSpeed`, and valid Idle, Walk, and Run clips.
 - This is a validation improvement, not proof that the current downloaded GLB/FBX models pass. The actual imported avatars, clip retargeting, stance transitions, weapon-holding poses, and animation playback still require Unity import/runtime validation after the Unity license gate is available.
+
+## Player loadout and 100-slot scene validation (2026-12-25)
+
+- Scene validation now requires the weapon input bridge, radio transmitter, camouflage shop, account cosmetics and building-interior components on the network player prefab.
+- The validator requires the server-authoritative weapon muzzle transform and all four player weapon visuals: assault rifle, DMR, shotgun and generated Makarov PM.
+- The validator now checks that the scene contains an OnlineSessionController configured for 100 places, connection approval is enabled, and the NGO tick rate is at least 30 Hz.
+- GitHub Actions run #403 (ID `51727802639`, commit `3c3126aec7fdba946601ee4a32428cad2b7a9097`) passed the free-asset acquisition and syntax-only validation stages. The free asset artifact was published (56,846,888 bytes; SHA-256 `8d3cbb5717b388961e9ceff743c9d37b349af92ccc4db0edc5299b6159955ba4`). The Unity job is still subject to the missing `UNITY_LICENSE` gate; no Unity import, scene validation, APK build, dedicated-server build, or multiplayer load test is claimed.

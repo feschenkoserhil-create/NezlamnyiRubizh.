@@ -68,6 +68,21 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Request Android microphone permission for squad radio
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("BabylonGame/android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text(encoding="utf-8")
+          for permission in ("android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"):
+              line = f'<uses-permission android:name="{permission}" />'
+              if line not in content:
+                  content = content.replace("<application", line + "\\n    <application", 1)
+          manifest.write_text(content, encoding="utf-8")
+          PY
+
       - name: Build Android debug APK
         run: |
           cd android

@@ -78,6 +78,25 @@ namespace NezlamnyiRubizh.EditorTools
                     errors.Add("Required CC0 PBR ground texture is missing or failed to import: " + texturePath);
             }
 
+            foreach (string materialPath in new[]
+            {
+                "Assets/Game/GeneratedMaterials/TacticalGround.mat",
+                "Assets/Game/GeneratedMaterials/Road_Asphalt.mat",
+                "Assets/Game/GeneratedMaterials/Road_GravelShoulder.mat"
+            })
+            {
+                Material pbrMaterial = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+                if (pbrMaterial == null)
+                    errors.Add("Required PBR world material is missing: " + materialPath);
+                else
+                {
+                    if (pbrMaterial.GetTexture("_BaseMap") == null)
+                        errors.Add("PBR material has no albedo texture: " + materialPath);
+                    if (pbrMaterial.GetTexture("_BumpMap") == null)
+                        errors.Add("PBR material has no normal map: " + materialPath);
+                }
+            }
+
             TacticalRegionCatalog catalog = AssetDatabase.LoadAssetAtPath<TacticalRegionCatalog>(
                 "Assets/Game/Regions/TacticalRegionCatalog.asset");
             if (catalog == null)

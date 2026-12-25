@@ -114,8 +114,12 @@ namespace NezlamnyiRubizh.EditorTools
                     bush.transform.localScale = new Vector3(size * 1.4f, size, size * 1.2f);
                     bush.GetComponent<Renderer>().sharedMaterial =
                         (i % 4 == 0) ? dryBrushMaterial : brushMaterial;
-                    SphereCollider sphere = bush.GetComponent<SphereCollider>();
-                    sphere.radius = 0.5f;
+                    // Decorative brush is visual-only: avoid hundreds of tiny
+                    // colliders competing with player, vehicle and projectile physics.
+                    Collider brushCollider = bush.GetComponent<Collider>();
+                    if (brushCollider != null) UnityEngine.Object.DestroyImmediate(brushCollider);
+                    GameObjectUtility.SetStaticEditorFlags(bush,
+                        StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
                     bushCount++;
                 }
 
@@ -138,6 +142,8 @@ namespace NezlamnyiRubizh.EditorTools
                     float sz = 0.8f + (float)rng.NextDouble() * 1.4f;
                     rock.transform.localScale = new Vector3(sx, sy, sz);
                     rock.GetComponent<Renderer>().sharedMaterial = rockMaterial;
+                    GameObjectUtility.SetStaticEditorFlags(rock,
+                        StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
                     rockCount++;
                 }
             }
@@ -231,6 +237,8 @@ namespace NezlamnyiRubizh.EditorTools
             collider.center = new Vector3(0f, 2.1f, 0f);
             collider.radius = 0.28f;
             collider.height = 4.2f;
+            GameObjectUtility.SetStaticEditorFlags(tree,
+                StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
         }
 
         private static Mesh LoadOrCreateTreeMesh()

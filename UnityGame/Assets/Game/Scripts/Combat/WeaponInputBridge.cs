@@ -3,21 +3,27 @@ using UnityEngine;
 namespace NezlamnyiRubizh.Combat
 {
     /// <summary>
-    /// Routes player input to the authoritative network weapon when present.
-    /// The legacy InfantryWeapon is retained only as a local/offline prototype.
+    /// Routes all player weapon input exclusively through the server-authoritative
+    /// network weapon. There is deliberately no local/offline combat fallback.
     /// </summary>
+    [RequireComponent(typeof(NetworkInfantryWeapon))]
     public sealed class WeaponInputBridge : MonoBehaviour
     {
         [SerializeField] private NetworkInfantryWeapon networkWeapon;
-        [SerializeField] private InfantryWeapon localWeapon;
         private bool fireHeld;
+
         public bool IsLocalOwner => networkWeapon != null &&
             networkWeapon.IsSpawned && networkWeapon.IsOwner;
 
         private void Awake()
         {
-            if (networkWeapon == null) networkWeapon = GetComponentInChildren<NetworkInfantryWeapon>();
-            if (localWeapon == null) localWeapon = GetComponentInChildren<InfantryWeapon>();
+            if (networkWeapon == null)
+                networkWeapon = GetComponent<NetworkInfantryWeapon>();
+            if (networkWeapon == null)
+            {
+                Debug.LogError("[Nezlamnyi Rubizh] WeaponInputBridge requires NetworkInfantryWeapon; local combat is disabled.", this);
+                enabled = false;
+            }
         }
 
         private void Update()
@@ -28,26 +34,24 @@ namespace NezlamnyiRubizh.Combat
 
         public void SetFire(bool held)
         {
-            fireHeld = held;
-            if (networkWeapon == null) localWeapon?.SetTrigger(held);
+            fireHeld = held && IsLocalOwner;
         }
 
         public void Reload()
         {
-            if (networkWeapon != null) networkWeapon.RequestReload();
-            else localWeapon?.Reload();
+            if (IsLocalOwner)
+                networkWeapon.RequestReload();
         }
 
         public void FireOnce()
         {
-            if (networkWeapon != null) networkWeapon.RequestFire();
-            else localWeapon?.TryFire();
+            if (IsLocalOwner)
+                networkWeapon.RequestFire();
         }
 
         private void OnDisable()
         {
             fireHeld = false;
-            localWeapon?.SetTrigger(false);
         }
     }
 }

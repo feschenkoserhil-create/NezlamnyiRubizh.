@@ -14,31 +14,51 @@ namespace NezlamnyiRubizh.World
     }
 
     /// <summary>
-    /// Deterministic shared weather: all clients derive the same weather window
-    /// from the Netcode server clock. Effects are local visuals, not network objects.
+    /// Deterministic shared weather. All clients derive the same weather and
+    /// lightning schedule from Netcode server time; particle effects stay local.
     /// </summary>
     public sealed class NetworkWeatherController : MonoBehaviour
     {
         [SerializeField, Min(60f)] private float weatherWindowSeconds = 420f;
-        [SerializeField, Min(0f)] private float transitionSeconds = 18f;
-        [SerializeField] private float clearFogDensity = 0.00035f;
-        [SerializeField] private float rainFogDensity = 0.0012f;
-        [SerializeField] private float stormFogDensity = 0.0021f;
+        [SerializeField, Min(0f)] private float transitionSeconds = 24f;
+        [SerializeField, Min(0f)] private float clearFogDensity = 0.00025f;
+        [SerializeField, Min(0f)] private float overcastFogDensity = 0.00065f;
+        [SerializeField, Min(0f)] private float rainFogDensity = 0.0011f;
+        [SerializeField, Min(0f)] private float stormFogDensity = 0.0018f;
+        [SerializeField, Min(0f)] private float snowFogDensity = 0.0012f;
         [SerializeField] private Color clearFog = new Color(0.56f, 0.59f, 0.58f);
         [SerializeField] private Color stormFog = new Color(0.19f, 0.23f, 0.29f);
+        [SerializeField, Min(0f)] private float rainParticlesPerSecond = 520f;
+        [SerializeField, Min(0f)] private float snowParticlesPerSecond = 150f;
 
         private ParticleSystem precipitation;
         private WindZone wind;
-        private Light sun;
-        private float lastLightningTime = -100f;
+        private Light lightningFlash;
+        private Camera activeCamera;
         private WorldWeather currentWeather;
+        private WorldWeather previousWeather;
+        private float transitionStartedAt;
+        private float currentFogDensity;
+        private Color currentFogColor;
+        private float currentWind;
+        private float currentPrecipitation;
+        private Color currentParticleColor;
+        private double nextLightningAt;
+        private double lightningEndsAt;
+        private long lightningWindow = long.MinValue;
 
         public WorldWeather CurrentWeather => currentWeather;
 
         private void Awake()
         {
-            sun = RenderSettings.sun;
+            currentFogDensity = clearFogDensity;
+            currentFogColor = clearFog;
+            currentParticleColor = new Color(0.72f, 0.82f, 0.95f, 0.58f);
+            currentWeather = WorldWeather.Clear;
+            previousWeather = WorldWeather.Clear;
+
             CreatePrecipitation();
+
             var windObject = new GameObject("WORLD WIND ZONE");
             windObject.transform.SetParent(transform, false);
             wind = windObject.AddComponent<WindZone>();
@@ -47,6 +67,14 @@ namespace NezlamnyiRubizh.World
             wind.windTurbulence = 0.1f;
             wind.windPulseMagnitude = 0.15f;
             wind.windPulseFrequency = 0.1f;
+
+            var flashObject = new GameObject("SYNCHRONIZED LIGHTNING FLASH");
+            flashObject.transform.SetParent(transform, false);
+            lightningFlash = flashObject.AddComponent<Light>();
+            lightningFlash.type = LightType.Directional;
+            lightningFlash.color = new Color(0.72f, 0.82f, 1f);
+            lightningFlash.intensity = 0f;
+            lightningFlash.shadows = LightShadows.None;
         }
 
         private void Update()
@@ -54,20 +82,26 @@ namespace NezlamnyiRubizh.World
             double sharedTime = NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening
                 ? NetworkManager.Singleton.ServerTime.Time
                 : Time.timeAsDouble;
+
             long window = (long)(sharedTime / weatherWindowSeconds);
-            float withinWindow = (float)((sharedTime % weatherWindowSeconds) / weatherWindowSeconds);
-            WorldWeather next = WeatherForWindow(window);
-            currentWeather = next;
-            float blend = transitionSeconds <= 0f ? 1f :
-                Mathf.Clamp01((float)((sharedTime % weatherWindowSeconds) / transitionSeconds));
-            ApplyWeather(next, blend, (float)sharedTime);
-            if (next == WorldWeather.Storm)
-                TryLightning((float)sharedTime, window);
+            WorldWeather target = WeatherForWindow(window);
+            if (target != currentWeather)
+            {
+                previousWeather = currentWeather;
+                currentWeather = target;
+                transitionStartedAt = (float)sharedTime;
+            }
+
+            float blend = transitionSeconds <= 0f
+                ? 1f
+                : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(((float)sharedTime - transitionStartedAt) / transitionSeconds));
+            ApplyWeather(target, blend);
+            UpdateLightning(sharedTime, window);
+            FollowCamera();
         }
 
         private static WorldWeather WeatherForWindow(long window)
         {
-            // Integer hash: identical on Android, desktop and dedicated server.
             unchecked
             {
                 uint value = (uint)window + 0x9E3779B9u;
@@ -86,110 +120,174 @@ namespace NezlamnyiRubizh.World
             }
         }
 
-        private void ApplyWeather(WorldWeather weather, float blend, float sharedTime)
+        private void ApplyWeather(WorldWeather weather, float blend)
         {
-            float fog = clearFogDensity;
-            Color fogColor = clearFog;
-            float windStrength = 0.15f;
-            float emission = 0f;
+            GetWeatherTargets(weather, out float targetFog, out Color targetFogColor,
+                out float targetWind, out float targetPrecipitation, out Color targetParticleColor);
+
+            // Start values are captured when the weather changes, so transitions
+            // are smooth even when two consecutive windows have very different weather.
+            if (blend <= 0.001f)
+                GetWeatherTargets(previousWeather, out currentFogDensity, out currentFogColor,
+                    out currentWind, out currentPrecipitation, out currentParticleColor);
+
+            currentFogDensity = Mathf.Lerp(currentFogDensity, targetFog, blend);
+            currentFogColor = Color.Lerp(currentFogColor, targetFogColor, blend);
+            currentWind = Mathf.Lerp(currentWind, targetWind, blend);
+            currentPrecipitation = Mathf.Lerp(currentPrecipitation, targetPrecipitation, blend);
+            currentParticleColor = Color.Lerp(currentParticleColor, targetParticleColor, blend);
+
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Exponential;
+            RenderSettings.fogDensity = currentFogDensity;
+            RenderSettings.fogColor = currentFogColor;
+
+            if (wind != null)
+            {
+                wind.windMain = currentWind;
+                wind.windTurbulence = weather == WorldWeather.Storm ? 0.9f * blend : currentWind * 0.35f;
+                wind.windPulseMagnitude = weather == WorldWeather.Storm ? 0.8f * blend : currentWind * 0.25f;
+            }
+
+            if (precipitation != null)
+            {
+                var main = precipitation.main;
+                main.startColor = currentParticleColor;
+                var emission = precipitation.emission;
+                emission.rateOverTime = currentPrecipitation;
+                var velocity = precipitation.velocityOverLifetime;
+                bool snow = weather == WorldWeather.Snow;
+                velocity.x = snow
+                    ? new ParticleSystem.MinMaxCurve(-2.4f, 2.4f)
+                    : new ParticleSystem.MinMaxCurve(weather == WorldWeather.Storm ? -3.5f : -0.7f,
+                        weather == WorldWeather.Storm ? 3.5f : 0.7f);
+                velocity.y = snow
+                    ? new ParticleSystem.MinMaxCurve(-1.5f, -0.25f)
+                    : new ParticleSystem.MinMaxCurve(-20f, -13f);
+                if (currentPrecipitation > 0.5f && !precipitation.isPlaying)
+                    precipitation.Play();
+                else if (currentPrecipitation <= 0.5f && precipitation.isPlaying)
+                    precipitation.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            }
+        }
+
+        private void GetWeatherTargets(WorldWeather weather, out float fog, out Color fogColor,
+            out float windStrength, out float emission, out Color particleColor)
+        {
+            fog = clearFogDensity;
+            fogColor = clearFog;
+            windStrength = 0.15f;
+            emission = 0f;
+            particleColor = new Color(0.72f, 0.82f, 0.95f, 0.58f);
+
             switch (weather)
             {
                 case WorldWeather.Overcast:
-                    fog = Mathf.Lerp(clearFogDensity, 0.0008f, blend);
+                    fog = overcastFogDensity;
+                    fogColor = new Color(0.48f, 0.52f, 0.55f);
                     windStrength = 0.35f;
-                    if (sun != null) sun.intensity = Mathf.Min(sun.intensity, 0.85f);
                     break;
                 case WorldWeather.Rain:
-                    fog = Mathf.Lerp(clearFogDensity, rainFogDensity, blend);
-                    fogColor = Color.Lerp(clearFog, new Color(0.35f, 0.40f, 0.45f), blend);
+                    fog = rainFogDensity;
+                    fogColor = new Color(0.35f, 0.40f, 0.45f);
                     windStrength = 0.65f;
-                    emission = 1f;
+                    emission = rainParticlesPerSecond;
                     break;
                 case WorldWeather.Fog:
-                    fog = Mathf.Lerp(clearFogDensity, 0.0032f, blend);
+                    fog = 0.0032f;
                     fogColor = new Color(0.48f, 0.51f, 0.54f);
                     windStrength = 0.08f;
                     break;
                 case WorldWeather.Storm:
-                    fog = Mathf.Lerp(clearFogDensity, stormFogDensity, blend);
-                    fogColor = Color.Lerp(clearFog, stormFog, blend);
+                    fog = stormFogDensity;
+                    fogColor = stormFog;
                     windStrength = 1.35f;
-                    emission = 1.6f;
+                    emission = rainParticlesPerSecond * 1.25f;
+                    particleColor = new Color(0.64f, 0.73f, 0.88f, 0.72f);
                     break;
                 case WorldWeather.Snow:
-                    fog = Mathf.Lerp(clearFogDensity, 0.0015f, blend);
+                    fog = snowFogDensity;
                     fogColor = new Color(0.72f, 0.77f, 0.82f);
                     windStrength = 0.8f;
-                    emission = 0.75f;
+                    emission = snowParticlesPerSecond;
+                    particleColor = new Color(0.94f, 0.97f, 1f, 0.92f);
                     break;
-            }
-
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Exponential;
-            RenderSettings.fogDensity = fog;
-            RenderSettings.fogColor = fogColor;
-            if (wind != null)
-            {
-                wind.windMain = windStrength;
-                wind.windTurbulence = weather == WorldWeather.Storm ? 0.9f : windStrength * 0.35f;
-                wind.windPulseMagnitude = weather == WorldWeather.Storm ? 0.8f : windStrength * 0.25f;
-            }
-            if (precipitation != null)
-            {
-                var main = precipitation.main;
-                main.startColor = weather == WorldWeather.Snow
-                    ? new Color(0.92f, 0.96f, 1f, 0.9f)
-                    : new Color(0.72f, 0.82f, 0.95f, 0.58f);
-                var emissionModule = precipitation.emission;
-                emissionModule.rateOverTime = emission * (weather == WorldWeather.Snow ? 95f : 260f);
-                if (emission > 0f && !precipitation.isPlaying) precipitation.Play();
-                if (emission <= 0f && precipitation.isPlaying) precipitation.Stop(true, ParticleSystemStopBehavior.StopEmitting);
-                var velocity = precipitation.velocityOverLifetime;
-                velocity.x = weather == WorldWeather.Storm ? new ParticleSystem.MinMaxCurve(-2.5f, 2.5f) : new ParticleSystem.MinMaxCurve(-0.7f, 0.7f);
-                velocity.y = weather == WorldWeather.Snow ? new ParticleSystem.MinMaxCurve(-1.2f, -0.35f) : new ParticleSystem.MinMaxCurve(-18f, -12f);
             }
         }
 
-        private void TryLightning(float sharedTime, long window)
+        private void UpdateLightning(double sharedTime, long window)
         {
-            float interval = 13f + (window % 7) * 2.1f;
-            if (sharedTime - lastLightningTime < interval) return;
-            lastLightningTime = sharedTime;
-            if (sun == null) return;
-            // Short synchronized visual flash; no damage or gameplay effect.
-            sun.intensity = Mathf.Max(sun.intensity, 2.1f);
+            if (window != lightningWindow)
+            {
+                lightningWindow = window;
+                uint hash = unchecked((uint)window * 747796405u + 2891336453u);
+                nextLightningAt = (window * (double)weatherWindowSeconds) + 12d + (hash % 17000u) / 1000d;
+                lightningEndsAt = 0d;
+            }
+
+            if (currentWeather == WorldWeather.Storm && sharedTime >= nextLightningAt)
+            {
+                lightningEndsAt = sharedTime + 0.22d;
+                uint hash = unchecked((uint)window * 277803737u + (uint)(nextLightningAt * 1000d));
+                nextLightningAt = sharedTime + 14d + (hash % 16000u) / 1000d;
+            }
+
+            if (lightningFlash != null)
+            {
+                float remaining = (float)(lightningEndsAt - sharedTime);
+                lightningFlash.intensity = remaining > 0f
+                    ? 3.2f * Mathf.Clamp01(remaining / 0.22f)
+                    : 0f;
+            }
+        }
+
+        private void FollowCamera()
+        {
+            if (activeCamera == null || !activeCamera.isActiveAndEnabled)
+                activeCamera = Camera.main;
+            if (activeCamera == null || precipitation == null) return;
+
+            Vector3 cameraPosition = activeCamera.transform.position;
+            precipitation.transform.position = new Vector3(cameraPosition.x, cameraPosition.y + 15f, cameraPosition.z);
         }
 
         private void CreatePrecipitation()
         {
             var go = new GameObject("LOCAL RAIN AND SNOW PARTICLES");
             go.transform.SetParent(transform, false);
-            go.transform.localPosition = new Vector3(0f, 12f, 0f);
             precipitation = go.AddComponent<ParticleSystem>();
+
             var main = precipitation.main;
             main.loop = true;
             main.playOnAwake = false;
-            main.maxParticles = 1800;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(1.0f, 1.8f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(12f, 20f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.055f);
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 2200;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.0f, 1.9f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(12f, 21f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.06f);
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+
             var shape = precipitation.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(38f, 1f, 38f);
+            shape.scale = new Vector3(42f, 1f, 42f);
+
             var emission = precipitation.emission;
             emission.rateOverTime = 0f;
+
             var velocity = precipitation.velocityOverLifetime;
             velocity.enabled = true;
-            velocity.y = new ParticleSystem.MinMaxCurve(-16f, -11f);
+            velocity.y = new ParticleSystem.MinMaxCurve(-18f, -12f);
+
             var renderer = precipitation.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode = ParticleSystemRenderMode.Stretch;
             renderer.lengthScale = 3f;
             renderer.velocityScale = 0.05f;
-            var material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit") ??
-                                        Shader.Find("Particles/Standard Unlit"));
-            material.name = "Weather_Precipitation_Unlit";
-            renderer.sharedMaterial = material;
+            Shader particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ??
+                                    Shader.Find("Particles/Standard Unlit");
+            if (particleShader != null)
+            {
+                var material = new Material(particleShader) { name = "Weather_Precipitation_Unlit" };
+                renderer.sharedMaterial = material;
+            }
         }
     }
 }

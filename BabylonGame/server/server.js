@@ -2,8 +2,22 @@ import {createServer} from "node:http";
 import {WebSocketServer} from "ws";
 import {randomUUID} from "node:crypto";
 const port=Number(process.env.PORT||7777),maxPlayers=100,clients=new Map();
-const http=createServer((req,res)=>{res.writeHead(200,{"content-type":"application/json"});res.end(JSON.stringify({game:"Nezlamnyi Rubizh",mode:"online-only",players:clients.size,maxPlayers}))});
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const http=createServer((req,res)=>{res.writeHead(200,{"content-type":"application/json","access-control-allow-origin":"*"});res.end(JSON.stringify({game:"Nezlamnyi Rubizh",mode:"online-only",players:[...clients.values()].filter(p=>p.joined).length,maxPlayers,protocol:1}))});
 const wss=new WebSocketServer({server:http,maxPayload:1024});
-function broadcast(){const players=[...clients.values()].map(p=>({id:p.id,x:p.x,z:p.z,yaw:p.yaw,faction:p.faction}));const packet=JSON.stringify({type:"state",players});for(const c of wss.clients)if(c.readyState===1)c.send(packet)}
-wss.on("connection",ws=>{if(clients.size>=maxPlayers){ws.send(JSON.stringify({type:"reject",reason:"Сервер заповнений"}));ws.close(1013);return}const p={id:randomUUID(),x:0,z:0,yaw:0,faction:"zsu",last:0,joined:false};clients.set(ws,p);ws.on("message",raw=>{const now=Date.now();if(now-p.last<40)return;p.last=now;let d;try{d=JSON.parse(raw.toString())}catch{return}if(d.type==="join"&&!p.joined&&d.protocol===1){p.joined=true;p.faction=d.faction==="occupier"?"occupier":"zsu";ws.send(JSON.stringify({type:"welcome",accepted:true,id:p.id,maxPlayers}));broadcast();return}if(!p.joined||d.type!=="move")return;const x=Number(d.x),z=Number(d.z),yaw=Number(d.yaw);if(![x,z,yaw].every(Number.isFinite)||Math.abs(x)>900||Math.abs(z)>900)return;const elapsed=Math.max(.04,(now-(p.lastMove||now-100))/1000),maxStep=9*elapsed+.8;if(Math.hypot(x-p.x,z-p.z)>maxStep)return;p.x=x;p.z=z;p.yaw=yaw;p.lastMove=now});ws.on("close",()=>{clients.delete(ws);broadcast()})});
+function send(ws,data){if(ws.readyState===1)ws.send(JSON.stringify(data))}
+function broadcast(){const players=[...clients.values()].filter(p=>p.joined).map(p=>({id:p.id,x:p.x,z:p.z,yaw:p.yaw,faction:p.faction,health:p.health,kills:p.kills,alive:p.alive}));const packet=JSON.stringify({type:"state",players});for(const c of wss.clients)if(c.readyState===1) c.send(packet)}
+function nearestTarget(shooter){let best=null,bestDist=38;for(const p of clients.values()){if(!p.joined||!p.alive||p.id===shooter.id||p.faction===shooter.faction)continue;const dx=p.x-shooter.x,dz=p.z-shooter.z,d=Math.hypot(dx,dz);if(d>bestDist)continue;const angle=Math.atan2(dx,dz),diff=Math.atan2(Math.sin(angle-shooter.yaw),Math.cos(angle-shooter.yaw));if(Math.abs(diff)>.105)continue;if(d<bestDist){best=p;bestDist=d}}return best}
+wss.on("connection",ws=>{if(clients.size>=maxPlayers){send(ws,{type:"reject",reason:"Сервер заповнений"});ws.close(1013);return}
+const p={id:randomUUID(),x:0,z:0,yaw:0,faction:"zsu",health:100,kills:0,ammo:30,alive:true,joined:false,lastMessage:0,lastMove:0,lastShot:0};
+clients.set(ws,p);
+ws.on("message",raw=>{const now=Date.now();if(now-p.lastMessage<25)return;p.lastMessage=now;let d;try{d=JSON.parse(raw.toString())}catch{return}
+if(d.type==="join"&&!p.joined&&d.protocol===1){p.joined=true;p.faction=d.faction==="occupier"?"occupier":"zsu";send(ws,{type:"welcome",accepted:true,id:p.id,maxPlayers,health:p.health,ammo:p.ammo});broadcast();return}
+if(!p.joined)return;
+if(d.type==="move"&&p.alive){const x=Number(d.x),z=Number(d.z),yaw=Number(d.yaw);if(![x,z,yaw].every(Number.isFinite)||Math.abs(x)>900||Math.abs(z)>900)return;const elapsed=Math.max(.04,(now-(p.lastMove||now-100))/1000),maxStep=8.5*elapsed+.7;if(Math.hypot(x-p.x,z-p.z)>maxStep)return;p.x=x;p.z=z;p.yaw=yaw;p.lastMove=now;return}
+if(d.type==="fire"&&p.alive){if(now-p.lastShot<280||p.ammo<=0)return;p.lastShot=now;p.ammo--;const target=nearestTarget(p);if(target){target.health=Math.max(0,target.health-34);if(target.health===0){target.alive=false;p.kills++;setTimeout(()=>{target.health=100;target.alive=true;target.x=0;target.z=0;},5000)}}send(ws,{type:"combat",health:p.health,ammo:p.ammo,kills:p.kills,hit:!!target});broadcast();return}
+if(d.type==="reload"&&p.alive){p.ammo=30;send(ws,{type:"combat",health:p.health,ammo:p.ammo,kills:p.kills,hit:false});}
+});
+ws.on("close",()=>{clients.delete(ws);broadcast()});
+});
 setInterval(broadcast,100);http.listen(port,"0.0.0.0",()=>console.log("Online-only 3D server listening on "+port));

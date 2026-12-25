@@ -30,6 +30,7 @@ namespace NezlamnyiRubizh.Player
         private Vector2 moveInput;
         private Vector2 lookInput;
         private float verticalVelocity;
+        private float consumableSpeedMultiplier = 1f;
         private bool sprintHeld;
         private bool jumpQueued;
         private float leanInput;
@@ -66,6 +67,7 @@ namespace NezlamnyiRubizh.Player
         public Vector2 CurrentMoveInput => moveInput;
         public bool CurrentSprintInput => sprintHeld && stance == SoldierStance.Standing;
         public float CurrentLeanInput => leanInput;
+        public void SetConsumableSpeedMultiplier(float value) => consumableSpeedMultiplier = Mathf.Clamp(value, 1f, 1.5f);
         public SoldierStance CurrentStance => stance;
         public void SetLeanInput(float value)
         {
@@ -195,7 +197,7 @@ namespace NezlamnyiRubizh.Player
             float speed = stance == SoldierStance.Prone ? proneSpeed :
                 stance == SoldierStance.Crouching ? crouchingSpeed :
                 stance == SoldierStance.Kneeling ? kneelingSpeed :
-                (sprintHeld ? sprintSpeed : walkSpeed);
+                (sprintHeld ? sprintSpeed : walkSpeed)) * consumableSpeedMultiplier;
             Vector3 velocity = wish * speed + Vector3.up * verticalVelocity;
             controller.Move(velocity * dt);
             if (animator != null)

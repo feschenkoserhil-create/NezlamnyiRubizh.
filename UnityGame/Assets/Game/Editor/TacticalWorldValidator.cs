@@ -64,6 +64,33 @@ namespace NezlamnyiRubizh.EditorTools
             if (Object.FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None).Length != 16)
                 errors.Add("Expected exactly 16 networked sector capture points.");
 
+            // Heavy vehicles must exist as actual networked, physics-driven 3D scene
+            // objects. A decorative mesh or an unregistered prefab is not sufficient.
+            foreach (string vehicleName in new[]
+            {
+                "ZSU_DRIVABLE_MAIN_BATTLE_TANK", "OCCUPIER_DRIVABLE_MAIN_BATTLE_TANK",
+                "ZSU_DRIVABLE_TRACKED_IFV", "OCCUPIER_DRIVABLE_TRACKED_IFV",
+                "ZSU_BM21_GRAD_3D", "OCCUPIER_BM21_GRAD_3D"
+            })
+            {
+                GameObject vehicleObject = GameObject.Find(vehicleName);
+                if (vehicleObject == null)
+                {
+                    errors.Add("Required faction heavy vehicle is missing from the playable scene: " + vehicleName);
+                    continue;
+                }
+                if (vehicleObject.GetComponent<NetworkObject>() == null)
+                    errors.Add("Heavy vehicle has no NetworkObject: " + vehicleName);
+                if (vehicleObject.GetComponent<NetworkVehicleController>() == null)
+                    errors.Add("Heavy vehicle is not player-drivable/network controlled: " + vehicleName);
+                if (vehicleObject.GetComponent<Rigidbody>() == null)
+                    errors.Add("Heavy vehicle has no Rigidbody physics: " + vehicleName);
+                if (vehicleObject.GetComponentInChildren<Renderer>(true) == null)
+                    errors.Add("Heavy vehicle has no 3D visual model: " + vehicleName);
+                if (vehicleObject.GetComponentsInChildren<WheelCollider>(true).Length < 6)
+                    errors.Add("Heavy vehicle has insufficient wheel/track colliders: " + vehicleName);
+            }
+
             foreach (string texturePath in new[]
             {
                 "Assets/Game/Textures/Ground/Grass002/Grass002_1K-JPG_Color.jpg",

@@ -14,6 +14,9 @@ on:
         type: string
 permissions:
   contents: read
+concurrency:
+  group: babylon-android-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   android-apk:
     runs-on: ubuntu-latest

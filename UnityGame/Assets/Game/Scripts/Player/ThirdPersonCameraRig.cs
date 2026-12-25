@@ -77,14 +77,24 @@ namespace NezlamnyiRubizh.Player
 
         private void OnGUI()
         {
-            if (!isActiveAndEnabled || !firstPerson || !aiming || localWeapon == null ||
-                localWeapon.SelectedWeapon != InfantryWeaponClass.Marksman) return;
+            if (!isActiveAndEnabled || !firstPerson || !aiming || localWeapon == null)
+                return;
+            InfantryWeaponClass weaponClass = localWeapon.SelectedWeapon;
+            if (weaponClass != InfantryWeaponClass.Marksman &&
+                weaponClass != InfantryWeaponClass.AssaultRifle) return;
 
             float centerX = Screen.width * 0.5f;
             float centerY = Screen.height * 0.5f;
             Color previous = GUI.color;
-            GUI.color = new Color(0.045f, 0.055f, 0.045f, 0.92f);
             Texture2D pixel = Texture2D.whiteTexture;
+            if (weaponClass == InfantryWeaponClass.AssaultRifle)
+            {
+                GUI.color = new Color(0.92f, 0.18f, 0.10f, 0.95f);
+                GUI.DrawTexture(new Rect(centerX - 2f, centerY - 2f, 4f, 4f), pixel);
+                GUI.color = previous;
+                return;
+            }
+            GUI.color = new Color(0.045f, 0.055f, 0.045f, 0.92f);
             GUI.DrawTexture(new Rect(centerX - 1f, centerY - 76f, 2f, 58f), pixel);
             GUI.DrawTexture(new Rect(centerX - 1f, centerY + 18f, 2f, 58f), pixel);
             GUI.DrawTexture(new Rect(centerX - 76f, centerY - 1f, 58f, 2f), pixel);

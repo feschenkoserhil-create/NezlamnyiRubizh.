@@ -66,6 +66,7 @@ namespace NezlamnyiRubizh.EditorTools
             SetBool(health, "destroyOnDeath", false);
 
             ThirdPersonMotor motor = root.AddComponent<ThirdPersonMotor>();
+            root.AddComponent<GroundImprintTrail>();
             var modelRoot = new GameObject("MODEL_ROOT");
             modelRoot.transform.SetParent(root.transform, false);
             modelRoot.transform.localPosition = Vector3.zero;

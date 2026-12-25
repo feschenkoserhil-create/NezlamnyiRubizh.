@@ -13,6 +13,10 @@ namespace NezlamnyiRubizh.EditorTools
         private const string Folder = "Assets/Game/GeneratedMaterials";
         private const string TexturePath = Folder + "/TacticalGround_Albedo.asset";
         private const string MaterialPath = Folder + "/TacticalGround.mat";
+        private const string GrassAlbedoPath =
+            "Assets/Game/Textures/Ground/Grass002/Grass002_1K-JPG_Color.jpg";
+        private const string GrassNormalPath =
+            "Assets/Game/Textures/Ground/Grass002/Grass002_1K-JPG_NormalGL.jpg";
         private const int TextureSize = 1024;
 
         public static void Apply(MeshRenderer renderer)
@@ -21,12 +25,17 @@ namespace NezlamnyiRubizh.EditorTools
             if (!AssetDatabase.IsValidFolder(Folder))
                 AssetDatabase.CreateFolder("Assets/Game", "GeneratedMaterials");
 
-            Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath);
+            Texture2D texture = LoadTexture(GrassAlbedoPath, false);
             if (texture == null)
             {
-                texture = BuildTexture();
-                AssetDatabase.CreateAsset(texture, TexturePath);
+                texture = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePath);
+                if (texture == null)
+                {
+                    texture = BuildTexture();
+                    AssetDatabase.CreateAsset(texture, TexturePath);
+                }
             }
+            Texture2D normalMap = LoadTexture(GrassNormalPath, true);
 
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
@@ -45,13 +54,69 @@ namespace NezlamnyiRubizh.EditorTools
 
             material.SetTexture("_BaseMap", texture);
             material.SetTexture("_MainTex", texture);
+            material.SetTextureScale("_BaseMap", new Vector2(480f, 480f));
+            material.SetTextureScale("_MainTex", new Vector2(480f, 480f));
             material.SetColor("_BaseColor", Color.white);
             material.color = Color.white;
+            material.SetFloat("_Smoothness", 0.12f);
+            if (normalMap != null)
+            {
+                material.SetTexture("_BumpMap", normalMap);
+                material.SetTextureScale("_BumpMap", new Vector2(480f, 480f));
+                material.SetFloat("_BumpScale", 0.55f);
+                material.EnableKeyword("_NORMALMAP");
+            }
+            else
+            {
+                material.DisableKeyword("_NORMALMAP");
+            }
             material.enableInstancing = true;
             EditorUtility.SetDirty(material);
             renderer.sharedMaterial = material;
             EditorUtility.SetDirty(renderer);
             AssetDatabase.SaveAssets();
+        }
+
+        private static Texture2D LoadTexture(string path, bool normalMap)
+        {
+            if (!System.IO.File.Exists(path)) return null;
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+
+            TextureImporter importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null)
+            {
+                bool changed = false;
+                TextureImporterType desiredType = normalMap
+                    ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                if (importer.textureType != desiredType)
+                {
+                    importer.textureType = desiredType;
+                    changed = true;
+                }
+                if (importer.sRGBTexture == normalMap)
+                {
+                    importer.sRGBTexture = !normalMap;
+                    changed = true;
+                }
+                if (importer.wrapMode != TextureWrapMode.Repeat)
+                {
+                    importer.wrapMode = TextureWrapMode.Repeat;
+                    changed = true;
+                }
+                if (importer.filterMode != FilterMode.Trilinear)
+                {
+                    importer.filterMode = FilterMode.Trilinear;
+                    changed = true;
+                }
+                if (importer.anisoLevel != 8)
+                {
+                    importer.anisoLevel = 8;
+                    changed = true;
+                }
+                if (changed) importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         }
 
         private static Texture2D BuildTexture()

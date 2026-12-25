@@ -25,6 +25,31 @@ namespace NezlamnyiRubizh.Combat
             EnsurePool();
         }
 
+
+        private void OnDisable()
+        {
+            // Coroutines stop when this component is disabled or its soldier is despawned.
+            // Reclaim detached casings here so pooled rigidbodies cannot remain as
+            // orphaned physics objects after a player leaves the session.
+            if (bodies == null || casings == null) return;
+            for (int i = 0; i < bodies.Length; i++)
+            {
+                Rigidbody body = bodies[i];
+                Transform shell = casings[i];
+                if (body == null || shell == null) continue;
+                generations[i]++;
+                body.velocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.isKinematic = true;
+                if (colliders != null && colliders[i] != null)
+                    colliders[i].enabled = false;
+                shell.SetParent(transform, false);
+                shell.localPosition = Vector3.zero;
+                shell.localRotation = Quaternion.identity;
+                shell.gameObject.SetActive(false);
+            }
+        }
+
         private void EnsurePool()
         {
             if (bodies != null) return;

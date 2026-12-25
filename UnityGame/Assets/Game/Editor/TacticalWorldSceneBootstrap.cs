@@ -166,17 +166,57 @@ namespace NezlamnyiRubizh.EditorTools
             var lighting = new GameObject("WORLD LIGHTING");
             var sun = lighting.AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.intensity = 1.15f;
-            lighting.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+            sun.intensity = 1.25f;
+            sun.color = new Color(1f, 0.94f, 0.82f);
+            sun.shadows = LightShadows.Soft;
+            sun.shadowStrength = 0.88f;
+            sun.shadowBias = 0.045f;
+            sun.shadowNormalBias = 0.35f;
+            lighting.transform.rotation = Quaternion.Euler(42f, -32f, 0f);
             RenderSettings.sun = sun;
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.42f, 0.48f, 0.56f);
-            RenderSettings.ambientEquatorColor = new Color(0.30f, 0.32f, 0.27f);
-            RenderSettings.ambientGroundColor = new Color(0.12f, 0.13f, 0.11f);
+
+            // A real procedural atmospheric sky replaces the flat default camera clear color.
+            // Keep the material as a project asset so it survives scene rebuilds and Android builds.
+            const string skyboxFolder = "Assets/Game/GeneratedMaterials";
+            if (!AssetDatabase.IsValidFolder(skyboxFolder))
+                AssetDatabase.CreateFolder("Assets/Game", "GeneratedMaterials");
+            const string skyboxPath = skyboxFolder + "/World_Atmospheric_Skybox.mat";
+            Material skybox = AssetDatabase.LoadAssetAtPath<Material>(skyboxPath);
+            Shader skyShader = Shader.Find("Skybox/Procedural");
+            if (skyShader != null)
+            {
+                if (skybox == null)
+                {
+                    skybox = new Material(skyShader) { name = "World_Atmospheric_Skybox" };
+                    AssetDatabase.CreateAsset(skybox, skyboxPath);
+                }
+                skybox.shader = skyShader;
+                if (skybox.HasProperty("_SunSize")) skybox.SetFloat("_SunSize", 0.035f);
+                if (skybox.HasProperty("_SunSizeConvergence")) skybox.SetFloat("_SunSizeConvergence", 6f);
+                if (skybox.HasProperty("_AtmosphereThickness")) skybox.SetFloat("_AtmosphereThickness", 1.15f);
+                if (skybox.HasProperty("_Exposure")) skybox.SetFloat("_Exposure", 1.12f);
+                if (skybox.HasProperty("_SkyTint")) skybox.SetColor("_SkyTint", new Color(0.72f, 0.79f, 0.88f));
+                if (skybox.HasProperty("_GroundColor")) skybox.SetColor("_GroundColor", new Color(0.22f, 0.24f, 0.21f));
+                EditorUtility.SetDirty(skybox);
+                RenderSettings.skybox = skybox;
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Skybox;
+                RenderSettings.ambientIntensity = 1f;
+                RenderSettings.defaultReflectionMode = UnityEngine.Rendering.DefaultReflectionMode.Skybox;
+                RenderSettings.reflectionIntensity = 0.7f;
+                RenderSettings.reflectionBounces = 1;
+            }
+            else
+            {
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+                RenderSettings.ambientSkyColor = new Color(0.42f, 0.48f, 0.56f);
+                RenderSettings.ambientEquatorColor = new Color(0.30f, 0.32f, 0.27f);
+                RenderSettings.ambientGroundColor = new Color(0.12f, 0.13f, 0.11f);
+                Debug.LogWarning("Procedural skybox shader is unavailable; using tri-light ambient fallback.");
+            }
             RenderSettings.fog = true;
             RenderSettings.fogColor = new Color(0.56f, 0.59f, 0.58f);
             RenderSettings.fogMode = FogMode.Exponential;
-            RenderSettings.fogDensity = 0.00045f;
+            RenderSettings.fogDensity = 0.00032f;
 
             var worldClockObject = new GameObject("NETWORK WORLD TIME - DAWN DAY DUSK NIGHT");
             var worldClock = worldClockObject.AddComponent<NetworkWorldTimeController>();

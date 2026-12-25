@@ -1,6 +1,11 @@
 name: Babylon Online 3D Android
 on:
   workflow_dispatch:
+    inputs:
+      game_server_url:
+        description: "Реальна публічна адреса WSS (wss://...)"
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -50,8 +55,19 @@ jobs:
       - name: Verify 3D world launches after online handshake
         working-directory: BabylonGame
         run: npm run test:browser
+      - name: Validate production game server address
+        env:
+          GAME_SERVER_URL: ${{ inputs.game_server_url }}
+        run: |
+          case "$GAME_SERVER_URL" in
+            wss://*) ;;
+            *) echo "A real public wss:// endpoint is required; refusing to package a fake or insecure address." >&2; exit 1 ;;
+          esac
+          echo "VITE_GAME_SERVER_URL=$GAME_SERVER_URL" >> "$GITHUB_ENV"
       - name: Build web bundle
         working-directory: BabylonGame
+        env:
+          VITE_GAME_SERVER_URL: ${{ inputs.game_server_url }}
         run: npm run build
       - name: Create Capacitor Android project
         working-directory: BabylonGame

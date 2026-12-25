@@ -505,10 +505,10 @@ namespace NezlamnyiRubizh.EditorTools
                 }
             }
 
-            if (importedModels < 30)
-                errors.Add("Expected the complete CC0 animation pack (at least 30 imported FBX files); found " + importedModels + ".");
-            if (importedClips < 30)
-                errors.Add("Expected at least 30 usable imported animation clips; found " + importedClips + ".");
+            if (importedModels != 15)
+                errors.Add("Expected exactly 15 selected gameplay-relevant CC0 animation FBX files; found " + importedModels + ".");
+            if (importedClips < 15)
+                errors.Add("Expected at least 15 usable imported animation clips; found " + importedClips + ".");
             if (!hasIdle) errors.Add("Retargeted CC0 animation pack has no Idle clip.");
             if (!hasWalk) errors.Add("Retargeted CC0 animation pack has no Walk clip.");
             if (!hasRun) errors.Add("Retargeted CC0 animation pack has no Run clip.");

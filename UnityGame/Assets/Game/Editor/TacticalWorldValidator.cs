@@ -543,6 +543,11 @@ namespace NezlamnyiRubizh.EditorTools
                     errors.Add("Required CC0 building LOD2 model is missing or failed to import: " + lowModelPath);
             }
 
+            if (Object.FindObjectsByType<NetworkWorldTimeController>(FindObjectsSortMode.None).Length != 1)
+                errors.Add("Expected exactly one shared network day/night controller.");
+            if (Object.FindObjectsByType<NetworkWeatherController>(FindObjectsSortMode.None).Length != 1)
+                errors.Add("Expected exactly one shared deterministic weather controller.");
+
             GameObject environment = GameObject.Find("TACTICAL FORESTS AND COVER");
             if (environment == null)
                 errors.Add("Procedural forest and sector cover environment is missing.");

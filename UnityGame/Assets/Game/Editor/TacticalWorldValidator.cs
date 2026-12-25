@@ -64,6 +64,20 @@ namespace NezlamnyiRubizh.EditorTools
             if (Object.FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None).Length != 16)
                 errors.Add("Expected exactly 16 networked sector capture points.");
 
+            foreach (string texturePath in new[]
+            {
+                "Assets/Game/Textures/Ground/Grass002/Grass002_1K-JPG_Color.jpg",
+                "Assets/Game/Textures/Ground/Grass002/Grass002_1K-JPG_NormalGL.jpg",
+                "Assets/Game/Textures/Ground/Ground002/Ground002_1K-JPG_Color.jpg",
+                "Assets/Game/Textures/Ground/Ground002/Ground002_1K-JPG_NormalGL.jpg",
+                "Assets/Game/Textures/Ground/Asphalt016/Asphalt016_1K-JPG_Color.jpg",
+                "Assets/Game/Textures/Ground/Asphalt016/Asphalt016_1K-JPG_NormalGL.jpg"
+            })
+            {
+                if (AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath) == null)
+                    errors.Add("Required CC0 PBR ground texture is missing or failed to import: " + texturePath);
+            }
+
             TacticalRegionCatalog catalog = AssetDatabase.LoadAssetAtPath<TacticalRegionCatalog>(
                 "Assets/Game/Regions/TacticalRegionCatalog.asset");
             if (catalog == null)

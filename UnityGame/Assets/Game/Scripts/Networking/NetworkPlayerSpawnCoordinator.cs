@@ -17,6 +17,7 @@ namespace NezlamnyiRubizh.Networking
         [SerializeField] private Transform[] occupierSpawnPoints;
         [SerializeField] private Transform fallbackSpawn;
         [SerializeField, Min(0f)] private float spawnLift = 0.15f;
+        [SerializeField, Min(0f)] private float enemySpawnSafetyRadius = 55f;
 
         private NetworkManager manager;
         private bool spawnConfigurationWarningLogged;
@@ -122,27 +123,55 @@ namespace NezlamnyiRubizh.Networking
                 ? zsuSpawnPoints : occupierSpawnPoints;
             if (points == null || points.Length == 0) return null;
 
-            // Pick the least occupied spawn to reduce player overlap.
-            int bestIndex = -1;
-            int bestCount = int.MaxValue;
+            // Prefer a spawn outside enemy sight/pressure, then minimize overlap.
+            // If every point is contested, choose the one farthest from the nearest enemy.
+            int bestSafeIndex = -1;
+            int bestFallbackIndex = -1;
+            int bestSafeOccupancy = int.MaxValue;
+            int bestFallbackOccupancy = int.MaxValue;
+            float bestFallbackEnemyDistance = -1f;
+            float safetyRadiusSquared = enemySpawnSafetyRadius * enemySpawnSafetyRadius;
+
             for (int i = 0; i < points.Length; i++)
             {
                 Transform candidate = points[i];
                 if (candidate == null) continue;
-                int count = 0;
+                int occupancy = 0;
+                float nearestEnemySquared = float.MaxValue;
+
                 foreach (NetworkClient client in manager.ConnectedClientsList)
                 {
-                    if (client.PlayerObject == null || !client.PlayerObject.IsSpawned) continue;
-                    if ((client.PlayerObject.transform.position - candidate.position).sqrMagnitude < 4f)
-                        count++;
+                    NetworkObject otherPlayer = client.PlayerObject;
+                    if (otherPlayer == null || !otherPlayer.IsSpawned) continue;
+                    float distanceSquared =
+                        (otherPlayer.transform.position - candidate.position).sqrMagnitude;
+                    if (distanceSquared < 4f) occupancy++;
+
+                    FactionIdentity otherIdentity = otherPlayer.GetComponent<FactionIdentity>();
+                    if (otherIdentity != null && otherIdentity.Faction != faction &&
+                        distanceSquared < nearestEnemySquared)
+                        nearestEnemySquared = distanceSquared;
                 }
-                if (count < bestCount)
+
+                bool safe = nearestEnemySquared >= safetyRadiusSquared;
+                if (safe && occupancy < bestSafeOccupancy)
                 {
-                    bestCount = count;
-                    bestIndex = i;
+                    bestSafeOccupancy = occupancy;
+                    bestSafeIndex = i;
+                }
+
+                if (nearestEnemySquared > bestFallbackEnemyDistance ||
+                    (Mathf.Approximately(nearestEnemySquared, bestFallbackEnemyDistance) &&
+                     occupancy < bestFallbackOccupancy))
+                {
+                    bestFallbackEnemyDistance = nearestEnemySquared;
+                    bestFallbackOccupancy = occupancy;
+                    bestFallbackIndex = i;
                 }
             }
-            return bestIndex >= 0 ? points[bestIndex] : null;
+
+            int selectedIndex = bestSafeIndex >= 0 ? bestSafeIndex : bestFallbackIndex;
+            return selectedIndex >= 0 ? points[selectedIndex] : null;
         }
     }
 }

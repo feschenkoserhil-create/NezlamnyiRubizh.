@@ -333,11 +333,15 @@ namespace NezlamnyiRubizh.Player
                 {
                     if (materials[i] == null) continue;
                     string slot = materials[i].name.ToLowerInvariant();
+                    // Match only explicit textile/uniform material names. A generic
+                    // Material_0 slot can cover skin, boots and weapons on combined GLBs,
+                    // so treating it as clothing would paint the entire soldier.
                     bool clothing = slot.Contains("cloth") || slot.Contains("uniform") ||
                         slot.Contains("fabric") || slot.Contains("shirt") || slot.Contains("pants") ||
                         slot.Contains("trouser") || slot.Contains("body") || slot.Contains("jacket") ||
-                        slot.Contains("camo") || slot.Contains("shirt") ||
-                        slot.Contains("dress") || slot.Contains("material_0");
+                        slot.Contains("camo") || slot.Contains("dress") || slot.Contains("snow") ||
+                        slot.Contains("knit") || slot.Contains("scarf") || slot.Contains("desert") ||
+                        slot.Contains("jungle") || slot.Contains("tie");
                     bool protectedPart = slot.Contains("skin") || slot.Contains("face") ||
                         slot.Contains("eye") || slot.Contains("boot") || slot.Contains("shoe") ||
                         slot.Contains("metal") || slot.Contains("weapon") || slot.Contains("helmet") ||

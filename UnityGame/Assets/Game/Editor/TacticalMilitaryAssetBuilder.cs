@@ -15,6 +15,8 @@ namespace NezlamnyiRubizh.EditorTools
     {
         private const string VehicleFolder = "Assets/Game/Models/Vehicles";
         private const string BuildingFolder = "Assets/Game/Models/Buildings";
+        private const string NatureFolder = "Assets/Game/Models/Nature";
+        private const string PropsFolder = "Assets/Game/Models/Props";
 
         public static void Build(TacticalWorldGenerator terrain)
         {
@@ -43,6 +45,28 @@ namespace NezlamnyiRubizh.EditorTools
             Add(terrain, "EarthFilledBarrier_LOD1.glb", "OCCUPIER_FIELD_BARRIER_01", 820f, 690f, 180f, 1f, BuildingFolder);
             Add(terrain, "EarthFilledBarrier_LOD1.glb", "OCCUPIER_FIELD_BARRIER_02", 818f, 688f, 270f, 1f, BuildingFolder);
             Add(terrain, "EarthFilledBarrier_LOD1.glb", "OCCUPIER_FIELD_BARRIER_03", 816f, 686f, 0f, 1f, BuildingFolder);
+            Add(terrain, "AircraftHangar_LOD1.glb", "AIRFIELD_HANGAR", -230f, -790f, 0f, 1f, BuildingFolder);
+            Add(terrain, "FireStation_LOD1.glb", "CITY_FIRE_STATION", 270f, 115f, 90f, 1f, BuildingFolder);
+            Add(terrain, "AbandonedFuelStation_LOD1.glb", "ABANDONED_ROADSIDE_FUEL_STATION", 430f, -235f, 145f, 1f, BuildingFolder);
+            Add(terrain, "WoodenCrate_LOD1.glb", "ZSU_SUPPLY_CRATE_01", -785f, -675f, 12f, 1f, PropsFolder);
+            Add(terrain, "WoodenCrate_LOD1.glb", "ZSU_SUPPLY_CRATE_02", -780f, -672f, 42f, 1f, PropsFolder);
+            Add(terrain, "WoodenCrate_LOD1.glb", "OCCUPIER_SUPPLY_CRATE_01", 785f, 675f, 192f, 1f, PropsFolder);
+            Add(terrain, "WoodenCrate_LOD1.glb", "OCCUPIER_SUPPLY_CRATE_02", 780f, 672f, 222f, 1f, PropsFolder);
+            // Distributed environment dressing, with LOD1 assets to limit mobile GPU cost.
+            Add(terrain, "LombardyPoplar_LOD1.glb", "POPLAR_ROAD_TREE_01", -500f, 300f, 0f, 1f, NatureFolder);
+            Add(terrain, "LombardyPoplar_LOD1.glb", "POPLAR_ROAD_TREE_02", -480f, 330f, 12f, 1f, NatureFolder);
+            Add(terrain, "LombardyPoplar_LOD1.glb", "POPLAR_ROAD_TREE_03", -460f, 360f, 350f, 1f, NatureFolder);
+            Add(terrain, "LombardyPoplar_LOD1.glb", "POPLAR_ROAD_TREE_04", 360f, 180f, 180f, 1f, NatureFolder);
+            Add(terrain, "LombardyPoplar_LOD1.glb", "POPLAR_ROAD_TREE_05", 380f, 210f, 190f, 1f, NatureFolder);
+            Add(terrain, "CommonJuniper_LOD1.glb", "JUNIPER_COVER_01", -720f, -430f, 20f, 1f, NatureFolder);
+            Add(terrain, "CommonJuniper_LOD1.glb", "JUNIPER_COVER_02", -690f, -410f, 120f, 1f, NatureFolder);
+            Add(terrain, "CommonJuniper_LOD1.glb", "JUNIPER_COVER_03", 710f, 430f, 220f, 1f, NatureFolder);
+            Add(terrain, "CommonJuniper_LOD1.glb", "JUNIPER_COVER_04", 680f, 410f, 320f, 1f, NatureFolder);
+            Add(terrain, "MossyGraniteRocks_LOD1.glb", "ROCK_COVER_01", -600f, 260f, 15f, 1f, NatureFolder);
+            Add(terrain, "MossyGraniteRocks_LOD1.glb", "ROCK_COVER_02", -560f, 280f, 95f, 1f, NatureFolder);
+            Add(terrain, "MossyGraniteRocks_LOD1.glb", "ROCK_COVER_03", 600f, -260f, 180f, 1f, NatureFolder);
+            Add(terrain, "MossyGraniteRocks_LOD1.glb", "ROCK_COVER_04", 560f, -280f, 260f, 1f, NatureFolder);
+            Debug.Log("[Nezlamnyi Rubizh] World dressing added: 3 distinct settlement buildings, 4 supply crates, 5 poplars, 4 juniper shrubs and 4 rock clusters. All use imported CC0 mobile LOD1 models.");
             Debug.Log("[Nezlamnyi Rubizh] Added symmetric static military bases: 4 heavy vehicles, 4 utility 4x4s, 2 helicopters, 2 recon drone props, 2 guard towers and 6 earth-filled barriers across both factions. Helicopters and drones remain static props until network flight controllers are implemented.");
             Debug.Log("[Nezlamnyi Rubizh] Added balanced static heavy-asset set: 4 ZSU vehicles, 4 opposing vehicles, 1 transport aircraft. Static colliders are enabled where mesh data is available; tracked and aircraft driving are not claimed.");
         }

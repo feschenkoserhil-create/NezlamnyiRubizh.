@@ -65,7 +65,10 @@ namespace NezlamnyiRubizh.EditorTools
                     float x = Mathf.Clamp(center.x + Mathf.Cos(angle) * radius, -990f, 990f);
                     float z = Mathf.Clamp(center.z + Mathf.Sin(angle) * radius, -990f, 990f);
                     Vector3 position = new Vector3(x, terrain.SampleHeight(x, z), z);
-                    int species = treeIndex % forestSpecies.Length;
+                    int speciesSlot = treeIndex % 12;
+                    int species = speciesSlot == 0 ? 0 : speciesSlot == 1 ? 1 :
+                        speciesSlot == 2 ? 2 : speciesSlot == 3 ? 3 :
+                        speciesSlot == 11 ? 4 : (speciesSlot % 2 == 0 ? 0 : 1);
                     float scale = species == 3
                         ? 0.72f + (float)rng.NextDouble() * 0.45f
                         : species == 4

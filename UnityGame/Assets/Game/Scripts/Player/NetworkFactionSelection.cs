@@ -38,8 +38,12 @@ namespace NezlamnyiRubizh.Player
 
         private void Update()
         {
-            if (!IsServer || factionLockedThisLife.Value || health == null ||
-                health.IsDead || Time.time < factionChoiceDeadline) return;
+            if (!IsServer || factionLockedThisLife.Value || Time.time < factionChoiceDeadline)
+                return;
+
+            // The choice window must close even if a prefab is missing CombatHealth.
+            // A missing health component must never grant unlimited faction switching.
+            if (health != null && health.IsDead) return;
             factionLockedThisLife.Value = true;
         }
 
@@ -110,8 +114,8 @@ namespace NezlamnyiRubizh.Player
             if (!IsServer || identity == null ||
                 rpcParams.Receive.SenderClientId != OwnerClientId ||
                 (factionLockedThisLife.Value && (health == null || !health.IsDead)) ||
-                (!factionLockedThisLife.Value && health != null && !health.IsDead &&
-                 Time.time >= factionChoiceDeadline)) return;
+                (!factionLockedThisLife.Value && Time.time >= factionChoiceDeadline &&
+                 (health == null || !health.IsDead))) return;
 
             CombatFaction requestedCombatFaction;
             if (requestedFaction == (byte)UnitBranch.ZSU || requestedFaction == (byte)UnitBranch.SBU)

@@ -1,10 +1,5 @@
 name: Babylon Online 3D Android
 on:
-  push:
-    branches: [babylon-online-3d]
-    paths:
-      - "BabylonGame/**"
-      - ".github/workflows/babylon-android-build.yml"
   workflow_dispatch:
     inputs:
       game_server_url:

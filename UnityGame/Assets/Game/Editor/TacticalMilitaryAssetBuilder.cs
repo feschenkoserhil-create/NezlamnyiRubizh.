@@ -44,7 +44,6 @@ namespace NezlamnyiRubizh.EditorTools
             Add(terrain, "EarthFilledBarrier_LOD1.glb", "OCCUPIER_FIELD_BARRIER_02", 818f, 688f, 270f, 1f, BuildingFolder);
             Add(terrain, "EarthFilledBarrier_LOD1.glb", "OCCUPIER_FIELD_BARRIER_03", 816f, 686f, 0f, 1f, BuildingFolder);
             Add(terrain, "AircraftHangar_LOD1.glb", "AIRFIELD_HANGAR", -230f, -790f, 0f, 1f, BuildingFolder);
-            Add(terrain, "FireStation_LOD1.glb", "CITY_FIRE_STATION", 270f, 115f, 90f, 1f, BuildingFolder);
             Add(terrain, "AbandonedFuelStation_LOD1.glb", "ABANDONED_ROADSIDE_FUEL_STATION", 430f, -235f, 145f, 1f, BuildingFolder);
             Add(terrain, "WoodenCrate_LOD1.glb", "ZSU_SUPPLY_CRATE_01", -785f, -675f, 12f, 1f, PropsFolder);
             Add(terrain, "WoodenCrate_LOD1.glb", "ZSU_SUPPLY_CRATE_02", -780f, -672f, 42f, 1f, PropsFolder);
@@ -88,7 +87,7 @@ namespace NezlamnyiRubizh.EditorTools
             Add(terrain, "WoodenCrate_LOD1.glb", "OCCUPIER_FORWARD_SUPPLY_CRATE", 355f, 640f, 198f, 0.9f, PropsFolder);
             Add(terrain, "WoodenCrate_LOD1.glb", "ZSU_HIGHWAY_SUPPLY_CRATE", -820f, 130f, 32f, 0.85f, PropsFolder);
             Add(terrain, "WoodenCrate_LOD1.glb", "OCCUPIER_HIGHWAY_SUPPLY_CRATE", 820f, -130f, 212f, 0.85f, PropsFolder);
-            Debug.Log("[Nezlamnyi Rubizh] World dressing added: 3 distinct settlement buildings, 4 supply crates, 5 poplars, 4 juniper shrubs and 4 rock clusters. All use imported CC0 mobile LOD1 models.");
+            Debug.Log("[Nezlamnyi Rubizh] World dressing added: military hangar, abandoned fuel station, guard towers, barriers, supply crates, imported European trees, juniper shrubs and rock clusters. All use imported CC0 mobile LOD1 models.");
             Debug.Log("[Nezlamnyi Rubizh] Added symmetric static military bases: 4 heavy vehicles, 4 utility 4x4s, 2 helicopters, 2 recon drone props, 2 guard towers and 6 earth-filled barriers across both factions. Helicopters and drones remain static props until network flight controllers are implemented.");
             Debug.Log("[Nezlamnyi Rubizh] Added balanced static heavy-asset set: 4 ZSU vehicles, 4 opposing vehicles, 1 transport aircraft. Static colliders are enabled where mesh data is available; tracked and aircraft driving are not claimed.");
         }

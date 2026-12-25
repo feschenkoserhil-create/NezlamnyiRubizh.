@@ -18,7 +18,7 @@ namespace NezlamnyiRubizh.AI
     /// It deliberately does not fake weapon damage: firing remains owned by the
     /// server-authoritative weapon/combat system.
     /// </summary>
-    [RequireComponent(typeof(NetworkObject), typeof(NavMeshAgent))]
+    [RequireComponent(typeof(NetworkObject), typeof(NetworkTransform), typeof(NavMeshAgent))]
     public sealed class NetworkTacticalNpcBrain : NetworkBehaviour
     {
         [Header("Perception")]
@@ -57,7 +57,11 @@ namespace NezlamnyiRubizh.AI
             faction = GetComponent<FactionIdentity>();
             health = GetComponent<CombatHealth>();
             agent.updateRotation = true;
+            agent.updatePosition = true;
             agent.stoppingDistance = 1.6f;
+            agent.autoBraking = true;
+            agent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
+            agent.avoidancePriority = Random.Range(35, 65);
             if (IsServer)
             {
                 squadAnchor = transform.position;
@@ -79,10 +83,10 @@ namespace NezlamnyiRubizh.AI
                 }
                 UpdateMovement();
             }
-            else if (target != null)
+            else
             {
-                // Clients use the replicated facing point; position replication is
-                // supplied by NetworkTransform on the NPC prefab.
+                // Target selection is server-only, so client-side target is always
+                // null. Remote facing must use the replicated look point.
                 Vector3 flat = replicatedLookPoint.Value - transform.position;
                 flat.y = 0f;
                 if (flat.sqrMagnitude > 0.5f)

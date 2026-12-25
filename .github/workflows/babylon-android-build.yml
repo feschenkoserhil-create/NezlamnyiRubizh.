@@ -1,0 +1,57 @@
+name: Babylon Online 3D Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [babylon-online-3d]
+    paths: ["BabylonGame/**",".github/workflows/babylon-android-build.yml"]
+permissions:
+  contents: read
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm, cache-dependency-path: BabylonGame/package.json}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "21"}
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Install web dependencies
+        working-directory: BabylonGame
+        run: npm install
+      - name: Download CC-BY/CC0 3D models
+        working-directory: BabylonGame
+        run: |
+          set -euo pipefail
+          mkdir -p public/assets/soldiers
+          curl -fL --retry 3 https://vinish-models.pages.dev/soldiers/infantry-soldier.glb -o public/assets/soldiers/InfantrySoldier.glb
+          curl -fL --retry 3 https://vinish-models.pages.dev/soldiers/combat-medic.glb -o public/assets/soldiers/CombatMedic.glb
+          for f in public/assets/soldiers/*.glb; do test -s "$f"; test "$(od -An -tx1 -N4 "$f" | tr -d ' \\n')" = "676c5446"; done
+          mkdir -p public/assets/vehicles
+          curl -fL --retry 3 https://tevy.dev/models/military-utility-vehicle/v1/lod0.glb -o public/assets/vehicles/MilitaryUtilityVehicle.glb
+          curl -fL --retry 3 https://tevy.dev/models/tracked-infantry-fighting-vehicle/v1/lod1.glb -o public/assets/vehicles/TrackedIFV.glb
+          for f in public/assets/vehicles/*.glb; do test -s "$f"; test "$(od -An -tx1 -N4 "$f" | tr -d ' \\n')" = "676c5446"; done
+      - name: Build web bundle
+        working-directory: BabylonGame
+        run: npm run build
+      - name: Create Capacitor Android project
+        working-directory: BabylonGame
+        run: npx cap add android
+      - name: Build debug APK
+        working-directory: BabylonGame/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Verify APK
+        run: |
+          APK="BabylonGame/android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          file "$APK"
+          aapt dump badging "$APK" | grep "com.nezlamnyi.rubizh"
+          sha256sum "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Nezlamnyi-Rubizh-Online-3D-APK
+          path: BabylonGame/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

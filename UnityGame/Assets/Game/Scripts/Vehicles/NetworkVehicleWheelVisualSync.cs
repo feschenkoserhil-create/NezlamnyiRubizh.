@@ -29,7 +29,8 @@ namespace NezlamnyiRubizh.Vehicles
                 wheelMeshes = drive != null ? drive.WheelMeshes : null;
             if (wheelColliders == null || wheelColliders.Length == 0)
                 wheelColliders = drive != null
-                    ? Combine(drive.FrontWheels, drive.RearWheels) : null;
+                    ? Combine(drive.FrontWheels, drive.RearWheels,
+                        drive.LeftTrackWheels, drive.RightTrackWheels) : null;
             CacheBaseRotations();
         }
 
@@ -84,13 +85,19 @@ namespace NezlamnyiRubizh.Vehicles
                 baseRotations[i] = wheelMeshes[i] != null ? wheelMeshes[i].localRotation : Quaternion.identity;
         }
 
-        private static WheelCollider[] Combine(WheelCollider[] front, WheelCollider[] rear)
+        private static WheelCollider[] Combine(WheelCollider[] front, WheelCollider[] rear,
+            WheelCollider[] leftTrack, WheelCollider[] rightTrack)
         {
             int a = front != null ? front.Length : 0;
             int b = rear != null ? rear.Length : 0;
-            var result = new WheelCollider[a + b];
-            if (a > 0) front.CopyTo(result, 0);
-            if (b > 0) rear.CopyTo(result, a);
+            int c = leftTrack != null ? leftTrack.Length : 0;
+            int d = rightTrack != null ? rightTrack.Length : 0;
+            var result = new WheelCollider[a + b + c + d];
+            int offset = 0;
+            if (a > 0) { front.CopyTo(result, offset); offset += a; }
+            if (b > 0) { rear.CopyTo(result, offset); offset += b; }
+            if (c > 0) { leftTrack.CopyTo(result, offset); offset += c; }
+            if (d > 0) rightTrack.CopyTo(result, offset);
             return result;
         }
     }

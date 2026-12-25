@@ -59,16 +59,16 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   // Let the per-connection message throttle expire after the state packet.
   await new Promise(resolve=>setTimeout(resolve,50));
   // The server must accept plausible movement and reject a client-side teleport.
-  blue.ws.send(JSON.stringify({type:"move",x:-349.8,z:0,yaw:0}));
+  blue.ws.send(JSON.stringify({type:"move",x:-699.8,z:0,yaw:0}));
   await new Promise(resolve=>setTimeout(resolve,180));
   const moved=await waitForState(blue.ws);
   const movedPlayer=moved.players.find(p=>p.id===blue.data.id);
-  assert.ok(Math.abs(movedPlayer.x-(-349.8))<0.01);
+  assert.ok(Math.abs(movedPlayer.x-(-699.8))<0.01);
   blue.ws.send(JSON.stringify({type:"move",x:900,z:900,yaw:0}));
   await new Promise(resolve=>setTimeout(resolve,180));
   const afterTeleport=await waitForState(blue.ws);
   const protectedPlayer=afterTeleport.players.find(p=>p.id===blue.data.id);
-  assert.ok(Math.abs(protectedPlayer.x-(-349.8))<0.01);
+  assert.ok(Math.abs(protectedPlayer.x-(-699.8))<0.01);
   assert.ok(Math.abs(protectedPlayer.z)<0.01);
   // Repeated packets cannot exceed the server-side movement budget.
   const speedStart=protectedPlayer.x;

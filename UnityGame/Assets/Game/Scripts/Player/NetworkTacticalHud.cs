@@ -292,16 +292,33 @@ namespace NezlamnyiRubizh.Player
 
             if (nearestSector != null)
             {
-                string controllerName = nearestSector.Controller == (byte)CombatFaction.ZSU ? "ЗСУ" : "ОКУПАНТИ";
+                string controllerName = nearestSector.Controller == (byte)CombatFaction.ZSU
+                    ? "ЗСУ"
+                    : nearestSector.Controller == (byte)CombatFaction.Occupier
+                        ? "ОКУПАНТИ" : "НЕЙТРАЛЬНИЙ";
+                Vector3 sectorOffset = nearestSector.transform.position - transform.position;
+                float distance = sectorOffset.magnitude;
+                float bearing = Mathf.Repeat(
+                    Mathf.Atan2(sectorOffset.x, sectorOffset.z) * Mathf.Rad2Deg, 360f);
+                string compass = bearing < 22.5f || bearing >= 337.5f ? "Пн" :
+                    bearing < 67.5f ? "ПнСх" : bearing < 112.5f ? "Сх" :
+                    bearing < 157.5f ? "ПдСх" : bearing < 202.5f ? "Пд" :
+                    bearing < 247.5f ? "ПдЗх" : bearing < 292.5f ? "Зх" : "ПнЗх";
                 int progressPercent = Mathf.RoundToInt(nearestSector.Progress * 100f);
+                string pressure = nearestSector.Progress > 0.001f
+                    ? "  •  захоплення: " + progressPercent + "%"
+                    : "  •  без бою за сектор";
                 GUI.Label(new Rect(x + 12, y + 258, width - 24, 22),
                     "СЕКТОР: " + nearestSector.SectorName, headingStyle);
                 GUI.Label(new Rect(x + 12, y + 282, width - 24, 20),
-                    "Контроль: " + controllerName + "  •  тиск: " + progressPercent + "%", lineStyle);
+                    controllerName + "  •  " + compass + " " + Mathf.RoundToInt(bearing) +
+                    "°  •  " + Mathf.RoundToInt(distance) + " м", lineStyle);
+                GUI.Label(new Rect(x + 12, y + 302, width - 24, 20), pressure, lineStyle);
             }
             else
             {
-                GUI.Label(new Rect(x + 12, y + 270, width - 24, 20), "Поруч немає активного сектора", lineStyle);
+                GUI.Label(new Rect(x + 12, y + 270, width - 24, 20),
+                    "Поруч немає активного сектора", lineStyle);
             }
 
             float bottomY = y + height - 34f;

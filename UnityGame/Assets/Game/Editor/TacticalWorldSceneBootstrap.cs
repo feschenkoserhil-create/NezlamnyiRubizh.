@@ -4,6 +4,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Unity.AI.Navigation;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -227,6 +229,7 @@ namespace NezlamnyiRubizh.EditorTools
             // Weather is deterministic from the shared server clock, so every client
             // sees the same clear/overcast/rain/fog/storm/snow cycle.
             lighting.AddComponent<NetworkWeatherController>();
+            BuildCinematicPostProcessing();
 
             // Do not author a scene camera: the owner player prefab supplies the MainCamera.
             // This avoids duplicate camera renders and AudioListeners in multiplayer builds.
@@ -249,6 +252,82 @@ namespace NezlamnyiRubizh.EditorTools
 
 
 
+
+
+        private static void BuildCinematicPostProcessing()
+        {
+            const string folder = "Assets/Game/GeneratedMaterials";
+            const string path = folder + "/World_Cinematic_PostProcessing.asset";
+            if (!AssetDatabase.IsValidFolder(folder))
+                AssetDatabase.CreateFolder("Assets/Game", "GeneratedMaterials");
+
+            VolumeProfile profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                profile.name = "World_Cinematic_PostProcessing";
+                AssetDatabase.CreateAsset(profile, path);
+            }
+
+            Tonemapping tone = profile.components.Find(x => x is Tonemapping) as Tonemapping;
+            if (tone == null) tone = profile.Add<Tonemapping>(true);
+            tone.mode.overrideState = true;
+            tone.mode.value = TonemappingMode.ACES;
+
+            ColorAdjustments color = profile.components.Find(x => x is ColorAdjustments) as ColorAdjustments;
+            if (color == null) color = profile.Add<ColorAdjustments>(true);
+            color.postExposure.overrideState = true;
+            color.postExposure.value = 0.08f;
+            color.contrast.overrideState = true;
+            color.contrast.value = 12f;
+            color.saturation.overrideState = true;
+            color.saturation.value = 7f;
+            color.colorFilter.overrideState = true;
+            color.colorFilter.value = new Color(1f, 0.985f, 0.96f, 1f);
+
+            Bloom bloom = profile.components.Find(x => x is Bloom) as Bloom;
+            if (bloom == null) bloom = profile.Add<Bloom>(true);
+            bloom.threshold.overrideState = true;
+            bloom.threshold.value = 1.25f;
+            bloom.intensity.overrideState = true;
+            bloom.intensity.value = 0.18f;
+            bloom.scatter.overrideState = true;
+            bloom.scatter.value = 0.55f;
+            bloom.highQualityFiltering.overrideState = true;
+            bloom.highQualityFiltering.value = false;
+
+            Vignette vignette = profile.components.Find(x => x is Vignette) as Vignette;
+            if (vignette == null) vignette = profile.Add<Vignette>(true);
+            vignette.intensity.overrideState = true;
+            vignette.intensity.value = 0.16f;
+            vignette.smoothness.overrideState = true;
+            vignette.smoothness.value = 0.42f;
+            vignette.roundness.overrideState = true;
+            vignette.roundness.value = 0.85f;
+
+            FilmGrain grain = profile.components.Find(x => x is FilmGrain) as FilmGrain;
+            if (grain == null) grain = profile.Add<FilmGrain>(true);
+            grain.type.overrideState = true;
+            grain.type.value = FilmGrainLookup.Medium1;
+            grain.intensity.overrideState = true;
+            grain.intensity.value = 0.08f;
+            grain.response.overrideState = true;
+            grain.response.value = 0.72f;
+
+            ChromaticAberration aberration =
+                profile.components.Find(x => x is ChromaticAberration) as ChromaticAberration;
+            if (aberration == null) aberration = profile.Add<ChromaticAberration>(true);
+            aberration.intensity.overrideState = true;
+            aberration.intensity.value = 0.025f;
+
+            EditorUtility.SetDirty(profile);
+            var volumeObject = new GameObject("GLOBAL CINEMATIC POST PROCESSING");
+            Volume volume = volumeObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 10f;
+            volume.weight = 1f;
+            volume.sharedProfile = profile;
+        }
 
         private static void BuildConsumablePickups(Scene scene, TacticalWorldGenerator terrain)
         {

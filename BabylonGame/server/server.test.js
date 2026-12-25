@@ -65,4 +65,15 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.equal(health.maxPlayers,100);
   const missing=await fetch(base+"/not-a-route");
   assert.equal(missing.status,404);
+
+  // A new match starts from a clean state after the previous room empties.
+  blue.ws.close();
+  red.ws.close();
+  await new Promise(resolve=>setTimeout(resolve,120));
+  const restarted=await connect("zsu");
+  const freshState=await waitForState(restarted.ws);
+  assert.equal(freshState.match.phase,"active");
+  assert.equal(freshState.match.remaining,1200);
+  assert.deepEqual(freshState.match.tickets,{zsu:300,occupier:300});
+  assert.ok(freshState.sectors.every(sector=>sector.owner===null&&sector.progress===0));
 });

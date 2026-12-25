@@ -132,6 +132,12 @@ namespace NezlamnyiRubizh.EditorTools
             networkSerialized.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<VehicleInputBridge>();
             root.AddComponent<NetworkVehicleWheelVisualSync>();
+            NetworkVehicleTireDamage tireDamage = root.AddComponent<NetworkVehicleTireDamage>();
+            var tireSerialized = new SerializedObject(tireDamage);
+            WheelCollider[] allWheels = front.Concat(rear).ToArray();
+            SetArray(tireSerialized.FindProperty("wheels"), allWheels);
+            SetArray(tireSerialized.FindProperty("wheelMeshes"), wheelMeshes);
+            tireSerialized.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);

@@ -222,6 +222,30 @@ namespace NezlamnyiRubizh.EditorTools
 
             if (Object.FindObjectsByType<NetworkVehicleController>(FindObjectsSortMode.None).Length < 7)
                 errors.Add("Expected at least seven placed network vehicles (3 utility 4x4, 2 quad bikes, 1 dune buggy, 1 motorcycle with sidecar).");
+            GameObject authoredBuildings = GameObject.Find("AUTHORED URBAN AND INDUSTRIAL BUILDINGS");
+            if (authoredBuildings == null)
+                errors.Add("Authored CC0 city and industrial buildings are missing.");
+            else
+            {
+                int buildingCount = authoredBuildings.transform.childCount;
+                if (buildingCount != 35)
+                    errors.Add("Expected 35 authored city/industrial buildings; found " + buildingCount + ".");
+                int buildingColliders = authoredBuildings.GetComponentsInChildren<MeshCollider>(true).Length;
+                if (buildingColliders < 35)
+                    errors.Add("Expected collision meshes on authored buildings; found " + buildingColliders + ".");
+            }
+
+            foreach (string buildingModel in new[]
+            {
+                "ApartmentBlock", "PublicHousingSlab", "CornerShopBlock", "SteelWarehouse",
+                "FactoryHall", "VillageHouse", "AbandonedWarehouse"
+            })
+            {
+                string modelPath = "Assets/Game/Models/Buildings/" + buildingModel + ".glb";
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(modelPath) == null)
+                    errors.Add("Required CC0 building model is missing or failed to import: " + modelPath);
+            }
+
             GameObject environment = GameObject.Find("TACTICAL FORESTS AND COVER");
             if (environment == null)
                 errors.Add("Procedural forest and sector cover environment is missing.");

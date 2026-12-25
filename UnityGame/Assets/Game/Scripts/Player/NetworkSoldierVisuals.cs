@@ -19,6 +19,14 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private GameObject zsuFemale;
         [SerializeField] private GameObject occupierMale;
         [SerializeField] private GameObject occupierFemale;
+        [Header("Expanded faction roster (12 rigged variants per faction)")]
+        [SerializeField] private GameObject[] zsuVariants = new GameObject[12];
+        [SerializeField] private GameObject[] occupierVariants = new GameObject[12];
+        [Header("Faction uniform materials")]
+        [SerializeField] private Material zsuPixelMaterial;
+        [SerializeField] private Material zsuMulticamMaterial;
+        [SerializeField] private Material occupierFieldMaterial;
+        [SerializeField] private Material occupierMulticamMaterial;
         [SerializeField] private RuntimeAnimatorController soldierAnimatorController;
         [SerializeField] private GameObject rifleModel;
         [SerializeField] private GameObject marksmanModel;
@@ -38,6 +46,8 @@ namespace NezlamnyiRubizh.Player
         private readonly NetworkVariable<byte> bodyType = new NetworkVariable<byte>(
             (byte)SoldierBodyType.Male, NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<byte> appearanceVariant = new NetworkVariable<byte>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<float> replicatedMoveSpeed = new NetworkVariable<float>(
             0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<bool> replicatedGrounded = new NetworkVariable<bool>(
@@ -59,6 +69,7 @@ namespace NezlamnyiRubizh.Player
             new System.Collections.Generic.Dictionary<string, Material>();
 
         public SoldierBodyType BodyType => (SoldierBodyType)bodyType.Value;
+        public byte AppearanceVariant => appearanceVariant.Value;
 
         private void Awake()
         {
@@ -73,6 +84,15 @@ namespace NezlamnyiRubizh.Player
         {
             if (factionIdentity == null) factionIdentity = GetComponent<FactionIdentity>();
             bodyType.OnValueChanged += OnBodyTypeChanged;
+            appearanceVariant.OnValueChanged += OnAppearanceVariantChanged;
+            if (IsServer)
+            {
+                int rosterSize = factionIdentity.Faction == CombatFaction.ZSU
+                    ? (zsuVariants != null ? zsuVariants.Length : 0)
+                    : (occupierVariants != null ? occupierVariants.Length : 0);
+                if (rosterSize > 0)
+                    appearanceVariant.Value = (byte)(OwnerClientId % (ulong)rosterSize);
+            }
             if (weapon == null) weapon = GetComponent<NetworkInfantryWeapon>();
             if (weapon != null) weapon.WeaponClassChanged += OnWeaponClassChanged;
             replicatedMoveSpeed.OnValueChanged += OnReplicatedAnimationChanged;
@@ -85,6 +105,7 @@ namespace NezlamnyiRubizh.Player
         public override void OnNetworkDespawn()
         {
             bodyType.OnValueChanged -= OnBodyTypeChanged;
+            appearanceVariant.OnValueChanged -= OnAppearanceVariantChanged;
             if (weapon != null) weapon.WeaponClassChanged -= OnWeaponClassChanged;
             replicatedMoveSpeed.OnValueChanged -= OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged -= OnReplicatedGroundedChanged;
@@ -110,6 +131,29 @@ namespace NezlamnyiRubizh.Player
         }
 
         private void OnBodyTypeChanged(byte previous, byte current) => RefreshVisual();
+        private void OnAppearanceVariantChanged(byte previous, byte current) => RefreshVisual();
+
+        /// <summary>Owner requests one of the faction's approved appearance variants.</summary>
+        public void RequestAppearanceVariant(byte selected)
+        {
+            if (!IsSpawned) return;
+            int count = factionIdentity != null && factionIdentity.Faction == CombatFaction.ZSU
+                ? (zsuVariants != null ? zsuVariants.Length : 0)
+                : (occupierVariants != null ? occupierVariants.Length : 0);
+            if (selected >= count) return;
+            if (IsServer) appearanceVariant.Value = selected;
+            else SetAppearanceVariantRpc(selected);
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = true)]
+        private void SetAppearanceVariantRpc(byte selected, RpcParams rpcParams = default)
+        {
+            if (rpcParams.Receive.SenderClientId != OwnerClientId || factionIdentity == null) return;
+            int count = factionIdentity.Faction == CombatFaction.ZSU
+                ? (zsuVariants != null ? zsuVariants.Length : 0)
+                : (occupierVariants != null ? occupierVariants.Length : 0);
+            if (selected < count) appearanceVariant.Value = selected;
+        }
         private void OnWeaponClassChanged(InfantryWeaponClass selected) => AttachWeapon();
         private void OnFactionChanged(CombatFaction previous, CombatFaction current) => RefreshVisual();
         private void OnReplicatedAnimationChanged(float previous, float current) => ApplyReplicatedAnimation();
@@ -156,6 +200,47 @@ namespace NezlamnyiRubizh.Player
                 baseEuler.x, baseEuler.y, baseEuler.z - lean * leanAngle);
             activeVisual.transform.localPosition = localPosition +
                 activeVisual.transform.parent.InverseTransformDirection(transform.right) * (lean * leanOffset);
+        }
+
+        private void ApplyFactionUniformMaterial()
+        {
+            if (activeVisual == null || factionIdentity == null) return;
+            bool zsu = factionIdentity.Faction == CombatFaction.ZSU;
+            bool multicam = (appearanceVariant.Value % 2) == 1;
+            Material uniform = zsu
+                ? (multicam ? zsuMulticamMaterial : zsuPixelMaterial)
+                : (multicam ? occupierMulticamMaterial : occupierFieldMaterial);
+            if (uniform == null) return;
+
+            int assigned = 0;
+            foreach (Renderer renderer in activeVisual.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] materials = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    if (materials[i] == null) continue;
+                    string slot = materials[i].name.ToLowerInvariant();
+                    bool clothing = slot.Contains("cloth") || slot.Contains("uniform") ||
+                        slot.Contains("fabric") || slot.Contains("shirt") || slot.Contains("pants") ||
+                        slot.Contains("trouser") || slot.Contains("body") || slot.Contains("jacket") ||
+                        slot.Contains("camo") || slot.Contains("material_0");
+                    bool protectedPart = slot.Contains("skin") || slot.Contains("face") ||
+                        slot.Contains("eye") || slot.Contains("boot") || slot.Contains("shoe") ||
+                        slot.Contains("metal") || slot.Contains("weapon") || slot.Contains("helmet") ||
+                        slot.Contains("vest") || slot.Contains("pouch") || slot.Contains("gear");
+                    if (clothing && !protectedPart)
+                    {
+                        materials[i] = uniform;
+                        changed = true;
+                        assigned++;
+                    }
+                }
+                if (changed) renderer.sharedMaterials = materials;
+            }
+            if (assigned == 0)
+                Debug.LogWarning("No clothing material slots were recognised on " +
+                    activeVisual.name + ". Inspect this model's material names before approving its uniform.", activeVisual);
         }
 
         private void AttachFactionTape()
@@ -313,9 +398,13 @@ namespace NezlamnyiRubizh.Player
         {
             if (!IsSpawned || factionIdentity == null) return;
 
-            GameObject prefab = factionIdentity.Faction == CombatFaction.ZSU
-                ? (BodyType == SoldierBodyType.Male ? zsuMale : zsuFemale)
-                : (BodyType == SoldierBodyType.Male ? occupierMale : occupierFemale);
+            GameObject[] roster = factionIdentity.Faction == CombatFaction.ZSU ? zsuVariants : occupierVariants;
+            GameObject prefab = roster != null && roster.Length > 0 &&
+                appearanceVariant.Value < roster.Length ? roster[appearanceVariant.Value] :
+                (factionIdentity.Faction == CombatFaction.ZSU
+                    ? (BodyType == SoldierBodyType.Male ? zsuMale : zsuFemale)
+                    : (BodyType == CombatFaction.Occupier
+                        ? (BodyType == SoldierBodyType.Male ? occupierMale : occupierFemale) : null));
 
             if (activeVisual != null) Destroy(activeVisual);
             activeVisual = null;
@@ -336,6 +425,7 @@ namespace NezlamnyiRubizh.Player
             displayedLean = 0f;
             activeVisual.transform.localScale = localScale;
             activeAnimator = activeVisual.GetComponentInChildren<Animator>(true);
+            ApplyFactionUniformMaterial();
             AttachFactionTape();
             AttachWeapon();
             if (activeAnimator != null)

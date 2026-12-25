@@ -396,6 +396,8 @@ namespace NezlamnyiRubizh.EditorTools
                         }
                         if (factionMaterial.mainTexture == null)
                             errors.Add("Faction camouflage material has no 3D fabric texture: " + materialName);
+                        if (factionMaterial.GetTexture("_BumpMap") == null)
+                            errors.Add("Faction camouflage material is missing its fabric weave normal map: " + materialName);
                         if (!factionMaterials.Add(factionMaterial))
                             errors.Add("Faction camouflage slots must use four distinct materials; duplicate at " + materialName);
                     }

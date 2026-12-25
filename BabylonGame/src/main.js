@@ -5,7 +5,7 @@ import {SceneLoader} from "@babylonjs/core/Loading/sceneLoader.js";
 const $=id=>document.getElementById(id),canvas=$("world"),minimapContext=$("minimap").getContext("2d");
 const engine=new Engine(canvas,true,{antialias:false,powerPreference:"high-performance"});
 let scene=null,camera=null,localRoot=null,playerCollider=null,ws=null,online=false,localPlayerId=null,players=new Map(),vehicles=new Map(),sectorMarkers=new Map(),sectorMaterials={},activeVehicleId=null,yaw=0,pitch=.12,mx=0,my=0,sprint=false,lastSend=0,faction="zsu",weapon="ak74",health=100,ammo=30,kills=0,spawnX=0,spawnZ=0,soldierAnimations=[],activeAnimation="",latestPlayers=[],lastMinimap=0,audioContext=null,handshakeTimeout=null,pendingDisconnectMessage="";
-const serverInput=$("server");serverInput.value=localStorage.getItem("nr_online_server")||"";
+const serverInput=$("server");const configuredServer=import.meta.env.VITE_GAME_SERVER_URL||"";serverInput.value=localStorage.getItem("nr_online_server")||configuredServer;
 function status(s){$("net").textContent=s}
 function showError(s){$("notice").textContent=s}
 function makeMaterial(name,color){const m=new StandardMaterial(name,scene);m.diffuseColor=Color3.FromHexString(color);m.specularColor=new Color3(.07,.07,.07);return m}

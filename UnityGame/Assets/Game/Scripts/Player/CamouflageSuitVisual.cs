@@ -86,6 +86,13 @@ namespace NezlamnyiRubizh.Player
             }
         }
 
+        private void OnDestroy()
+        {
+            for (int i = 0; i < generatedMeshes.Count; i++)
+                if (generatedMeshes[i] != null) Destroy(generatedMeshes[i]);
+            generatedMeshes.Clear();
+        }
+
         private static Material GetSharedMaterial(byte suitId, int colorIndex, Color color)
         {
             string key = suitId + "_" + colorIndex;

@@ -201,6 +201,13 @@ namespace NezlamnyiRubizh.Player
                         matchDirector.Winner == MatchWinner.Occupier ? "ПЕРЕМОГА ОКУПАНТІВ" : "НІЧИЯ";
                     GUI.Label(new Rect(x + 12, y + 98, width - 24, 22), winnerText, headingStyle);
                 }
+                else
+                {
+                    string matchState = matchDirector.MatchActive
+                        ? "БОЙОВИЙ РАУНД АКТИВНИЙ"
+                        : "ОЧІКУВАННЯ ОБОХ СТОРІН";
+                    GUI.Label(new Rect(x + 12, y + 98, width - 24, 22), matchState, headingStyle);
+                }
             }
 
             int squad = -1;

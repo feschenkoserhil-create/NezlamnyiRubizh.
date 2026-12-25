@@ -73,6 +73,14 @@ namespace NezlamnyiRubizh.EditorTools
                 new Vector2(-470f, 145f));
             AddRadio(canvas.transform, "РАЦІЯ",
                 new Vector2(1f, 1f), new Vector2(-145f, -145f));
+            AddWeaponSelect(canvas.transform, "АВТОМАТ", NezlamnyiRubizh.Combat.InfantryWeaponClass.AssaultRifle,
+                new Vector2(1f, 1f), new Vector2(-145f, -285f));
+            AddWeaponSelect(canvas.transform, "DMR", NezlamnyiRubizh.Combat.InfantryWeaponClass.Marksman,
+                new Vector2(1f, 1f), new Vector2(-275f, -285f));
+            AddWeaponSelect(canvas.transform, "ДРОБОВИК", NezlamnyiRubizh.Combat.InfantryWeaponClass.Shotgun,
+                new Vector2(1f, 1f), new Vector2(-405f, -285f));
+            AddWeaponSelect(canvas.transform, "ПМ", NezlamnyiRubizh.Combat.InfantryWeaponClass.MakarovPM,
+                new Vector2(1f, 1f), new Vector2(-535f, -285f));
 
             GameObject vehicleGroup = new GameObject("VEHICLE_CONTROLS",
                 typeof(RectTransform), typeof(CanvasGroup));
@@ -136,6 +144,19 @@ namespace NezlamnyiRubizh.EditorTools
             AddLabel(go.transform, label);
         }
 
+
+        private static void AddWeaponSelect(Transform parent, string label,
+            NezlamnyiRubizh.Combat.InfantryWeaponClass weaponClass,
+            Vector2 anchor, Vector2 position)
+        {
+            GameObject go = MakeImage("ВИБІР ЗБРОЇ " + label, parent, anchor, anchor, position,
+                new Vector2(118f, 78f), new Color(0.12f, 0.18f, 0.15f, 0.78f));
+            TouchWeaponSelectButton button = go.AddComponent<TouchWeaponSelectButton>();
+            var so = new SerializedObject(button);
+            so.FindProperty("weaponClass").enumValueIndex = (int)weaponClass;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AddLabel(go.transform, label);
+        }
 
         private static void AddVehicle(Transform parent, string label, VehicleTouchAction action,
             Vector2 anchor, Vector2 position)

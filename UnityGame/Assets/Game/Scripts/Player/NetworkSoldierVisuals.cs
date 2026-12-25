@@ -75,6 +75,10 @@ namespace NezlamnyiRubizh.Player
             new System.Collections.Generic.List<GameObject>();
         private static readonly System.Collections.Generic.Dictionary<string, Material> equipmentMaterials =
             new System.Collections.Generic.Dictionary<string, Material>();
+        private static readonly System.Collections.Generic.Dictionary<string, Material> factionFabricMaterials =
+            new System.Collections.Generic.Dictionary<string, Material>();
+        private static readonly System.Collections.Generic.Dictionary<string, Texture2D> factionFabricTextures =
+            new System.Collections.Generic.Dictionary<string, Texture2D>();
         private static readonly System.Collections.Generic.Dictionary<string, Material> weaponDetailMaterials =
             new System.Collections.Generic.Dictionary<string, Material>();
         private static Material muzzleFlashMaterial;
@@ -473,8 +477,11 @@ namespace NezlamnyiRubizh.Player
             Color webbing = zsu ? new Color(0.12f, 0.16f, 0.11f) : new Color(0.15f, 0.14f, 0.13f);
             Color hard = new Color(0.075f, 0.085f, 0.075f);
             Color buckle = new Color(0.27f, 0.27f, 0.22f);
-            Material cloth = GetEquipmentMaterial(fabric);
-            Material straps = GetEquipmentMaterial(webbing);
+            // Faction kit uses a real tiled fabric pattern instead of a flat tint:
+            // pixel-block MM-14-inspired palette for ZSU and irregular woodland field
+            // palette for the opposing faction. Shared textures/materials keep draw cost low.
+            Material cloth = GetFactionFabricMaterial(zsu, false);
+            Material straps = GetFactionFabricMaterial(zsu, true);
             Material polymer = GetEquipmentMaterial(hard);
             Material hardware = GetEquipmentMaterial(buckle);
 
@@ -733,6 +740,81 @@ namespace NezlamnyiRubizh.Player
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             renderer.receiveShadows = true;
             equipmentVisuals.Add(part);
+        }
+
+        private static Material GetFactionFabricMaterial(bool zsu, bool webbing)
+        {
+            string key = (zsu ? "ZSU" : "FIELD") + (webbing ? "_WEBBING" : "_CLOTH");
+            if (factionFabricMaterials.TryGetValue(key, out Material cached) && cached != null)
+                return cached;
+
+            Texture2D texture;
+            if (!factionFabricTextures.TryGetValue(key, out texture) || texture == null)
+            {
+                const int size = 64;
+                const int cell = 8;
+                texture = new Texture2D(size, size, TextureFormat.RGBA32, false, true)
+                {
+                    name = "Runtime_" + key + "_FabricPattern",
+                    wrapMode = TextureWrapMode.Repeat,
+                    filterMode = FilterMode.Point,
+                    anisoLevel = 1
+                };
+
+                Color[] palette = zsu
+                    ? new[] {
+                        new Color(0.20f, 0.27f, 0.16f), new Color(0.34f, 0.37f, 0.22f),
+                        new Color(0.11f, 0.17f, 0.12f), new Color(0.43f, 0.40f, 0.27f),
+                        new Color(0.16f, 0.22f, 0.20f)
+                    }
+                    : new[] {
+                        new Color(0.24f, 0.25f, 0.17f), new Color(0.36f, 0.31f, 0.20f),
+                        new Color(0.13f, 0.16f, 0.12f), new Color(0.43f, 0.37f, 0.25f),
+                        new Color(0.20f, 0.22f, 0.16f)
+                    };
+
+                Color[] pixels = new Color[size * size];
+                for (int y = 0; y < size; y++)
+                {
+                    for (int x = 0; x < size; x++)
+                    {
+                        int gx = x / cell;
+                        int gy = y / cell;
+                        int hash = Mathf.Abs((gx * 73856093) ^ (gy * 19349663) ^ (zsu ? 83492791 : 297121507));
+                        int index;
+                        if (zsu)
+                        {
+                            // Small, hard-edged pixel blocks approximate MM-14 fabric scale.
+                            index = (hash ^ ((x / 2) * 83492791) ^ ((y / 2) * 297121507)) % palette.Length;
+                        }
+                        else
+                        {
+                            // Larger irregular patches for a subdued field/woodland textile.
+                            int patchX = (x + ((gy * 5 + gx * 3) % 11)) / 13;
+                            int patchY = (y + ((gx * 7 + gy * 2) % 9)) / 13;
+                            index = Mathf.Abs(hash ^ (patchX * 15485863) ^ (patchY * 32452843)) % palette.Length;
+                        }
+                        pixels[y * size + x] = palette[index];
+                    }
+                }
+                texture.SetPixels(pixels);
+                texture.Apply(false, true);
+                factionFabricTextures[key] = texture;
+            }
+
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            Material material = new Material(shader)
+            {
+                name = "Faction_Fabric_" + key,
+                color = Color.white,
+                mainTexture = texture,
+                enableInstancing = true
+            };
+            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", 0f);
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.12f);
+            factionFabricMaterials[key] = material;
+            return material;
         }
 
         private static Material GetEquipmentMaterial(Color color)

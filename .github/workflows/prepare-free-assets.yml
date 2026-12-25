@@ -25,9 +25,10 @@ jobs:
           SOLDIERS="UnityGame/Assets/Game/Models/Soldiers"
           WEAPONS="UnityGame/Assets/Game/Models/Weapons"
           VEHICLES="UnityGame/Assets/Game/Models/Vehicles"
+          NATURE="UnityGame/Assets/Game/Models/Nature"
           ANIMATIONS="UnityGame/Assets/Game/Animations/CC0"
           CREDITS="UnityGame/Assets/StreamingAssets"
-          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$ANIMATIONS" "$CREDITS"
+          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$NATURE" "$ANIMATIONS" "$CREDITS"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/infantry-soldier.glb" -o "$SOLDIERS/InfantrySoldier.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/combat-medic.glb" -o "$SOLDIERS/CombatMedic.glb"
           curl -fL --retry 3 "https://vinish-models.pages.dev/soldiers/radio-operator.glb" -o "$SOLDIERS/RadioOperator.glb"
@@ -40,6 +41,12 @@ jobs:
           curl -fL --retry 3 "https://tevy.dev/models/quad-bike/v1/lod0.glb" -o "$VEHICLES/QuadBike.glb"
           curl -fL --retry 3 "https://tevy.dev/models/dune-buggy/v1/lod0.glb" -o "$VEHICLES/DuneBuggy.glb"
           curl -fL --retry 3 "https://tevy.dev/models/sport-motorcycle/v1/lod0.glb" -o "$VEHICLES/SportMotorcycle.glb"
+          # Eastern/Central European forest species. LOD1 keeps the mobile mesh budget reasonable.
+          curl -fL --retry 3 "https://tevy.dev/models/scots-pine/v1/lod1.glb" -o "$NATURE/ScotsPine_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/norway-spruce/v1/lod1.glb" -o "$NATURE/NorwaySpruce_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/lombardy-poplar/v1/lod1.glb" -o "$NATURE/LombardyPoplar_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/common-juniper/v1/lod1.glb" -o "$NATURE/CommonJuniper_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/dead-spruce/v1/lod1.glb" -o "$NATURE/DeadSpruce_LOD1.glb"
           curl -fL --retry 3 "https://github.com/Kinemiq/free-game-animations/releases/download/v1.0/KinemIQ_Free_Animations_CC0_FBX.zip" -o /tmp/kinemiq-animations.zip
           echo "4ecea37e2117a762c8d2be10c7e0f06d9c7c9005af0f9caa64c8ce5d424efb0e  /tmp/kinemiq-animations.zip" | sha256sum -c -
           unzip -q /tmp/kinemiq-animations.zip -d "$ANIMATIONS"
@@ -79,7 +86,7 @@ jobs:
           PY
           echo "Selected soldier animation files:"
           find "$ANIMATIONS/FBX" -maxdepth 1 -type f -name '*.fbx' -printf '%f\n' | sort
-          for file in "$SOLDIERS"/*.glb "$WEAPONS"/*.glb "$VEHICLES"/*.glb; do
+          for file in "$SOLDIERS"/*.glb "$WEAPONS"/*.glb "$VEHICLES"/*.glb "$NATURE"/*.glb; do
             test -s "$file"
             size="$(wc -c < "$file")"
             test "$size" -gt 100000
@@ -98,6 +105,10 @@ jobs:
           CC0. Source: https://tevy.dev/models/
           Additional vehicles: Quad Bike, Dune Buggy, Sport Motorcycle by tevy.dev, CC0 1.0.
           Source: https://tevy.dev/models/
+
+          VEGETATION
+          Scots Pine, Norway Spruce, Lombardy Poplar, Common Juniper and Dead Spruce models by tevy.dev.
+          CC0 1.0. Pinned LOD1 GLB downloads from https://tevy.dev/models/
 
           HUMANOID ANIMATIONS
           KinemIQ Free Game Animations (15 selected gameplay-relevant soldier clips), CC0 1.0, source:

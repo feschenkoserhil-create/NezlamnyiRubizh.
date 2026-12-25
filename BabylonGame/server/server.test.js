@@ -41,6 +41,9 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.equal(state.players.length,2);
   assert.equal(state.vehicles.length,4);
   assert.equal(state.sectors.length,6);
+  assert.equal(state.match.phase,"active");
+  assert.equal(state.match.remaining,1200);
+  assert.deepEqual(state.match.tickets,{zsu:300,occupier:300});
 
   // Let the per-connection message throttle expire after the state packet.
   await new Promise(resolve=>setTimeout(resolve,50));

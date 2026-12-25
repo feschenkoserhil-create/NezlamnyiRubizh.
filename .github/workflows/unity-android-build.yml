@@ -209,9 +209,12 @@ jobs:
               doc = read_glb(path)
               node_names = {node.get("name", "").replace("_", "").replace("-", "").replace(" ", "").lower()
                             for node in doc.get("nodes", [])}
-              if "muzzle" not in node_names:
-                  raise SystemExit(f"Imported weapon is missing its authored muzzle socket: {filename}")
-              print(f"PASS authored weapon muzzle socket: {filename}")
+              missing_sockets = {"muzzle", "shelleject"} - node_names
+              if missing_sockets:
+                  raise SystemExit(
+                      f"Imported weapon is missing authored sockets {sorted(missing_sockets)}: {filename}"
+                  )
+              print(f"PASS authored muzzle and shell-ejection sockets: {filename}")
           print("PASS: GLB structure, all soldier skeletons/locomotion clips, weapon muzzle sockets, and game meshes")
           PY
           cat > "$CREDITS/THIRD_PARTY_NOTICES.txt" <<'EOF'

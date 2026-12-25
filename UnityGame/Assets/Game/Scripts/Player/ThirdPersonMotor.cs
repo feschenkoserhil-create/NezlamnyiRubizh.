@@ -197,7 +197,7 @@ namespace NezlamnyiRubizh.Player
             float speed = stance == SoldierStance.Prone ? proneSpeed :
                 stance == SoldierStance.Crouching ? crouchingSpeed :
                 stance == SoldierStance.Kneeling ? kneelingSpeed :
-                (sprintHeld ? sprintSpeed : walkSpeed) * consumableSpeedMultiplier;
+                (sprintHeld ? sprintSpeed * consumableSpeedMultiplier : walkSpeed);
             Vector3 velocity = wish * speed + Vector3.up * verticalVelocity;
             controller.Move(velocity * dt);
             if (animator != null)

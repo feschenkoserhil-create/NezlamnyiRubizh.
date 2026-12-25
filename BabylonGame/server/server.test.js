@@ -39,11 +39,14 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.notEqual(blue.data.id,red.data.id);
   const state=await waitForState(blue.ws);
   assert.equal(state.players.length,2);
-  assert.equal(state.vehicles.length,4);\n  assert.ok(state.vehicles.every(v=>v.health===v.maxHealth&&v.health>0));
+  assert.equal(state.vehicles.length,4);
+  assert.ok(state.vehicles.every(v=>v.health===v.maxHealth&&v.health>0));
   assert.equal(state.sectors.length,6);
   assert.equal(state.match.phase,"active");
   assert.equal(state.match.remaining,1200);
-  assert.deepEqual(state.match.tickets,{zsu:300,occupier:300});\n  assert.ok(Number.isInteger(state.world.minute)&&state.world.minute>=0&&state.world.minute<1440);\n  assert.ok(["clear","cloudy","rain","fog"].includes(state.world.weather));
+  assert.deepEqual(state.match.tickets,{zsu:300,occupier:300});
+  assert.ok(Number.isInteger(state.world.minute)&&state.world.minute>=0&&state.world.minute<1440);
+  assert.ok(["clear","cloudy","rain","fog"].includes(state.world.weather));
 
   // Let the per-connection message throttle expire after the state packet.
   await new Promise(resolve=>setTimeout(resolve,50));

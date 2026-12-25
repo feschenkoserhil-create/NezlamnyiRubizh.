@@ -75,8 +75,12 @@ namespace NezlamnyiRubizh.Player
             foreach (SectorCapturePoint point in points)
             {
                 if (point == null || !point.IsSpawned) continue;
-                float distance = Vector3.Distance(transform.position, point.transform.position);
-                if (distance < bestDistance) { bestDistance = distance; nearestSector = point; }
+                float distanceSquared = (transform.position - point.transform.position).sqrMagnitude;
+                if (distanceSquared < bestDistance * bestDistance)
+                {
+                    bestDistance = Mathf.Sqrt(distanceSquared);
+                    nearestSector = point;
+                }
             }
         }
 

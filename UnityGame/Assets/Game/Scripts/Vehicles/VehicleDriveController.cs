@@ -18,6 +18,10 @@ namespace NezlamnyiRubizh.Vehicles
         [Header("Wheel visuals")]
         [SerializeField] private Transform[] wheelMeshes;
         [SerializeField] private bool allWheelDrive = true;
+        [Header("Tracked vehicle drive")]
+        [SerializeField] private bool differentialTrackDrive;
+        [SerializeField] private WheelCollider[] leftTrackWheels;
+        [SerializeField] private WheelCollider[] rightTrackWheels;
         [Header("Vehicle lighting")]
         [SerializeField] private Renderer[] brakeLightRenderers;
         [SerializeField] private Renderer[] reverseLightRenderers;
@@ -118,27 +122,51 @@ namespace NezlamnyiRubizh.Vehicles
             float speedSteering = Mathf.Lerp(1f, highSpeedSteeringFactor,
                 Mathf.Clamp01(SpeedKph / steeringSpeedReferenceKph));
             float steerAngle = steering * maxSteerAngle * speedSteering;
-            foreach (WheelCollider wheel in frontWheels)
+            if (differentialTrackDrive)
             {
-                if (wheel == null) continue;
-                wheel.steerAngle = Mathf.Lerp(wheel.steerAngle, steerAngle, steeringResponse * Time.fixedDeltaTime);
-                wheel.brakeTorque = brake * brakeTorque;
+                // Tracked vehicles steer by varying left/right track speed rather than
+                // turning front wheels. The network controller still supplies the same
+                // normalized throttle/steering values used by the mobile driving HUD.
+                ApplyTrackTorque(leftTrackWheels, torque * (1f - steering), brake);
+                ApplyTrackTorque(rightTrackWheels, torque * (1f + steering), brake);
             }
-            foreach (WheelCollider wheel in rearWheels)
+            else
             {
-                if (wheel == null) continue;
-                wheel.brakeTorque = Mathf.Max(brake, handbrake ? 1f : 0f) * brakeTorque;
-                wheel.motorTorque = torque;
-            }
-            if (allWheelDrive)
                 foreach (WheelCollider wheel in frontWheels)
-                    if (wheel != null) wheel.motorTorque = torque;
+                {
+                    if (wheel == null) continue;
+                    wheel.steerAngle = Mathf.Lerp(wheel.steerAngle, steerAngle, steeringResponse * Time.fixedDeltaTime);
+                    wheel.brakeTorque = brake * brakeTorque;
+                }
+                foreach (WheelCollider wheel in rearWheels)
+                {
+                    if (wheel == null) continue;
+                    wheel.brakeTorque = Mathf.Max(brake, handbrake ? 1f : 0f) * brakeTorque;
+                    wheel.motorTorque = torque;
+                }
+                if (allWheelDrive)
+                    foreach (WheelCollider wheel in frontWheels)
+                        if (wheel != null) wheel.motorTorque = torque;
+            }
             ApplyAntiRoll(frontWheels, frontAntiRoll);
             ApplyAntiRoll(rearWheels, rearAntiRoll);
             if (body != null && aerodynamicDownforce > 0f)
                 body.AddForce(-transform.up * SpeedKph * aerodynamicDownforce, ForceMode.Force);
             UpdateWheelVisuals();
             UpdateVehicleLights();
+        }
+
+        private void ApplyTrackTorque(WheelCollider[] trackWheels, float trackTorque, float braking)
+        {
+            if (trackWheels == null) return;
+            float appliedBrake = Mathf.Max(braking, handbrake ? 1f : 0f) * brakeTorque;
+            foreach (WheelCollider wheel in trackWheels)
+            {
+                if (wheel == null) continue;
+                wheel.steerAngle = 0f;
+                wheel.motorTorque = trackTorque;
+                wheel.brakeTorque = appliedBrake;
+            }
         }
 
         private void DiscoverVehicleLights()

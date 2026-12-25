@@ -123,12 +123,17 @@ namespace NezlamnyiRubizh.World
             contestedSectors.Value = contested;
             totalSectors.Value = total;
 
-            // Logistics are a strategic campaign reserve earned by holding territory.
-            // They are intentionally tracked here; spending them is a separate gameplay system.
+            // Logistics are a strategic campaign reserve earned by holding territory,
+            // with a one-point baseline income so a depleted faction can always recover.
             if (elapsed > 0f && logisticsPointInterval > 0f)
             {
-                zsuLogisticsRemainder += zsu * elapsed / logisticsPointInterval;
-                occupierLogisticsRemainder += occupier * elapsed / logisticsPointInterval;
+                // A faction with no captured territory still receives one baseline
+                // logistics point per interval. This prevents a depleted side from
+                // becoming permanently unable to respawn and recover the frontline.
+                int zsuIncomeSectors = Mathf.Max(1, zsu);
+                int occupierIncomeSectors = Mathf.Max(1, occupier);
+                zsuLogisticsRemainder += zsuIncomeSectors * elapsed / logisticsPointInterval;
+                occupierLogisticsRemainder += occupierIncomeSectors * elapsed / logisticsPointInterval;
 
                 int zsuEarned = Mathf.FloorToInt(zsuLogisticsRemainder);
                 int occupierEarned = Mathf.FloorToInt(occupierLogisticsRemainder);

@@ -96,6 +96,16 @@ namespace NezlamnyiRubizh.EditorTools
             PlaceVehicle(quadBikePrefab, scene, "OCCUPIER_QUAD_BIKE", new Vector2(690f, 620f), 205f, terrain);
             PlaceVehicle(duneBuggyPrefab, scene, "CENTRAL_DUNE_BUGGY", new Vector2(470f, -230f), 145f, terrain);
             PlaceVehicle(motorcyclePrefab, scene, "ZSU_MOTORCYCLE_SIDECAR", new Vector2(-700f, -540f), 25f, terrain);
+            // Expand the usable fleet across both faction staging areas and the central road network.
+            PlaceVehicle(vehiclePrefab, scene, "ZSU_UTILITY_4X4_B", new Vector2(-560f, -690f), 18f, terrain);
+            PlaceVehicle(vehiclePrefab, scene, "OCCUPIER_UTILITY_4X4_B", new Vector2(650f, 720f), 205f, terrain);
+            PlaceVehicle(vehiclePrefab, scene, "CENTRAL_UTILITY_4X4_B", new Vector2(520f, -310f), 145f, terrain);
+            PlaceVehicle(quadBikePrefab, scene, "ZSU_QUAD_BIKE_B", new Vector2(-520f, -590f), 12f, terrain);
+            PlaceVehicle(quadBikePrefab, scene, "OCCUPIER_QUAD_BIKE_B", new Vector2(620f, 600f), 205f, terrain);
+            PlaceVehicle(duneBuggyPrefab, scene, "ZSU_DUNE_BUGGY", new Vector2(-460f, -690f), 25f, terrain);
+            PlaceVehicle(duneBuggyPrefab, scene, "OCCUPIER_DUNE_BUGGY", new Vector2(560f, 700f), 205f, terrain);
+            PlaceVehicle(motorcyclePrefab, scene, "OCCUPIER_MOTORCYCLE_SIDECAR", new Vector2(720f, 540f), 205f, terrain);
+            PlaceVehicle(motorcyclePrefab, scene, "CENTRAL_MOTORCYCLE_SIDECAR", new Vector2(380f, -300f), 145f, terrain);
             MobileHudBuilder.Build();
 
             var session = new GameObject("ONLINE SESSION");

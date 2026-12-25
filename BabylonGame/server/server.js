@@ -3,6 +3,23 @@ import {WebSocketServer} from "ws";
 import {randomUUID} from "node:crypto";
 const port=Number(process.env.PORT||7777),maxPlayers=100,BOT_WAIT_SECONDS=Math.max(1,Number(process.env.BOT_WAIT_SECONDS||60)),clients=new Map(),bots=[];let botCounter=0,waitingClock=0;
 function allPlayers(){return [...clients.values()].filter(p=>p.joined).concat(bots);}
+function findSpawnPosition(faction,excludeId=null){
+ const centerX=faction==="zsu"?-700:700,active=allPlayers().filter(p=>p.alive&&p.faction===faction&&p.id!==excludeId);
+ const candidates=[{x:centerX,z:0}];
+ for(let ring=1;ring<=8;ring++){
+  const radius=ring*5.5;
+  for(let slot=0;slot<8;slot++){
+   const angle=slot*Math.PI/4+(ring%2)*Math.PI/8;
+   candidates.push({x:centerX+Math.cos(angle)*radius,z:Math.sin(angle)*radius});
+  }
+ }
+ for(const point of candidates){
+  if(worldPathBlocked(point.x,point.z,point.x,point.z,.9))continue;
+  if(active.some(p=>Math.hypot(p.x-point.x,p.z-point.z)<3.6))continue;
+  return point;
+ }
+ return {x:centerX,z:42};
+}
 const vehicles=[{id:"utility",type:"utility",faction:"zsu",x:-36,z:24,spawnX:-36,spawnZ:24,yaw:0,health:700,maxHealth:700,occupant:null},{id:"ifv",type:"ifv",faction:"occupier",x:44,z:36,spawnX:44,spawnZ:36,yaw:0,health:1800,maxHealth:1800,occupant:null},{id:"tank",type:"tank",faction:"zsu",x:-104,z:48,spawnX:-104,spawnZ:48,yaw:0,health:2600,maxHealth:2600,occupant:null},{id:"pickup",type:"pickup",faction:"occupier",x:110,z:44,spawnX:110,spawnZ:44,yaw:0,health:500,maxHealth:500,occupant:null},{id:"quad",type:"quad",faction:"zsu",x:-190,z:96,spawnX:-190,spawnZ:96,yaw:0,health:350,maxHealth:350,occupant:null},{id:"buggy",type:"buggy",faction:"occupier",x:210,z:116,spawnX:210,spawnZ:116,yaw:0,health:450,maxHealth:450,occupant:null},{id:"motorcycle",type:"motorcycle",faction:"zsu",x:-250,z:150,spawnX:-250,spawnZ:150,yaw:0,health:250,maxHealth:250,occupant:null}];
 const sectors=[{id:"A",name:"Гуляйполе",x:820,z:600,owner:null,capturingFaction:null,progress:0},{id:"B",name:"Запоріжжя",x:540,z:260,owner:null,capturingFaction:null,progress:0},{id:"C",name:"Дніпро",x:460,z:-140,owner:null,capturingFaction:null,progress:0},{id:"D",name:"Харків",x:860,z:-460,owner:null,capturingFaction:null,progress:0},{id:"E",name:"Бердянськ",x:1140,z:920,owner:null,capturingFaction:null,progress:0},{id:"F",name:"Донецьк",x:1380,z:240,owner:null,capturingFaction:null,progress:0}];
 const worldObstacles=[];
@@ -35,7 +52,12 @@ function startMatch(){if(match.phase!=="waiting")return;waitingClock=0;match.pha
 const weapons={ak74:{damage:34,cooldown:280,range:38,cone:.105,magazine:30},dmr:{damage:65,cooldown:720,range:90,cone:.035,magazine:10},shotgun:{damage:75,cooldown:850,range:12,cone:.24,magazine:8}};
 const classes={rifleman:{weapon:"ak74",ammo:30},medic:{weapon:"ak74",ammo:30},marksman:{weapon:"dmr",ammo:10},engineer:{weapon:"shotgun",ammo:8}};
 const roleNames=Object.keys(classes);
-function spawnBots(faction,count=4){for(let i=0;i<count&&allPlayers().length<maxPlayers;i++){const n=++botCounter;bots.push({id:"bot-"+n,x:faction==="zsu"?-700:700,z:(i-1.5)*9,yaw:faction==="zsu"?Math.PI/2:-Math.PI/2,faction,squad:1,role:"rifleman",health:100,kills:0,ammo:30,reserveAmmo:90,ammoByWeapon:{ak74:30},reserveByWeapon:{ak74:90},weapon:"ak74",vehicleId:null,alive:true,joined:true,isBot:true,joinedAt:Date.now(),lastShot:0,respawnAt:0});}}
+function spawnBots(faction,count=4){
+ for(let i=0;i<count&&allPlayers().length<maxPlayers;i++){
+  const n=++botCounter,spawn=findSpawnPosition(faction);
+  bots.push({id:"bot-"+n,x:spawn.x,z:spawn.z,yaw:faction==="zsu"?Math.PI/2:-Math.PI/2,faction,squad:1,role:"rifleman",health:100,kills:0,ammo:30,reserveAmmo:90,ammoByWeapon:{ak74:30},reserveByWeapon:{ak74:90},weapon:"ak74",vehicleId:null,alive:true,joined:true,isBot:true,joinedAt:Date.now(),lastShot:0,respawnAt:0,pathSide:n%2?1:-1,stuckTicks:0});
+ }
+}
 function moveBotToward(bot,targetX,targetZ,distance){
  const desired=Math.atan2(targetX-bot.x,targetZ-bot.z);
  const step=Math.min(3.4,Math.max(1.2,distance-12));
@@ -56,7 +78,7 @@ function moveBotToward(bot,targetX,targetZ,distance){
 function tickBots(now){
  for(const bot of bots){
   if(!bot.alive){
-   if(now>=bot.respawnAt){bot.health=100;bot.alive=true;bot.x=bot.faction==="zsu"?-700:700;bot.z=0;bot.ammo=30;bot.reserveAmmo=90;bot.pathSide=undefined;bot.stuckTicks=0;}
+   if(now>=bot.respawnAt){bot.health=100;bot.alive=true;const spawn=findSpawnPosition(bot.faction,bot.id);bot.x=spawn.x;bot.z=spawn.z;bot.ammo=30;bot.reserveAmmo=90;bot.pathSide=undefined;bot.stuckTicks=0;}
    continue;
   }
   const enemy=allPlayers().filter(p=>p.alive&&p.faction!==bot.faction&&p.id!==bot.id).sort((a,b)=>Math.hypot(a.x-bot.x,a.z-bot.z)-Math.hypot(b.x-bot.x,b.z-bot.z))[0];
@@ -81,7 +103,7 @@ function tickBots(now){
     if(enemy.isBot)enemy.respawnAt=now+5000;
     else setTimeout(()=>{
      if(clients.size&&enemy.joined){
-      enemy.health=100;enemy.alive=true;enemy.x=enemy.faction==="zsu"?-700:700;enemy.z=0;
+      enemy.health=100;enemy.alive=true;const spawn=findSpawnPosition(enemy.faction,enemy.id);enemy.x=spawn.x;enemy.z=spawn.z;
       for(const [sock,p] of clients)if(p===enemy)send(sock,{type:"combat",health:enemy.health,ammo:enemy.ammo,reserveAmmo:enemy.reserveAmmo,kills:enemy.kills,hit:false});
      }
     },5000);
@@ -121,7 +143,7 @@ wss.on("connection",ws=>{if(clients.size>=maxPlayers){send(ws,{type:"reject",rea
 const p={id:randomUUID(),x:0,z:0,yaw:0,faction:"zsu",squad:1,role:"rifleman",health:100,kills:0,ammo:30,reserveAmmo:90,ammoByWeapon:{ak74:30,dmr:10,shotgun:8},reserveByWeapon:{ak74:90,dmr:30,shotgun:24},weapon:"ak74",vehicleId:null,alive:true,joined:false,joinedAt:Date.now(),lastMessage:0,lastMove:Date.now(),moveBudget:.6,lastShot:0,lastHorn:0,lastHeal:0};
 clients.set(ws,p);
 ws.on("message",raw=>{const now=Date.now();let d;try{d=JSON.parse(raw.toString())}catch{return}if(d?.type==="rtc_signal"||d?.type==="radio_join"){if(now-(p.lastRadioMessage||0)<10)return;p.lastRadioMessage=now;}else{if(now-p.lastMessage<25)return;p.lastMessage=now;}
-if(d.type==="join"&&!p.joined&&d.protocol===1){p.faction=d.faction==="occupier"?"occupier":"zsu";const realOpponents=[...clients.values()].filter(q=>q.joined&&q.faction!==p.faction);if(bots.length&&realOpponents.length){bots.length=0;resetMatch();}if([...clients.values()].filter(q=>q!==p&&q.joined&&q.faction===p.faction).length>=50){send(ws,{type:"reject",reason:"У цій фракції вже 50 бійців. Обери іншу сторону."});ws.close(1008);return;}p.joined=true;if(match.phase==="waiting"&&allPlayers().some(q=>q!==p&&q.faction!==p.faction))startMatch();p.x=p.faction==="zsu"?-700:700;p.z=0;assignSquads();send(ws,{type:"welcome",accepted:true,id:p.id,maxPlayers,health:p.health,ammo:p.ammo,reserveAmmo:p.reserveAmmo,x:p.x,z:p.z,squad:p.squad,role:p.role});broadcast();return}
+if(d.type==="join"&&!p.joined&&d.protocol===1){p.faction=d.faction==="occupier"?"occupier":"zsu";const realOpponents=[...clients.values()].filter(q=>q.joined&&q.faction!==p.faction);if(bots.length&&realOpponents.length){bots.length=0;resetMatch();}if([...clients.values()].filter(q=>q!==p&&q.joined&&q.faction===p.faction).length>=50){send(ws,{type:"reject",reason:"У цій фракції вже 50 бійців. Обери іншу сторону."});ws.close(1008);return;}p.joined=true;if(match.phase==="waiting"&&allPlayers().some(q=>q!==p&&q.faction!==p.faction))startMatch();const spawn=findSpawnPosition(p.faction,p.id);p.x=spawn.x;p.z=spawn.z;assignSquads();send(ws,{type:"welcome",accepted:true,id:p.id,maxPlayers,health:p.health,ammo:p.ammo,reserveAmmo:p.reserveAmmo,x:p.x,z:p.z,squad:p.squad,role:p.role});broadcast();return}
 if(!p.joined)return;
 if(d.type==="radio_join"){for(const [peerSocket,peer] of clients){if(peer.joined&&peer.id!==p.id&&peer.faction===p.faction&&peer.squad===p.squad){send(peerSocket,{type:"radio_peer",id:p.id});send(ws,{type:"radio_peer",id:peer.id});}}return}
 if(d.type==="rtc_signal"&&typeof d.to==="string"&&d.signal&&JSON.stringify(d.signal).length<24000){const recipient=[...clients.entries()].find(([,peer])=>peer.joined&&peer.id===d.to&&peer.faction===p.faction&&peer.squad===p.squad);if(recipient)send(recipient[0],{type:"rtc_signal",from:p.id,signal:d.signal});return}

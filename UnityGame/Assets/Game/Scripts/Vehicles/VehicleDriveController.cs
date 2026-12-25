@@ -50,6 +50,9 @@ namespace NezlamnyiRubizh.Vehicles
         private MaterialPropertyBlock headlightBlock;
         private NetworkWorldTimeController worldTime;
         private bool simulationEnabled = true;
+        private bool hasReplicatedLampState;
+        private bool replicatedBrakeLamp;
+        private bool replicatedReverseLamp;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -85,6 +88,14 @@ namespace NezlamnyiRubizh.Vehicles
         }
 
         public void SetSimulationEnabled(bool enabled) => simulationEnabled = enabled;
+
+        /// <summary>Applies server-replicated brake/reverse lamps on non-simulating clients.</summary>
+        public void SetReplicatedLampState(bool braking, bool reversing)
+        {
+            replicatedBrakeLamp = braking;
+            replicatedReverseLamp = reversing;
+            hasReplicatedLampState = true;
+        }
 
         public void SetControls(float drive, float turn, float braking, bool parkingBrake)
         {
@@ -174,8 +185,10 @@ namespace NezlamnyiRubizh.Vehicles
 
         private void UpdateVehicleLights()
         {
-            bool braking = brake > 0.05f || handbrake;
-            bool reversing = SignedSpeedKph < -1.5f && throttle < -0.05f;
+            bool braking = !simulationEnabled && hasReplicatedLampState
+                ? replicatedBrakeLamp : brake > 0.05f || handbrake;
+            bool reversing = !simulationEnabled && hasReplicatedLampState
+                ? replicatedReverseLamp : SignedSpeedKph < -1.5f && throttle < -0.05f;
             ApplyLampState(brakeLightRenderers, brakeBlock, braking ? brakeOnColor : brakeOffColor,
                 braking ? brakeEmission : 0f);
             ApplyLampState(reverseLightRenderers, reverseBlock, reversing ? reverseOnColor : reverseOffColor,

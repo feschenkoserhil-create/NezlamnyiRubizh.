@@ -12,6 +12,7 @@ using NezlamnyiRubizh.World;
 using NezlamnyiRubizh.UI;
 using NezlamnyiRubizh.Items;
 using NezlamnyiRubizh.AI;
+using NezlamnyiRubizh.Platform;
 
 namespace NezlamnyiRubizh.EditorTools
 {
@@ -72,6 +73,9 @@ namespace NezlamnyiRubizh.EditorTools
             if (vehiclePrefab == null || quadBikePrefab == null || duneBuggyPrefab == null || motorcyclePrefab == null)
                 throw new System.InvalidOperationException("Free CC0 4x4, quad-bike, dune-buggy and motorcycle models are required; refusing to create a world without working vehicle prefabs.");
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            var graphicsQuality = new GameObject("MOBILE 3D GRAPHICS QUALITY");
+            graphicsQuality.AddComponent<MobileGraphicsQualityController>();
 
             var world = new GameObject("TACTICAL WORLD - 2 KM");
             var terrain = world.AddComponent<TacticalWorldGenerator>();

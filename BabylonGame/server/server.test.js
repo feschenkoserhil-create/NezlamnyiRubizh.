@@ -75,6 +75,13 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.equal(roleState.ammo,10);
   assert.equal(roleState.reserveAmmo,30);
   const waitCombat=(predicate)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("combat packet timeout")),2000);const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="combat"&&predicate(packet)){clearTimeout(timer);blue.ws.off("message",handler);resolve(packet)}};blue.ws.on("message",handler);});
+  let mismatchedWeaponAccepted=false;
+  const mismatchHandler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="combat"&&packet.ammo!==10)mismatchedWeaponAccepted=true;};
+  blue.ws.on("message",mismatchHandler);
+  blue.ws.send(JSON.stringify({type:"fire",weapon:"ak74"}));
+  await new Promise(resolve=>setTimeout(resolve,50));
+  blue.ws.off("message",mismatchHandler);
+  assert.equal(mismatchedWeaponAccepted,false);
   await new Promise(resolve=>setTimeout(resolve,40));
   const firedPacket=waitCombat(packet=>packet.ammo===9);
   blue.ws.send(JSON.stringify({type:"fire",weapon:"dmr"}));
@@ -96,6 +103,14 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   const signalPacket=await relayedSignal;
   assert.equal(signalPacket.from,blue.data.id);
   assert.equal(signalPacket.signal.test,"squad-radio-signal");
+  await new Promise(resolve=>setTimeout(resolve,40));
+  let crossFactionSignal=false;
+  const crossFactionHandler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="rtc_signal")crossFactionSignal=true;};
+  red.ws.on("message",crossFactionHandler);
+  blue.ws.send(JSON.stringify({type:"rtc_signal",to:red.data.id,signal:{test:"must-not-cross-faction"}}));
+  await new Promise(resolve=>setTimeout(resolve,80));
+  red.ws.off("message",crossFactionHandler);
+  assert.equal(crossFactionSignal,false);
   const health=await fetch(base+"/health").then(r=>r.json());
   assert.equal(health.mode,"online-only");
   assert.equal(health.players,3);

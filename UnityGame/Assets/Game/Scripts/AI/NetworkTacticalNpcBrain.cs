@@ -2,6 +2,7 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
 using NezlamnyiRubizh.Player;
+using NezlamnyiRubizh.Combat;
 
 namespace NezlamnyiRubizh.AI
 {
@@ -46,7 +47,6 @@ namespace NezlamnyiRubizh.AI
         private Vector3 lastThreatPosition;
         private Vector3 squadAnchor;
         private float nextPatrol;
-        private int patrolSeed;
 
         public TacticalNpcState State => (TacticalNpcState)replicatedState.Value;
         public Vector3 LookPoint => replicatedLookPoint.Value;
@@ -61,7 +61,6 @@ namespace NezlamnyiRubizh.AI
             if (IsServer)
             {
                 squadAnchor = transform.position;
-                patrolSeed = Mathf.Abs(NetworkObjectId.GetHashCode());
                 nextPatrol = Time.time + Random.Range(1f, 4f);
             }
         }
@@ -221,9 +220,7 @@ namespace NezlamnyiRubizh.AI
         private float HealthFraction()
         {
             if (health == null) return 1f;
-            // CombatHealth may expose only dead/alive in this build; absent a public
-            // health fraction, do not invent one or force a retreat.
-            return 1f;
+            return health.MaxHealth > 0f ? Mathf.Clamp01(health.CurrentHealth / health.MaxHealth) : 1f;
         }
 
         private void MoveTo(Vector3 destination)

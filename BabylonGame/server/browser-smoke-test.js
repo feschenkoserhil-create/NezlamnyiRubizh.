@@ -17,7 +17,8 @@ try{
  await page.locator("#server").fill(`ws://127.0.0.1:${gamePort}`);
  await page.locator("#connect").click();
  await page.waitForFunction(()=>window.__NR_DEBUG__?.sceneReady===true&&window.__NR_DEBUG__.meshCount>500,{timeout:20000});
- await page.waitForFunction(()=>window.__NR_DEBUG__?.activePlayers===1,{timeout:10000});\n await page.waitForFunction(()=>window.__NR_DEBUG__?.loadedSoldierModel===true&&window.__NR_DEBUG__?.loadedVehicleModels===4&&window.__NR_DEBUG__?.loadedBuildingModels===3,{timeout:30000});
+ await page.waitForFunction(()=>window.__NR_DEBUG__?.activePlayers===1,{timeout:10000});
+ await page.waitForFunction(()=>window.__NR_DEBUG__?.loadedSoldierModel===true&&window.__NR_DEBUG__?.loadedVehicleModels===4&&window.__NR_DEBUG__?.loadedBuildingModels===3,{timeout:30000});
  if(errors.length)throw new Error("browser runtime errors: "+errors.join(" | "));
  const result=await page.evaluate(()=>({online:window.__NR_DEBUG__.online,sceneReady:window.__NR_DEBUG__.sceneReady,meshCount:window.__NR_DEBUG__.meshCount,activePlayers:window.__NR_DEBUG__.activePlayers,loadedSoldierModel:window.__NR_DEBUG__.loadedSoldierModel,loadedVehicleModels:window.__NR_DEBUG__.loadedVehicleModels,loadedBuildingModels:window.__NR_DEBUG__.loadedBuildingModels,canvasWidth:document.querySelector("#world").width,canvasHeight:document.querySelector("#world").height}));
  if(!result.online||!result.sceneReady||result.meshCount<=500||result.activePlayers!==1||!result.loadedSoldierModel||result.loadedVehicleModels!==4||result.loadedBuildingModels!==3)throw new Error("3D scene verification failed: "+JSON.stringify(result));

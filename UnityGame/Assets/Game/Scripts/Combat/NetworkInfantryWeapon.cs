@@ -266,21 +266,44 @@ namespace NezlamnyiRubizh.Combat
         {
             int hitCount = Physics.RaycastNonAlloc(origin, direction, serverHitBuffer, range,
                 hitMask, QueryTriggerInteraction.Ignore);
-            int nearestIndex = -1;
+            RaycastHit nearestHit = default;
             float nearestDistance = range;
-            for (int i = 0; i < hitCount; i++)
+            bool foundHit = false;
+
+            // RaycastNonAlloc does not guarantee that a full buffer contains the
+            // closest contacts. Fall back only on saturation so dense geometry
+            // cannot make a nearer wall/player disappear from hit resolution.
+            if (hitCount == serverHitBuffer.Length)
             {
-                RaycastHit candidate = serverHitBuffer[i];
-                if (candidate.collider == null ||
-                    candidate.collider.transform.IsChildOf(transform.root) ||
-                    candidate.distance >= nearestDistance) continue;
-                nearestDistance = candidate.distance;
-                nearestIndex = i;
+                RaycastHit[] overflowHits = Physics.RaycastAll(origin, direction, range, hitMask,
+                    QueryTriggerInteraction.Ignore);
+                foreach (RaycastHit candidate in overflowHits)
+                {
+                    if (candidate.collider == null ||
+                        candidate.collider.transform.IsChildOf(transform.root) ||
+                        candidate.distance >= nearestDistance) continue;
+                    nearestDistance = candidate.distance;
+                    nearestHit = candidate;
+                    foundHit = true;
+                }
+            }
+            else
+            {
+                for (int i = 0; i < hitCount; i++)
+                {
+                    RaycastHit candidate = serverHitBuffer[i];
+                    if (candidate.collider == null ||
+                        candidate.collider.transform.IsChildOf(transform.root) ||
+                        candidate.distance >= nearestDistance) continue;
+                    nearestDistance = candidate.distance;
+                    nearestHit = candidate;
+                    foundHit = true;
+                }
             }
 
-            if (nearestIndex < 0) return origin + direction * range;
+            if (!foundHit) return origin + direction * range;
 
-            RaycastHit hit = serverHitBuffer[nearestIndex];
+            RaycastHit hit = nearestHit;
             CombatHealth target = hit.collider.GetComponentInParent<CombatHealth>();
             FactionIdentity targetFaction = hit.collider.GetComponentInParent<FactionIdentity>();
             if (target != null && !target.IsDead &&

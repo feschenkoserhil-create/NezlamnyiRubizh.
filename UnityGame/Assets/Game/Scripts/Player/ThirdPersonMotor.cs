@@ -194,10 +194,11 @@ namespace NezlamnyiRubizh.Player
                 verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
             jumpQueued = false;
             verticalVelocity += gravity * dt;
-            float speed = stance == SoldierStance.Prone ? proneSpeed :
-                stance == SoldierStance.Crouching ? crouchingSpeed :
-                stance == SoldierStance.Kneeling ? kneelingSpeed :
-                (sprintHeld ? sprintSpeed * consumableSpeedMultiplier : walkSpeed);
+            float speed;
+            if (stance == SoldierStance.Prone) speed = proneSpeed;
+            else if (stance == SoldierStance.Crouching) speed = crouchingSpeed;
+            else if (stance == SoldierStance.Kneeling) speed = kneelingSpeed;
+            else speed = sprintHeld ? sprintSpeed * consumableSpeedMultiplier : walkSpeed;
             Vector3 velocity = wish * speed + Vector3.up * verticalVelocity;
             controller.Move(velocity * dt);
             if (animator != null)

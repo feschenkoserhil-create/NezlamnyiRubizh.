@@ -4,14 +4,10 @@ using Unity.Netcode.Transports.UTP;
 
 namespace NezlamnyiRubizh.Networking
 {
-    /// <summary>
-    /// Session entry point for listen-host, dedicated server and client.
-    /// A configured NetworkManager and registered player prefab are still required.
-    /// The admission limit is a hard ceiling, not a promise of tested server capacity.
-    /// </summary>
+    /// <summary>Online-only session entry point for listen-host, dedicated server and remote client.</summary>
     public sealed class OnlineSessionController : MonoBehaviour
     {
-        [SerializeField] private string address = "127.0.0.1";
+        [SerializeField] private string address = "";
         [SerializeField] private ushort port = 7777;
         [SerializeField, Range(2, 100)] private int maxPlayers = 100;
 
@@ -19,43 +15,39 @@ namespace NezlamnyiRubizh.Networking
         {
             if (!TryGetNetwork(out var manager, out var transport)) return false;
             ConfigureServer(manager);
-            // Bind all server interfaces so another phone/PC can reach this host over LAN.
-            transport.SetConnectionData(address, port, "0.0.0.0");
+            // The host's local client uses loopback; the server socket binds all interfaces.
+            transport.SetConnectionData("127.0.0.1", port, "0.0.0.0");
             return manager.StartHost();
         }
 
-        /// <summary>Starts a headless-capable dedicated server process without a local player.</summary>
         public bool StartDedicatedServer()
         {
             if (!TryGetNetwork(out var manager, out var transport)) return false;
             ConfigureServer(manager);
-            // Dedicated server must listen on every interface, not loopback only.
-            transport.SetConnectionData(address, port, "0.0.0.0");
+            transport.SetConnectionData("0.0.0.0", port, "0.0.0.0");
             return manager.StartServer();
         }
 
         public bool StartClient()
         {
+            if (string.IsNullOrWhiteSpace(address) ||
+                address == "127.0.0.1" || address.Equals("localhost", System.StringComparison.OrdinalIgnoreCase))
+            {
+                Debug.LogError("Online client requires a reachable public server address; loopback is not a remote server.");
+                return false;
+            }
             if (!TryGetNetwork(out var manager, out var transport)) return false;
-            transport.SetConnectionData(address, port);
+            transport.SetConnectionData(address.Trim(), port);
             return manager.StartClient();
         }
 
         public void SetServerAddress(string host, ushort serverPort)
         {
-            address = string.IsNullOrWhiteSpace(host) ? "127.0.0.1" : host.Trim();
+            address = string.IsNullOrWhiteSpace(host) ? "" : host.Trim();
             port = serverPort;
         }
 
-        /// <summary>
-        /// Sets the admission ceiling before a host/server starts. This is a safety
-        /// limit only; actual stable capacity still requires device and network load tests.
-        /// </summary>
-        public void SetMaxPlayers(int requestedMaxPlayers)
-        {
-            maxPlayers = Mathf.Clamp(requestedMaxPlayers, 2, 100);
-        }
-
+        public void SetMaxPlayers(int requestedMaxPlayers) => maxPlayers = Mathf.Clamp(requestedMaxPlayers, 2, 100);
         public int MaxPlayers => maxPlayers;
         public int ConnectedPlayerCount => NetworkManager.Singleton != null
             ? NetworkManager.Singleton.ConnectedClientsIds.Count : 0;
@@ -73,14 +65,10 @@ namespace NezlamnyiRubizh.Networking
             NetworkManager manager = NetworkManager.Singleton;
             int connected = manager != null ? manager.ConnectedClientsIds.Count : maxPlayers;
             int pending = manager != null ? manager.PendingClients.Count : 0;
-
-            // PendingClients includes connections accepted by the transport but not
-            // yet synchronized, preventing simultaneous approvals from overshooting.
             response.Approved = connected + pending < maxPlayers;
             response.CreatePlayerObject = response.Approved;
             response.Pending = false;
-            if (!response.Approved)
-                response.Reason = "Сервер заповнений. Спробуйте іншу кімнату.";
+            if (!response.Approved) response.Reason = "Сервер заповнений. Спробуйте іншу кімнату.";
         }
 
         private static bool TryGetNetwork(out NetworkManager manager, out UnityTransport transport)
@@ -95,8 +83,7 @@ namespace NezlamnyiRubizh.Networking
         private void OnDestroy()
         {
             NetworkManager manager = NetworkManager.Singleton;
-            if (manager != null)
-                manager.ConnectionApprovalCallback -= ApproveConnection;
+            if (manager != null) manager.ConnectionApprovalCallback -= ApproveConnection;
         }
     }
 }

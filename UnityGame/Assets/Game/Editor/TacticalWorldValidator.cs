@@ -78,12 +78,31 @@ namespace NezlamnyiRubizh.EditorTools
 
             // Heavy vehicles must exist as actual networked, physics-driven 3D scene
             // objects. A decorative mesh or an unregistered prefab is not sufficient.
-            foreach (string vehicleName in new[]
+            // Every heavy scene vehicle must be unique. Duplicate calls to a
+            // builder can otherwise create two NetworkObjects at the same transform.
+            string[] uniqueHeavyVehicleNames =
             {
                 "ZSU_DRIVABLE_MAIN_BATTLE_TANK", "OCCUPIER_DRIVABLE_MAIN_BATTLE_TANK",
                 "ZSU_DRIVABLE_TRACKED_IFV", "OCCUPIER_DRIVABLE_TRACKED_IFV",
                 "ZSU_BM21_GRAD_3D", "OCCUPIER_BM21_GRAD_3D"
-            })
+            };
+            foreach (string uniqueName in uniqueHeavyVehicleNames)
+            {
+                int matchingObjects = 0;
+                foreach (Transform candidate in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                    if (candidate.name == uniqueName) matchingObjects++;
+                if (matchingObjects != 1)
+                    errors.Add("Expected exactly one heavy vehicle named " + uniqueName +
+                        "; found " + matchingObjects + ". Duplicate network vehicles are not allowed.");
+            }
+
+            int drivableVehicleCount =
+                Object.FindObjectsByType<NetworkVehicleController>(FindObjectsSortMode.None).Length;
+            if (drivableVehicleCount != 22)
+                errors.Add("Expected exactly 22 drivable network vehicles (16 wheeled/light, 4 tracked, 2 Grad); found " +
+                    drivableVehicleCount + ".");
+
+            foreach (string vehicleName in uniqueHeavyVehicleNames)
             {
                 GameObject vehicleObject = GameObject.Find(vehicleName);
                 if (vehicleObject == null)

@@ -17,8 +17,17 @@ The Android resource pipeline acquires thirty complete 4K-JPG PBR material sets 
 - Metal001
 - Wood001, Wood075, Wood092, Wood093, Wood003
 
-All materials are CC0 1.0 from ambientCG. Each archive is ZIP-tested before extraction, and the pipeline checks that every material contains real JPEG maps. The high-detail source library must contain at least 1.7 GB of extracted maps; the complete game-resource archive must remain between 1.8 GB and 7 GB. No filler files or duplicated archives are used to meet the size target.
+## In-game use
 
-The source library is retained at full 4K quality. Unity's Android texture importer builds ASTC-compressed, mipmapped textures; devices use the existing 1K ground maps for normal rendering and stream high-detail maps as needed. Do not load the entire 4K library into GPU memory at once.
+All thirty sets are assigned to actual generated world materials by `TacticalSettlementBuilder`:
+- 2 asphalt/gravel road and shoulder surfaces;
+- 18 concrete, brick, metal and timber wall finishes;
+- 10 tile, paving, slate and timber roof finishes.
+
+The nine named cities and three rural hamlets select from these material variants when their building meshes are generated. The 2 km terrain mesh also receives a separate CC0 grass albedo and tangent-space normal material through `TacticalTerrainSurfaceBuilder`. Roads use 1K CC0 asphalt/ground maps as their fallback/detail source while the 4K maps supply the final road/building PBR variants.
+
+All materials use color/albedo maps in sRGB and normal/roughness/metalness/height data in linear space. The Unity importer builds mipmapped ASTC-compressed Android textures; it does not load the original 4K JPGs as raw GPU textures at runtime.
+
+The source library must contain at least 1.7 GB of extracted maps across exactly 30 distinct material sets; the complete game-resource archive must remain between 1.8 GB and 7 GB. The workflow verifies ZIP integrity, map presence, imported textures, assigned material references, material count, byte sizes and SHA-256. No filler files or duplicated archives are used to meet the size target.
 
 Source and license: https://ambientcg.com/ — CC0 1.0.

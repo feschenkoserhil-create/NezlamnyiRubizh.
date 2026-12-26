@@ -766,6 +766,18 @@ jobs:
               "ПОВОРОТ ПРАВО",
               "СІСТИ / ВИЙТИ",
           ])
+          require("UnityGame/Assets/Game/Editor/MobileHudBuilder.cs", [
+              "AddCameraViewToggle(canvas.transform",
+              '"ПЕРША / ТРЕТЯ ОСОБА"',
+              "go.AddComponent<TouchCameraViewButton>();",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/TouchCameraViewButton.cs", [
+              "IPointerClickHandler",
+              "rig.ToggleViewMode();",
+              "RefreshLabel();",
+              '"1-ША ОСОБА"',
+              '"3-ТЯ ОСОБА"',
+          ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkVehicleTouchHud.cs", [
               "helicopterControls",
               "showHelicopter",

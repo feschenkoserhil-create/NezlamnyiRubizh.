@@ -18,6 +18,7 @@ using NezlamnyiRubizh.World;
 using NezlamnyiRubizh.UI;
 using NezlamnyiRubizh.Vehicles;
 using NezlamnyiRubizh.Platform;
+using NezlamnyiRubizh.Items;
 
 namespace NezlamnyiRubizh.EditorTools
 {
@@ -605,6 +606,7 @@ namespace NezlamnyiRubizh.EditorTools
                 Check<NetworkRadioVoiceTransport>(prefab, errors);
                 Check<NetworkCamouflageShop>(prefab, errors);
                 Check<NetworkAccountCosmetics>(prefab, errors);
+                Check<NetworkConsumableSystem>(prefab, errors);
                 Check<NetworkBuildingInterior>(prefab, errors);
                 Check<NetworkSoldierVisuals>(prefab, errors);
                 Check<SoldierFootstepAudio>(prefab, errors);
@@ -621,6 +623,19 @@ namespace NezlamnyiRubizh.EditorTools
                     errors.Add("Recorded CC0 weapon audio is incomplete; require two takes for rifle, DMR, shotgun and pistol.");
                 if (sandFootsteps.Length < 6 || stoneFootsteps.Length < 6)
                     errors.Add("Recorded CC0 soldier footstep audio is incomplete; require six sand and six stone takes.");
+
+                CombatHealth playerHealth = prefab.GetComponent<CombatHealth>();
+                if (playerHealth != null)
+                {
+                    SerializedObject healthSettings = new SerializedObject(playerHealth);
+                    SerializedProperty protection = healthSettings.FindProperty("spawnProtectionSeconds");
+                    if (protection == null || protection.floatValue < 5f)
+                        errors.Add("Player spawn protection must remain at least five seconds.");
+                }
+
+                NetworkConsumableSystem consumables = prefab.GetComponent<NetworkConsumableSystem>();
+                if (consumables == null)
+                    errors.Add("NetworkConsumableSystem is missing from the player prefab.");
 
                 NetworkInfantryWeapon weaponSystem = prefab.GetComponent<NetworkInfantryWeapon>();
                 if (weaponSystem != null)
@@ -650,6 +665,12 @@ namespace NezlamnyiRubizh.EditorTools
                 {
                     var so = new SerializedObject(visuals);
                     string[] slots = { "zsuMale", "zsuFemale", "occupierMale", "occupierFemale" };
+                    // ZSU/SBU share the Ukrainian combat faction but retain distinct
+                    // selectable branches; both Ukrainian branches use the ZSU model
+                    // roster and blue/yellow/green faction identification.
+                    if (!System.IO.File.ReadAllText("Assets/Game/Scripts/Player/NetworkFactionSelection.cs")
+                        .Contains("FactionChoiceRequest.Sbu"))
+                        errors.Add("SBU must remain a selectable Ukrainian service branch.");
                     foreach (string slot in slots)
                     {
                         GameObject model = so.FindProperty(slot).objectReferenceValue as GameObject;

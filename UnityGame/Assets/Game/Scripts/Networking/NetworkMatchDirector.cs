@@ -15,7 +15,7 @@ namespace NezlamnyiRubizh.Networking
     public sealed class NetworkMatchDirector : NetworkBehaviour
     {
         [SerializeField, Min(60f)] private float matchDurationSeconds = 1800f;
-        [SerializeField, Min(1)] private int sectorsForMajority = 13;
+        [SerializeField, Min(1)] private int sectorsForMajority = 9;
         [SerializeField, Min(5f)] private float majorityHoldSeconds = 90f;
         [SerializeField, Min(0.25f)] private float sampleInterval = 1f;
 

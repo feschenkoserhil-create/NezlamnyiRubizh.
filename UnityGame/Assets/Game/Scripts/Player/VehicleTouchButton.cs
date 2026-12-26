@@ -17,6 +17,7 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private VehicleTouchAction action;
         private VehicleInputBridge bridge;
         private bool held;
+        private int activePointerId = int.MinValue;
 
         private void ResolveBridge()
         {
@@ -29,9 +30,11 @@ namespace NezlamnyiRubizh.Player
 
         public void OnPointerDown(PointerEventData eventData)
         {
+            if (held) return;
             ResolveBridge();
             if (bridge == null) return;
             held = true;
+            activePointerId = eventData.pointerId;
             switch (action)
             {
                 case VehicleTouchAction.Accelerate: bridge.SetDrive(1f); break;
@@ -45,8 +48,15 @@ namespace NezlamnyiRubizh.Player
 
         public void OnPointerUp(PointerEventData eventData)
         {
+            if (!held || (eventData != null && eventData.pointerId != activePointerId)) return;
+            ReleaseHeldInput();
+        }
+
+        private void ReleaseHeldInput()
+        {
             if (!held) return;
             held = false;
+            activePointerId = int.MinValue;
             if (bridge == null) return;
             switch (action)
             {
@@ -57,6 +67,16 @@ namespace NezlamnyiRubizh.Player
                 case VehicleTouchAction.Brake: bridge.SetBrake(0f); break;
                 case VehicleTouchAction.Handbrake: bridge.SetHandbrake(false); break;
             }
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus) ReleaseHeldInput();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) ReleaseHeldInput();
         }
 
         public void OnPointerClick(PointerEventData eventData)
@@ -93,7 +113,7 @@ namespace NezlamnyiRubizh.Player
 
         private void OnDisable()
         {
-            if (held) OnPointerUp(null);
+            ReleaseHeldInput();
         }
     }
 }

@@ -202,6 +202,13 @@ jobs:
               "GetWeatherTargets(previousWeather, out transitionFromFogDensity,",
               "renders the same transition phase as everyone already in the match",
           ])
+          require("UnityGame/Assets/Game/Scripts/World/NetworkWeatherController.cs", [
+              "transitionStartedAt = (float)(window * (double)weatherWindowSeconds);",
+              "GetSurfaceTargets(previousWeather, out transitionFromSurfaceWetness, out transitionFromSnowCoverage);",
+              "ApplyTerrainSurfaceWeather();",
+              "terrainProperties.SetFloat(\"_Smoothness\"",
+              "currentSnowCoverage",
+          ])
           require("UnityGame/Assets/Game/Scripts/World/NetworkWorldTimeController.cs", [
               "NetworkManager.Singleton.ServerTime.Time",
               "public float DaylightFactor",

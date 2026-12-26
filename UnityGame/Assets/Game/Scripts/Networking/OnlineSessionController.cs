@@ -1,6 +1,8 @@
 using UnityEngine;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
+using System.Text;
+using NezlamnyiRubizh.Accounts;
 
 namespace NezlamnyiRubizh.Networking
 {
@@ -14,7 +16,9 @@ namespace NezlamnyiRubizh.Networking
         public bool StartHost()
         {
             if (!TryGetNetwork(out var manager, out var transport)) return false;
+            if (!TryGetAuthToken(out string token)) return false;
             ConfigureServer(manager);
+            manager.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(token);
             // The host's local client uses loopback; the server socket binds all interfaces.
             transport.SetConnectionData("127.0.0.1", port, "0.0.0.0");
             return manager.StartHost();
@@ -36,7 +40,9 @@ namespace NezlamnyiRubizh.Networking
                 Debug.LogError("Online client requires a reachable public server address; loopback is not a remote server.");
                 return false;
             }
+            if (!TryGetAuthToken(out string token)) return false;
             if (!TryGetNetwork(out var manager, out var transport)) return false;
+            manager.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(token);
             transport.SetConnectionData(address.Trim(), port);
             return manager.StartClient();
         }
@@ -62,6 +68,16 @@ namespace NezlamnyiRubizh.Networking
         private void ApproveConnection(NetworkManager.ConnectionApprovalRequest request,
             NetworkManager.ConnectionApprovalResponse response)
         {
+            if (!OnlineAccountToken.Validate(request.Payload, out string accountId, out string authReason))
+            {
+                response.Approved = false;
+                response.CreatePlayerObject = false;
+                response.Pending = false;
+                response.Reason = authReason;
+                Debug.LogWarning("[OnlineAuth] Rejected unauthenticated connection.");
+                return;
+            }
+
             NetworkManager manager = NetworkManager.Singleton;
             int connected = manager != null ? manager.ConnectedClientsIds.Count : maxPlayers;
             int pending = manager != null ? manager.PendingClients.Count : 0;
@@ -69,6 +85,14 @@ namespace NezlamnyiRubizh.Networking
             response.CreatePlayerObject = response.Approved;
             response.Pending = false;
             if (!response.Approved) response.Reason = "Сервер заповнений. Спробуйте іншу кімнату.";
+        }
+
+        private static bool TryGetAuthToken(out string token)
+        {
+            token = AccountAuthController.AccessToken;
+            if (!string.IsNullOrEmpty(token) && token.Length <= 4096) return true;
+            Debug.LogWarning("[OnlineAuth] Sign in before creating or joining an online room.");
+            return false;
         }
 
         private static bool TryGetNetwork(out NetworkManager manager, out UnityTransport transport)

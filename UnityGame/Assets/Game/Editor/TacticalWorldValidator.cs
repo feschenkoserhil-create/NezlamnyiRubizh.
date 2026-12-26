@@ -140,8 +140,12 @@ namespace NezlamnyiRubizh.EditorTools
                             errors.Add("Tactical " + factionLabel + " NPC has no locomotion Animator Controller.");
                         if (npcPrefab.GetComponentInChildren<Renderer>(true) == null)
                             errors.Add("Tactical " + factionLabel + " NPC has no visible 3D soldier model.");
-                        Transform rifle = npcPrefab.transform.Find("RIGGED_SOLDIER_VISUAL");
-                        if (rifle == null || rifle.Find("RIFLE_VISUAL") == null)
+                        Transform soldierVisual = npcPrefab.transform.Find("RIGGED_SOLDIER_VISUAL");
+                        bool hasRifle = false;
+                        if (soldierVisual != null)
+                            foreach (Transform child in soldierVisual.GetComponentsInChildren<Transform>(true))
+                                if (child.name == "RIFLE_VISUAL") { hasRifle = true; break; }
+                        if (!hasRifle)
                             errors.Add("Tactical " + factionLabel + " NPC has no attached 3D rifle visual.");
                     }
                 }

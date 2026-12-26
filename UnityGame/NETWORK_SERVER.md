@@ -5,7 +5,7 @@
 - `StartDedicatedServer()` for a server process with no local player;
 - `StartClient()` for a joining player.
 
-The server entry points enable NGO connection approval and enforce a configurable hard ceiling (`maxPlayers`, default 100). A full server rejects additional connections with a Ukrainian message. The ceiling is an admission limit only: it does not demonstrate that the current simulation, bandwidth, physics or Android clients can sustain 100 players.
+The server entry points enable NGO connection approval and enforce a configurable hard ceiling (`maxPlayers`, default 128). A full server rejects additional connections with a Ukrainian message. The ceiling is an admission limit only: it does not demonstrate that the current simulation, bandwidth, physics or Android clients can sustain 128 players.
 
 ## Still required before this is a real online game
 
@@ -16,4 +16,4 @@ The server entry points enable NGO connection approval and enforce a configurabl
 - bandwidth, latency, reconnect and disconnect testing with multiple real clients;
 - load testing at progressively higher player counts before setting a public room size.
 
-No public server is deployed by this source change. Do not advertise 100-player rooms until measured load tests pass.
+No public server is deployed by this source change. Do not advertise 128-player rooms until measured load tests pass.

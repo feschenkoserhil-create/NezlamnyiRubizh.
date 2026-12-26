@@ -481,7 +481,20 @@ namespace NezlamnyiRubizh.EditorTools
                 Check<NetworkAccountCosmetics>(prefab, errors);
                 Check<NetworkBuildingInterior>(prefab, errors);
                 Check<NetworkSoldierVisuals>(prefab, errors);
+                Check<SoldierFootstepAudio>(prefab, errors);
                 Check<NetworkTacticalHud>(prefab, errors);
+
+                AudioClip[] ak47Audio = Resources.LoadAll<AudioClip>("CombatAudio/AK47");
+                AudioClip[] dmrAudio = Resources.LoadAll<AudioClip>("CombatAudio/DMR");
+                AudioClip[] shotgunAudio = Resources.LoadAll<AudioClip>("CombatAudio/Shotgun");
+                AudioClip[] pistolAudio = Resources.LoadAll<AudioClip>("CombatAudio/Pistol");
+                AudioClip[] sandFootsteps = Resources.LoadAll<AudioClip>("CombatAudio/Footsteps/Sand");
+                AudioClip[] stoneFootsteps = Resources.LoadAll<AudioClip>("CombatAudio/Footsteps/Stone");
+                if (ak47Audio.Length < 2 || dmrAudio.Length < 2 ||
+                    shotgunAudio.Length < 2 || pistolAudio.Length < 2)
+                    errors.Add("Recorded CC0 weapon audio is incomplete; require two takes for rifle, DMR, shotgun and pistol.");
+                if (sandFootsteps.Length < 6 || stoneFootsteps.Length < 6)
+                    errors.Add("Recorded CC0 soldier footstep audio is incomplete; require six sand and six stone takes.");
 
                 NetworkInfantryWeapon weaponSystem = prefab.GetComponent<NetworkInfantryWeapon>();
                 if (weaponSystem != null)

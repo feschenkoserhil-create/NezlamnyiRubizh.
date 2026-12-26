@@ -431,7 +431,13 @@ namespace NezlamnyiRubizh.Combat
 
             NetworkVehicleHealth vehicleHealth =
                 hit.collider.GetComponentInParent<NetworkVehicleHealth>();
-            if (vehicleHealth != null)
+            FactionIdentity vehicleFaction =
+                hit.collider.GetComponentInParent<FactionIdentity>();
+            // Apply the same server-side faction protection to vehicles as to
+            // infantry: a ZSU shooter cannot damage a ZSU vehicle and vice versa.
+            if (vehicleHealth != null &&
+                (faction == null || vehicleFaction == null ||
+                 !faction.IsFriendlyTo(vehicleFaction)))
                 vehicleHealth.ApplyServerDamage(damage);
 
             CombatHealth target = hit.collider.GetComponentInParent<CombatHealth>();

@@ -17,6 +17,7 @@ The Android lobby reads the live registry and displays each room's current playe
 
 1. Configure deploy/.env from deploy/.env.example on a Linux host.
 2. Set the private JWT and server-registration secrets, HTTPS API URL and public host address.
+   The auth service persists player profiles in `/data/profiles.json` on the `auth-data` Docker volume. Keep this volume when updating or recreating containers; deleting it deletes saved account progression. Dedicated game servers use the same `NR_SERVER_REGISTRATION_KEY` and `NR_AUTH_API_URL` environment variables to load/save profiles. The registration key must remain server-side and must never be included in Android builds.
 3. Build the Linux headless dedicated server in the Unity workflow and extract its artifact to deploy/server/build/.
 4. Open UDP ports 7777-7779.
 5. Start the auth API and all three rooms using the commands in deploy/README.md.

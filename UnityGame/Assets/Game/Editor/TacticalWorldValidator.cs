@@ -235,7 +235,7 @@ namespace NezlamnyiRubizh.EditorTools
 
             // Confirm the downloaded 4K PBR source maps are imported and actually
             // assigned to the materials used by the playable city and road meshes.
-            foreach (string hdSet in new[] { "Concrete049", "Bricks004", "PavingStones102", "Asphalt016", "Ground107" })
+            foreach (string hdSet in new[] { "Concrete049", "Concrete004", "Concrete011", "Concrete022", "Bricks004", "Bricks010", "PavingStones102", "PavingStones143", "Asphalt016", "Ground107" })
             {
                 string folder = "Assets/Game/Textures/HDWorld/" + hdSet + "/";
                 string[] colorFiles = System.IO.Directory.Exists(folder)
@@ -251,8 +251,13 @@ namespace NezlamnyiRubizh.EditorTools
             foreach (string materialPath in new[]
             {
                 "Assets/Game/GeneratedMaterials/Building_Concrete.mat",
+                "Assets/Game/GeneratedMaterials/Building_Concrete_Weathered.mat",
+                "Assets/Game/GeneratedMaterials/Building_Concrete_Damaged.mat",
+                "Assets/Game/GeneratedMaterials/Building_Concrete_Pale.mat",
                 "Assets/Game/GeneratedMaterials/Building_Brick.mat",
+                "Assets/Game/GeneratedMaterials/Building_Brick_Old.mat",
                 "Assets/Game/GeneratedMaterials/Building_Roof.mat",
+                "Assets/Game/GeneratedMaterials/Building_Roof_Weathered.mat",
                 "Assets/Game/GeneratedMaterials/Road_Asphalt.mat",
                 "Assets/Game/GeneratedMaterials/Road_GravelShoulder.mat"
             })

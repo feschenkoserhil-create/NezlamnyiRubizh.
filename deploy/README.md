@@ -6,7 +6,7 @@ The game is designed for players worldwide. The Android client discovers rooms t
 
 - One public HTTPS account API and live server registry shared by every region.
 - Independent Unity Linux dedicated-server hosts in multiple geographic regions.
-- Each host advertises its public address, UDP port, region, room name and live player count through a 15-second heartbeat.
+- Each host advertises its public address, UDP port, region, room name and live player count through a 15-second heartbeat. The region value is descriptive metadata for server discovery; it does not block cross-region connections.
 - Players anywhere can browse and join any advertised region. Region selection is a latency preference, not a geographic access restriction.
 - Each room has a configured admission ceiling of up to 100 human clients. This is a configuration limit, not a measured capacity guarantee.
 

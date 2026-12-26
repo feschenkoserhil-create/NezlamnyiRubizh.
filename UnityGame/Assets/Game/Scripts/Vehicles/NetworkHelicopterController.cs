@@ -15,7 +15,7 @@ namespace NezlamnyiRubizh.Vehicles
         [SerializeField] private Transform mainRotor;
         [SerializeField] private Transform tailRotor;
         [SerializeField, Min(1f)] private float enterRadius = 5f;
-        [SerializeField, Min(100f)] private float liftForce = 18500f;
+        [SerializeField, Min(100f)] private float liftForce = 60000f;
         [SerializeField, Min(1f)] private float pitchTorque = 6800f;
         [SerializeField, Min(1f)] private float rollTorque = 6800f;
         [SerializeField, Min(1f)] private float yawTorque = 2600f;
@@ -35,7 +35,7 @@ namespace NezlamnyiRubizh.Vehicles
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
-            body.mass = 6200f;
+            body.mass = 3200f;
             body.drag = 0.18f;
             body.angularDrag = 1.8f;
             body.interpolation = RigidbodyInterpolation.Interpolate;

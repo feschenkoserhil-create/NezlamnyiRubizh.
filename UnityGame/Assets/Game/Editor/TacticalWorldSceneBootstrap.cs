@@ -15,6 +15,7 @@ using NezlamnyiRubizh.UI;
 using NezlamnyiRubizh.Items;
 using NezlamnyiRubizh.AI;
 using NezlamnyiRubizh.Platform;
+using NezlamnyiRubizh.Accounts;
 
 namespace NezlamnyiRubizh.EditorTools
 {
@@ -129,6 +130,7 @@ namespace NezlamnyiRubizh.EditorTools
             BuildConsumablePickups(scene, terrain);
 
             var session = new GameObject("ONLINE SESSION");
+            session.AddComponent<AccountAuthController>();
             session.AddComponent<OnlineSessionController>();
             session.AddComponent<NetworkSessionMenu>();
             session.AddComponent<DedicatedServerAutoStart>();

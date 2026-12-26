@@ -15,9 +15,9 @@ The repository contains a Node.js account API and a Docker deployment definition
 ## Three dedicated game servers
 
 The deployment defines three independent rooms with per-room human connection caps:
-- Server 1: public UDP 7777, 60 players
-- Server 2: public UDP 7778, 60 players
-- Server 3: public UDP 7779, 78 players
+- Server 1: public UDP 7777, 100 players
+- Server 2: public UDP 7778, 100 players
+- Server 3: public UDP 7779, 100 players
 
 All three containers use the same Unity Linux dedicated-server build, but have separate ports, IDs and names. Each publishes its own 15-second heartbeat, so the Android server browser lists them independently.
 
@@ -26,7 +26,7 @@ After a successful Unity Android workflow, download the NezlamnyiRubizh-Linux-De
 Start all three:
 docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile game up -d --build game-server-1 game-server-2 game-server-3
 
-The three rooms provide up to 198 human player slots (60 + 60 + 78) in total. Server 3 deliberately has 18 more places than either of the first two rooms; its configured ceiling is 78, not 60. The 60/60/78 player limits are configured admission ceilings, not a measured performance guarantee. Load tests with 60 clients on servers 1 and 2 and 78 clients on server 3 are still required.
+The three rooms provide up to 300 configured human player slots (100 + 100 + 100) in total. All three rooms are configured for 100 human connections each. These are admission ceilings, not a measured performance guarantee; progressive load tests up to 100 clients per server are still required before advertising that capacity.
 
 ## Deployment boundary
 

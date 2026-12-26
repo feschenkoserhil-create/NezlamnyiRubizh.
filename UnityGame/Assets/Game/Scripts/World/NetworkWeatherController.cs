@@ -34,6 +34,8 @@ namespace NezlamnyiRubizh.World
         private ParticleSystem precipitation;
         private WindZone wind;
         private Light lightningFlash;
+        private Light sunLight;
+        private float weatherLightingMultiplier = 1f;
         private Camera activeCamera;
         private NetworkWorldTimeController worldTime;
         private MeshRenderer terrainRenderer;
@@ -70,6 +72,7 @@ namespace NezlamnyiRubizh.World
             transitionFromFogColor = currentFogColor;
             transitionFromParticleColor = currentParticleColor;
             worldTime = FindFirstObjectByType<NetworkWorldTimeController>();
+            sunLight = RenderSettings.sun;
             TacticalWorldGenerator terrain = FindFirstObjectByType<TacticalWorldGenerator>();
             if (terrain != null) terrainRenderer = terrain.GetComponent<MeshRenderer>();
             terrainProperties = new MaterialPropertyBlock();
@@ -123,6 +126,7 @@ namespace NezlamnyiRubizh.World
                 ? 1f
                 : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(((float)sharedTime - transitionStartedAt) / transitionSeconds));
             ApplyWeather(target, blend);
+            weatherLightingMultiplier = GetWeatherLightingMultiplier(target, blend);
             UpdateLightning(sharedTime, window);
             FollowCamera();
         }
@@ -200,6 +204,30 @@ namespace NezlamnyiRubizh.World
                 else if (currentPrecipitation <= 0.5f && precipitation.isPlaying)
                     precipitation.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }
+        }
+
+        private static float GetWeatherLightingMultiplier(WorldWeather weather, float blend)
+        {
+            float target = weather switch
+            {
+                WorldWeather.Overcast => 0.82f,
+                WorldWeather.Rain => 0.68f,
+                WorldWeather.Fog => 0.78f,
+                WorldWeather.Storm => 0.43f,
+                WorldWeather.Snow => 0.88f,
+                _ => 1f
+            };
+            return Mathf.Lerp(1f, target, blend);
+        }
+
+        private void LateUpdate()
+        {
+            // World-time owns the baseline day/night lighting in Update; weather
+            // applies a second multiplier afterwards so clouds and storms dim the
+            // scene without fighting the synchronized sun clock.
+            RenderSettings.ambientIntensity *= weatherLightingMultiplier;
+            if (sunLight != null)
+                sunLight.intensity *= weatherLightingMultiplier;
         }
 
         private static void GetSurfaceTargets(WorldWeather weather, out float wetness, out float snowCoverage)

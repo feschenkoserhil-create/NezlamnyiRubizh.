@@ -207,6 +207,12 @@ jobs:
               "transitionStartedAt = (float)(window * (double)weatherWindowSeconds);",
               "GetWeatherTargets(previousWeather, out transitionFromFogDensity,",
               "renders the same transition phase as everyone already in the match",
+              "GetWeatherLightingMultiplier(target, blend)",
+              "WorldWeather.Storm => 0.43f",
+              "private void LateUpdate()",
+              "RenderSettings.ambientIntensity *= weatherLightingMultiplier;",
+              "sunLight.intensity *= weatherLightingMultiplier;",
+              "if (worldTime == null) return;",
           ])
           require("UnityGame/Assets/Game/Scripts/World/NetworkWeatherController.cs", [
               "transitionStartedAt = (float)(window * (double)weatherWindowSeconds);",

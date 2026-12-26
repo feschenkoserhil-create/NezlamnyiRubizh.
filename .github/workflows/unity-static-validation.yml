@@ -137,6 +137,13 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
 
+          validator = Path("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs").read_text(encoding="utf-8")
+          missing_scene_branch = validator.split('if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath))', 1)[1].split('\n                }', 1)[0]
+          if "Application.isBatchMode" not in missing_scene_branch or "EditorApplication.Exit(1)" not in missing_scene_branch:
+              raise SystemExit("TacticalWorldValidator must fail the Unity batch process when the generated scene is missing")
+          print("PASS: missing generated scene is a blocking CI error, not a silent success")
+
+
           def require(path, fragments):
               source = Path(path).read_text(encoding="utf-8")
               missing = [fragment for fragment in fragments if fragment not in source]

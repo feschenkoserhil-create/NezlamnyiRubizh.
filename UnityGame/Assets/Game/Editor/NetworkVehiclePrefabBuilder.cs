@@ -162,6 +162,7 @@ namespace NezlamnyiRubizh.EditorTools
             root.AddComponent<VehicleInputBridge>();
             root.AddComponent<NetworkVehicleWheelVisualSync>();
             root.AddComponent<GroundImprintTrail>();
+            root.AddComponent<NetworkVehicleHealth>();
             NetworkVehicleTireDamage tireDamage = root.AddComponent<NetworkVehicleTireDamage>();
             var tireSerialized = new SerializedObject(tireDamage);
             WheelCollider[] allWheels = front.Concat(rear).ToArray();

@@ -60,7 +60,7 @@ def self_test() -> None:
             (source_dir / "fixture.bin").write_bytes(pack_id.encode("utf-8"))
             (root / "release" / archive_name).write_bytes((pack_id + "-archive").encode("utf-8"))
         packs = [describe_pack(root, *entry) for entry in PACKS]
-        assert len(packs) == 3
+        assert len(packs) == 4
         assert all(pack["source_file_count"] == 1 for pack in packs)
         assert all(len(pack["sha256"]) == 64 for pack in packs)
         assert len({pack["id"] for pack in packs}) == 3

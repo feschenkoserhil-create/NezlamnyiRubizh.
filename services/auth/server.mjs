@@ -136,7 +136,8 @@ async function saveProfiles() {
 function defaultProfile() {
   return { credits: 500, ownedHair: 1, equippedHair: 0,
     ownedVehiclePaints: 1, equippedVehiclePaint: 0,
-    ownedCamouflageSuits: 1, equippedCamouflageSuit: 0 };
+    ownedCamouflageSuits: 1, equippedCamouflageSuit: 0,
+    cigarettes: 0, energyDrinks: 0, repairKits: 0 };
 }
 function normalizeProfile(value) {
   const defaults = defaultProfile();
@@ -149,6 +150,11 @@ function normalizeProfile(value) {
       profile.equippedCamouflageSuit < 0 || profile.equippedCamouflageSuit > 3 ||
       (profile.ownedCamouflageSuits & (1 << profile.equippedCamouflageSuit)) === 0)
     profile.equippedCamouflageSuit = 0;
+  // Legacy accounts migrate with an empty consumable inventory.
+  for (const key of ["cigarettes", "energyDrinks", "repairKits"]) {
+    if (!Number.isInteger(profile[key]) || profile[key] < 0 || profile[key] > 30)
+      profile[key] = 0;
+  }
   return profile;
 }
 function validProfile(value) {
@@ -164,7 +170,10 @@ function validProfile(value) {
     value.ownedCamouflageSuits <= 15 &&
     Number.isInteger(value.equippedCamouflageSuit) && value.equippedCamouflageSuit >= 0 &&
     value.equippedCamouflageSuit <= 3 &&
-    (value.ownedCamouflageSuits & (1 << value.equippedCamouflageSuit)) !== 0;
+    (value.ownedCamouflageSuits & (1 << value.equippedCamouflageSuit)) !== 0 &&
+    Number.isInteger(value.cigarettes) && value.cigarettes >= 0 && value.cigarettes <= 30 &&
+    Number.isInteger(value.energyDrinks) && value.energyDrinks >= 0 && value.energyDrinks <= 30 &&
+    Number.isInteger(value.repairKits) && value.repairKits >= 0 && value.repairKits <= 30;
 }
 function bearerClaims(req) {
   const header = String(req.headers.authorization || "");
@@ -254,7 +263,10 @@ async function handle(req, res) {
       ownedVehiclePaints: body.ownedVehiclePaints ?? previous.ownedVehiclePaints,
       equippedVehiclePaint: body.equippedVehiclePaint ?? previous.equippedVehiclePaint,
       ownedCamouflageSuits: body.ownedCamouflageSuits ?? previous.ownedCamouflageSuits,
-      equippedCamouflageSuit: body.equippedCamouflageSuit ?? previous.equippedCamouflageSuit
+      equippedCamouflageSuit: body.equippedCamouflageSuit ?? previous.equippedCamouflageSuit,
+      cigarettes: body.cigarettes ?? previous.cigarettes,
+      energyDrinks: body.energyDrinks ?? previous.energyDrinks,
+      repairKits: body.repairKits ?? previous.repairKits
     };
     if (!validProfile(next))
       return json(res, 400, { error: "Profile fields are outside allowed ranges." });

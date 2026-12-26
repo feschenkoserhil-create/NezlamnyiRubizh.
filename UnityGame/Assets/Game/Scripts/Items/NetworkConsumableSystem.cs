@@ -15,12 +15,15 @@ namespace NezlamnyiRubizh.Items
     {
         private const int StartingCigarettes = 0;
         private const int StartingEnergyDrinks = 0;
+        private const int StartingRepairKits = 0;
         private const int MaximumConsumables = 30;
         private const float SmokeDuration = 12f;
         private const float EnergyBoostDuration = 18f;
         private const float EnergySpeedMultiplier = 1.22f;
 
         private readonly NetworkVariable<int> cigarettes = new NetworkVariable<int>(StartingCigarettes,
+            NetworkVariableReadPermission.Owner, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<int> repairKits = new NetworkVariable<int>(StartingRepairKits,
             NetworkVariableReadPermission.Owner, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<int> energyDrinks = new NetworkVariable<int>(StartingEnergyDrinks,
             NetworkVariableReadPermission.Owner, NetworkVariableWritePermission.Server);
@@ -54,6 +57,23 @@ namespace NezlamnyiRubizh.Items
 
         public int Cigarettes => cigarettes.Value;
         public int EnergyDrinks => energyDrinks.Value;
+        public int RepairKits => repairKits.Value;
+
+        public bool AddRepairKitsServer(int amount)
+        {
+            if (!IsServer || amount <= 0 || repairKits.Value >= MaximumConsumables) return false;
+            int next = Mathf.Min(MaximumConsumables, repairKits.Value + amount);
+            if (next == repairKits.Value) return false;
+            repairKits.Value = next;
+            return true;
+        }
+
+        public bool TryConsumeRepairKitServer()
+        {
+            if (!IsServer || repairKits.Value <= 0) return false;
+            repairKits.Value--;
+            return true;
+        }
 
         public bool AddCigarettesServer(int amount)
         {
@@ -85,7 +105,7 @@ namespace NezlamnyiRubizh.Items
         public override void OnNetworkSpawn()
         {
             smoking.OnValueChanged += OnSmokingChanged;
-            if (IsServer) { cigarettes.Value = StartingCigarettes; energyDrinks.Value = StartingEnergyDrinks; }
+            if (IsServer) { cigarettes.Value = StartingCigarettes; energyDrinks.Value = StartingEnergyDrinks; repairKits.Value = StartingRepairKits; }
             ResolveVisuals();
             if (IsServer) ApplySprintBoost();
         }

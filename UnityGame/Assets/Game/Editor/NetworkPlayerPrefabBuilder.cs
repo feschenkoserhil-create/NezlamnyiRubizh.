@@ -343,6 +343,9 @@ namespace NezlamnyiRubizh.EditorTools
             controller.AddParameter("MoveSpeed", AnimatorControllerParameterType.Float);
             controller.AddParameter("Grounded", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Stance", AnimatorControllerParameterType.Int);
+            controller.AddParameter("Hit", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Death", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Revive", AnimatorControllerParameterType.Trigger);
 
             var blend = new BlendTree
             {
@@ -379,6 +382,11 @@ namespace NezlamnyiRubizh.EditorTools
             }
             AddStanceState(stateMachine, locomotion, "Crouching", crouchMotion, (int)SoldierStance.Crouching);
             AddStanceState(stateMachine, locomotion, "Prone", prone, (int)SoldierStance.Prone);
+
+            AnimationClip hitReaction = FindClip(clips, "hit_to_the_chest", "hit_knockback", "hit_to_the_head");
+            AnimationClip deathFall = FindClip(clips, "death_fall_backwards", "death");
+            AddHitReactionState(stateMachine, locomotion, hitReaction);
+            AddDeathState(stateMachine, locomotion, deathFall);
 
             Debug.Log("[Nezlamnyi Rubizh] Stance animation clips: kneel=" + (kneel != null) +
                 ", crouchIdle=" + (crouchIdle != null) + ", crouchWalk=" + (crouchWalk != null) +
@@ -478,6 +486,51 @@ namespace NezlamnyiRubizh.EditorTools
             leave.hasExitTime = false;
             leave.duration = 0.16f;
             leave.AddCondition(AnimatorConditionMode.Equals, (int)SoldierStance.Standing, "Stance");
+        }
+
+        private static void AddHitReactionState(AnimatorStateMachine machine,
+            AnimatorState locomotion, AnimationClip hitClip)
+        {
+            if (hitClip == null)
+            {
+                Debug.LogWarning("No licensed hit-reaction animation clip was found.");
+                return;
+            }
+
+            AnimatorState hit = machine.AddState("Hit_Reaction");
+            hit.motion = hitClip;
+            AnimatorStateTransition enter = machine.AddAnyStateTransition(hit);
+            enter.hasExitTime = false;
+            enter.duration = 0.08f;
+            enter.AddCondition(AnimatorConditionMode.If, 0f, "Hit");
+
+            AnimatorStateTransition leave = hit.AddTransition(locomotion);
+            leave.hasExitTime = true;
+            leave.exitTime = 0.92f;
+            leave.duration = 0.12f;
+        }
+
+        private static void AddDeathState(AnimatorStateMachine machine,
+            AnimatorState locomotion, AnimationClip deathClip)
+        {
+            if (deathClip == null)
+            {
+                Debug.LogWarning("No licensed soldier death animation clip was found.");
+                return;
+            }
+
+            AnimatorState death = machine.AddState("Death_Fall_Backwards");
+            death.motion = deathClip;
+            AnimatorStateTransition enter = machine.AddAnyStateTransition(death);
+            enter.hasExitTime = false;
+            enter.duration = 0.1f;
+            enter.AddCondition(AnimatorConditionMode.If, 0f, "Death");
+
+            // Death remains visible until the server restores the soldier after respawn.
+            AnimatorStateTransition revive = death.AddTransition(locomotion);
+            revive.hasExitTime = false;
+            revive.duration = 0.18f;
+            revive.AddCondition(AnimatorConditionMode.If, 0f, "Revive");
         }
 
         private static void SetObject(Object target, string property, Object value)

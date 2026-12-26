@@ -102,6 +102,7 @@ jobs:
           curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 300 "https://tevy.dev/models/armoured-scrap-truck/v1/lod1.glb" -o "$VEHICLES/ArmouredScrapTruck_LOD1.glb"
           curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 300 "https://tevy.dev/models/military-transport/v1/lod1.glb" -o "$VEHICLES/MilitaryTransportPlane_LOD1.glb"
           curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 300 "https://tevy.dev/models/light-helicopter/v1/lod1.glb" -o "$VEHICLES/LightHelicopter_LOD1.glb"
+          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 300 "https://tevy.dev/models/light-helicopter/v1/lod0.glb" -o "$VEHICLES/LightHelicopter_LOD0.glb"
           curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 300 "https://tevy.dev/models/quad-rotor-recon-drone/v1/lod1.glb" -o "$VEHICLES/ReconDrone_LOD1.glb"
           curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 300 "https://tevy.dev/models/military-guard-tower/v1/lod1.glb" -o "$BUILDINGS/MilitaryGuardTower_LOD1.glb"
           curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 300 "https://tevy.dev/models/earth-filled-barrier-block/v1/lod1.glb" -o "$BUILDINGS/EarthFilledBarrier_LOD1.glb"

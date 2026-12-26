@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -18,6 +19,7 @@ namespace NezlamnyiRubizh.Player
         private const int BytesPerPacket = SamplesPerPacket * 2;
         private const int PlaybackBufferSamples = SampleRate * 3;
 
+        private readonly List<ulong> factionRecipients = new List<ulong>(64);
         private readonly float[] captureSamples = new float[SamplesPerPacket];
         private readonly byte[] encodedPacket = new byte[BytesPerPacket];
         private readonly float[] playbackRing = new float[PlaybackBufferSamples];
@@ -186,13 +188,32 @@ namespace NezlamnyiRubizh.Player
                 pcm16 == null || pcm16.Length != BytesPerPacket)
                 return;
 
-            RelayVoicePacketRpc(pcm16, sequence, OwnerClientId, (byte)(faction != null
-                ? faction.Faction : CombatFaction.ZSU));
+            CombatFaction transmittingFaction = faction != null
+                ? faction.Faction : CombatFaction.ZSU;
+            factionRecipients.Clear();
+            foreach (NetworkClient client in NetworkManager.ConnectedClientsList)
+            {
+                if (client.ClientId == OwnerClientId || client.PlayerObject == null)
+                    continue;
+                FactionIdentity recipientFaction =
+                    client.PlayerObject.GetComponent<FactionIdentity>();
+                if (recipientFaction != null && recipientFaction.Faction == transmittingFaction)
+                    factionRecipients.Add(client.ClientId);
+            }
+
+            // Route only to same-faction clients. This avoids sending every voice
+            // packet to the opposing team and keeps server bandwidth proportional
+            // to the active squad radio audience, not the whole match.
+            if (factionRecipients.Count == 0) return;
+            var target = NetworkManager.Singleton.RpcTarget.Group(
+                factionRecipients, RpcTargetUse.Temp);
+            RelayVoicePacketRpc(pcm16, sequence, OwnerClientId, (byte)transmittingFaction,
+                new RpcParams { Send = new RpcSendParams { Target = target } });
         }
 
-        [Rpc(SendTo.ClientsAndHost, Delivery = RpcDelivery.Unreliable)]
+        [Rpc(SendTo.SpecifiedInParams, Delivery = RpcDelivery.Unreliable)]
         private void RelayVoicePacketRpc(byte[] pcm16, uint sequence, ulong senderClientId,
-            byte senderFaction)
+            byte senderFaction, RpcParams rpcParams = default)
         {
             if (!IsClient || IsOwner || pcm16 == null || pcm16.Length != BytesPerPacket ||
                 (health != null && health.IsDead))

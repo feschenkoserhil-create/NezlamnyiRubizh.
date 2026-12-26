@@ -305,6 +305,9 @@ jobs:
               "CAN_PULL_TAB",
               "CAN_LABEL_STRIPE",
               "CreateCanDetail",
+              "AnimateDrinkCan",
+              "mouthPosition",
+              "Quaternion.Slerp",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs", [
               "FACTION_CLOTH_TAPE_",

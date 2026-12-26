@@ -1,0 +1,103 @@
+#if UNITY_EDITOR
+using UnityEditor;
+using UnityEngine;
+using Unity.Netcode;
+using Unity.Netcode.Components;
+using UnityEngine.AI;
+using NezlamnyiRubizh.AI;
+using NezlamnyiRubizh.Combat;
+using NezlamnyiRubizh.Player;
+
+namespace NezlamnyiRubizh.EditorTools
+{
+    /// <summary>Builds two server-driven armed NPC prefabs from the licensed rigged soldier model.</summary>
+    public static class TacticalNpcPrefabBuilder
+    {
+        private const string Folder = "Assets/Game/Prefabs/TacticalNPCs";
+
+        public static GameObject[] BuildAll()
+        {
+            EnsureFolder("Assets/Game/Prefabs");
+            EnsureFolder(Folder);
+            GameObject soldier = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Game/Models/Soldiers/InfantrySoldier.glb");
+            if (soldier == null)
+                throw new System.InvalidOperationException("Missing rigged InfantrySoldier.glb for tactical NPCs.");
+
+            RuntimeAnimatorController controller =
+                AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(
+                    "Assets/Game/Animations/SoldierLocomotion.controller");
+
+            return new[]
+            {
+                BuildOne(soldier, controller, CombatFaction.ZSU, "ZSU"),
+                BuildOne(soldier, controller, CombatFaction.Occupier, "OCCUPIER")
+            };
+        }
+
+        private static GameObject BuildOne(GameObject modelAsset,
+            RuntimeAnimatorController controller, CombatFaction faction, string label)
+        {
+            string path = Folder + "/TacticalNPC_" + label + ".prefab";
+            GameObject root = new GameObject("TacticalNPC_" + label);
+            root.AddComponent<NetworkObject>();
+            root.AddComponent<NetworkTransform>();
+
+            CapsuleCollider capsule = root.AddComponent<CapsuleCollider>();
+            capsule.height = 1.82f;
+            capsule.radius = 0.36f;
+            capsule.center = new Vector3(0f, 0.91f, 0f);
+
+            NavMeshAgent agent = root.AddComponent<NavMeshAgent>();
+            agent.height = 1.82f;
+            agent.radius = 0.36f;
+            agent.speed = 3.25f;
+            agent.acceleration = 12f;
+            agent.angularSpeed = 540f;
+            agent.stoppingDistance = 1.6f;
+
+            FactionIdentity identity = root.AddComponent<FactionIdentity>();
+            identity.Configure(faction, faction == CombatFaction.ZSU ? "ЗСУ-NPC" : "ОКУПАНТ-NPC");
+            root.AddComponent<CombatHealth>();
+
+            GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset);
+            model.name = "RIGGED_SOLDIER_VISUAL";
+            model.transform.SetParent(root.transform, false);
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one;
+            Animator animator = model.GetComponentInChildren<Animator>(true);
+            if (animator == null) animator = model.AddComponent<Animator>();
+            if (controller != null)
+            {
+                animator.runtimeAnimatorController = controller;
+                animator.applyRootMotion = false;
+            }
+
+            var muzzle = new GameObject("SERVER_NPC_MUZZLE");
+            muzzle.transform.SetParent(root.transform, false);
+            muzzle.transform.localPosition = new Vector3(0.28f, 1.28f, 0.36f);
+            NetworkInfantryWeapon weapon = root.AddComponent<NetworkInfantryWeapon>();
+            var weaponSettings = new SerializedObject(weapon);
+            weaponSettings.FindProperty("serverMuzzle").objectReferenceValue = muzzle.transform;
+            weaponSettings.ApplyModifiedPropertiesWithoutUndo();
+            root.AddComponent<NetworkTacticalNpcBrain>();
+
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, path);
+            Object.DestroyImmediate(root);
+            if (saved == null)
+                throw new System.InvalidOperationException("Failed to save tactical NPC prefab: " + path);
+            return saved;
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            string parent = System.IO.Path.GetDirectoryName(path).Replace("\\", "/");
+            string name = System.IO.Path.GetFileName(path);
+            if (!AssetDatabase.IsValidFolder(parent)) EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, name);
+        }
+    }
+}
+#endif

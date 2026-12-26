@@ -52,7 +52,7 @@ namespace NezlamnyiRubizh.Player
 
         public void BuySupply(byte itemId)
         {
-            if (!IsSpawned || !IsOwner || itemId < 1 || itemId > 2) return;
+            if (!IsSpawned || !IsOwner || itemId < 1 || itemId > 3) return;
             BuySupplyRpc(itemId);
         }
 
@@ -60,14 +60,15 @@ namespace NezlamnyiRubizh.Player
         private void BuySupplyRpc(byte itemId, RpcParams rpcParams = default)
         {
             if (!IsServer || rpcParams.Receive.SenderClientId != OwnerClientId ||
-                itemId < 1 || itemId > 2) return;
+                itemId < 1 || itemId > 3) return;
             NetworkConsumableSystem supplies = GetComponent<NetworkConsumableSystem>();
             if (supplies == null) return;
-            int price = itemId == 1 ? 120 : 180;
+            int price = itemId == 1 ? 120 : itemId == 2 ? 180 : 250;
             if (credits.Value < price) return;
             bool added = itemId == 1
                 ? supplies.AddCigarettesServer(5)
-                : supplies.AddEnergyDrinksServer(3);
+                : itemId == 2 ? supplies.AddEnergyDrinksServer(3)
+                : supplies.AddRepairKitsServer(1);
             if (!added) return;
             credits.Value -= price;
         }
@@ -102,6 +103,9 @@ namespace NezlamnyiRubizh.Player
             if (GUI.Button(new Rect(x + 5f, supplyY + h + 20f, w - 10f, h - 4f),
                 "+3 ЕНЕРГЕТИКИ  [180 КРЕДИТІВ]"))
                 BuySupply(2);
+            if (GUI.Button(new Rect(x + 5f, supplyY + (h + 20f) * 2f, w - 10f, h - 4f),
+                "+1 РЕМКОМПЛЕКТ  [250 КРЕДИТІВ]"))
+                BuySupply(3);
         }
 
         private void DrawSuitButton(float x, float y, float w, float h, int id, string title, int price)

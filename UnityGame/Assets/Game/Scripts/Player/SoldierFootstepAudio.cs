@@ -1,5 +1,6 @@
 using UnityEngine;
 using Unity.Netcode;
+using UnityEngine.AI;
 using NezlamnyiRubizh.Combat;
 
 namespace NezlamnyiRubizh.Player
@@ -18,6 +19,10 @@ namespace NezlamnyiRubizh.Player
         private AudioSource source;
         private NetworkSoldierVisuals visuals;
         private CombatHealth health;
+        private NavMeshAgent navAgent;
+        private CharacterController characterController;
+        private Animator animator;
+        private Vector3 previousPosition;
         private float nextStepAt;
         private bool leftFoot;
 
@@ -25,6 +30,10 @@ namespace NezlamnyiRubizh.Player
         {
             visuals = GetComponent<NetworkSoldierVisuals>();
             health = GetComponent<CombatHealth>();
+            navAgent = GetComponent<NavMeshAgent>();
+            characterController = GetComponent<CharacterController>();
+            animator = GetComponentInChildren<Animator>(true);
+            previousPosition = transform.position;
             source = GetComponent<AudioSource>();
             if (source == null) source = gameObject.AddComponent<AudioSource>();
             source.playOnAwake = false;
@@ -51,8 +60,31 @@ namespace NezlamnyiRubizh.Player
                 return;
             }
 
-            float movement = visuals.ReplicatedMoveSpeed;
-            if (!visuals.ReplicatedGrounded || movement < 0.18f)
+            float movement;
+            bool grounded;
+            SoldierStance stance;
+            if (visuals != null)
+            {
+                movement = visuals.ReplicatedMoveSpeed;
+                grounded = visuals.ReplicatedGrounded;
+                stance = visuals.ReplicatedStance;
+            }
+            else
+            {
+                // Server-driven NPCs do not use the player visual synchronizer.
+                // Estimate their replicated transform speed on each rendering client.
+                float delta = Vector3.Distance(transform.position, previousPosition);
+                movement = Mathf.Clamp(delta / Mathf.Max(Time.deltaTime, 0.001f) / 3f, 0f, 1.5f);
+                previousPosition = transform.position;
+                grounded = characterController != null
+                    ? characterController.isGrounded
+                    : Physics.Raycast(transform.position + Vector3.up * 0.25f,
+                        Vector3.down, 1.5f, ~0, QueryTriggerInteraction.Ignore);
+                stance = animator != null
+                    ? (SoldierStance)Mathf.Clamp(animator.GetInteger("Stance"), 0, 3)
+                    : SoldierStance.Standing;
+            }
+            if (!grounded || movement < 0.18f)
             {
                 nextStepAt = Time.time + 0.04f;
                 return;
@@ -60,7 +92,6 @@ namespace NezlamnyiRubizh.Player
             if (Time.time < nextStepAt) return;
 
             PlayFootstep();
-            SoldierStance stance = visuals.ReplicatedStance;
             float interval = stance == SoldierStance.Prone ? 0.92f :
                 stance == SoldierStance.Kneeling ? 0.76f :
                 stance == SoldierStance.Crouching ? 0.68f :

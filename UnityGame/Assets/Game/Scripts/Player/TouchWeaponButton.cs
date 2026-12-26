@@ -8,7 +8,7 @@ namespace NezlamnyiRubizh.Player
 
     /// <summary>Mobile fire/reload button. Fire is continuous while pressed; reload triggers once on release.</summary>
     public sealed class TouchWeaponButton : MonoBehaviour,
-        IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
+        IPointerDownHandler, IPointerUpHandler, IPointerClickHandler, IPointerExitHandler
     {
         [SerializeField] private WeaponTouchAction action;
         [SerializeField] private WeaponInputBridge weaponInput;
@@ -39,11 +39,25 @@ namespace NezlamnyiRubizh.Player
             weaponInput.SetFire(true);
         }
 
-        public void OnPointerUp(PointerEventData eventData)
+        public void OnPointerUp(PointerEventData eventData) => ReleaseFire();
+
+        public void OnPointerExit(PointerEventData eventData) => ReleaseFire();
+
+        private void ReleaseFire()
         {
-            if (action != WeaponTouchAction.Fire || !pressed) return;
+            if (!pressed) return;
             pressed = false;
             if (weaponInput != null) weaponInput.SetFire(false);
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus) ReleaseFire();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) ReleaseFire();
         }
 
         public void OnPointerClick(PointerEventData eventData)
@@ -53,10 +67,6 @@ namespace NezlamnyiRubizh.Player
             weaponInput?.Reload();
         }
 
-        private void OnDisable()
-        {
-            if (pressed && weaponInput != null) weaponInput.SetFire(false);
-            pressed = false;
-        }
+        private void OnDisable() => ReleaseFire();
     }
 }

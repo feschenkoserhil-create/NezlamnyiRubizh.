@@ -429,6 +429,11 @@ namespace NezlamnyiRubizh.Combat
             if (tireDamage != null && hitWheel != null)
                 tireDamage.ServerPuncture(hitWheel);
 
+            NetworkVehicleHealth vehicleHealth =
+                hit.collider.GetComponentInParent<NetworkVehicleHealth>();
+            if (vehicleHealth != null)
+                vehicleHealth.ApplyServerDamage(damage);
+
             CombatHealth target = hit.collider.GetComponentInParent<CombatHealth>();
             FactionIdentity targetFaction = hit.collider.GetComponentInParent<FactionIdentity>();
             if (target != null && !target.IsDead &&

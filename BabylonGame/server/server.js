@@ -118,12 +118,16 @@ function moveBotToward(bot,targetX,targetZ,distance){
  const step=Math.min(3.4,Math.max(1.2,distance-12));
  const side=bot.pathSide||((Number(bot.id.split("-").pop())%2)?1:-1);
  const offsets=[0,side*Math.PI/4,-side*Math.PI/4,side*Math.PI/2,-side*Math.PI/2,side*3*Math.PI/4,-side*3*Math.PI/4,Math.PI];
+ const squadmates=allPlayers().filter(p=>p.isBot&&p.alive&&p.faction===bot.faction&&p.squad===bot.squad&&p.id!==bot.id);
+ const squadCenter=squadmates.length?{x:squadmates.reduce((sum,p)=>sum+p.x,0)/squadmates.length,z:squadmates.reduce((sum,p)=>sum+p.z,0)/squadmates.length}:null;
  let best=null,bestScore=-Infinity;
  for(let rank=0;rank<offsets.length;rank++){
   const angle=desired+offsets[rank],x=bot.x+Math.sin(angle)*step,z=bot.z+Math.cos(angle)*step;
   if(worldPathBlocked(bot.x,bot.z,x,z,.9))continue;
   const remaining=Math.hypot(targetX-x,targetZ-z),progress=distance-remaining;
-  const score=progress-Math.abs(offsets[rank])*.72-rank*.012;
+  const crowding=squadmates.reduce((penalty,mate)=>penalty+Math.max(0,6.5-Math.hypot(x-mate.x,z-mate.z))*2.4,0);
+  const centerDrift=squadCenter?Math.max(0,Math.hypot(x-squadCenter.x,z-squadCenter.z)-26)*.22:0;
+  const score=progress-Math.abs(offsets[rank])*.72-rank*.012-crowding-centerDrift;
   if(score>bestScore){bestScore=score;best={x,z,angle,rank};}
  }
  if(!best){bot.pathSide=-side;bot.stuckTicks=(bot.stuckTicks||0)+1;bot.yaw=desired+bot.pathSide*Math.PI/2;return;}

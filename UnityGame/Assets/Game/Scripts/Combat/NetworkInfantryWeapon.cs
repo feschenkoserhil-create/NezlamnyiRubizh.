@@ -3,6 +3,7 @@ using System.Collections;
 using Unity.Netcode;
 using UnityEngine;
 using NezlamnyiRubizh.Player;
+using NezlamnyiRubizh.AI;
 using NezlamnyiRubizh.Vehicles;
 
 namespace NezlamnyiRubizh.Combat
@@ -279,6 +280,7 @@ namespace NezlamnyiRubizh.Combat
                 shotEnd = ApplyServerRay(origin, direction, shotRange, GetDamage(weaponClass));
             }
             PresentShotRpc(origin, shotEnd);
+            NetworkTacticalNpcBrain.BroadcastNoise(origin, weaponClass == InfantryWeaponClass.Shotgun ? 1.8f : 1f);
         }
 
         /// <summary>

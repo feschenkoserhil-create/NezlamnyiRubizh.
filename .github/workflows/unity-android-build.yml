@@ -18,6 +18,10 @@ on:
       - 'UnityGame/Assets/Game/Scripts/**'
       - 'UnityGame/Assets/Plugins/Android/**'
 
+concurrency:
+  group: nezlamnyi-android-assets-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

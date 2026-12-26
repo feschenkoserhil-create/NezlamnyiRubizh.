@@ -473,7 +473,17 @@ jobs:
           ])
           require("UnityGame/Assets/Game/Scripts/Player/FactionIdentity.cs", [
               "public enum UnitBranch : byte { ZSU = 1, SBU = 2, Occupier = 3 }",
+              "public event Action<UnitBranch, UnitBranch> OnBranchChanged;",
+              "networkBranch.OnValueChanged += HandleBranchChanged;",
               "public bool IsFriendlyTo(FactionIdentity other)",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs", [
+              "factionIdentity.OnBranchChanged += OnBranchChanged;",
+              "factionIdentity.OnBranchChanged -= OnBranchChanged;",
+              "factionIdentity.Branch != UnitBranch.SBU",
+              "SBU_ARM_PATCH_BACKING",
+              "SBU_ARM_PATCH_FIELD",
+              "SBU_ARM_PATCH_MARK",
           ])
           require("UnityGame/Assets/Game/Scripts/UI/NetworkSessionMenu.cs", [
               "private void Update()",

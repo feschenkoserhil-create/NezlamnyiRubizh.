@@ -303,9 +303,9 @@ namespace NezlamnyiRubizh.UI
             session.SetServerAddress(serverAddress, port);
             if (host)
             {
-                if (!int.TryParse(capacityText, out int requestedCapacity) || requestedCapacity < 2 || requestedCapacity > 128)
+                if (!int.TryParse(capacityText, out int requestedCapacity) || requestedCapacity < 2 || requestedCapacity > 60)
                 {
-                    message = "Кількість гравців має бути від 2 до 128.";
+                    message = "Кількість гравців має бути від 2 до 60.";
                     return;
                 }
                 maxPlayers = requestedCapacity;

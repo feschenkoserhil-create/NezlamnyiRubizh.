@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 using Unity.Netcode;
@@ -7,111 +8,101 @@ using NezlamnyiRubizh.Vehicles;
 
 namespace NezlamnyiRubizh.EditorTools
 {
-    /// <summary>Creates faction-coloured network helicopter prefabs with a complete rotorcraft silhouette.</summary>
+    /// <summary>Builds a drivable helicopter prefab from the licensed, detailed CC0 GLB source model.</summary>
     public static class NetworkHelicopterPrefabBuilder
     {
+        private const string SourcePath = "Assets/Game/Models/Vehicles/LightHelicopter_LOD0.glb";
         private const string Folder = "Assets/Game/Prefabs";
+
         public static GameObject Build(string faction)
         {
+            if (!File.Exists(SourcePath))
+                throw new FileNotFoundException("Detailed CC0 helicopter model is missing: " + SourcePath, SourcePath);
+            AssetDatabase.ImportAsset(SourcePath, ImportAssetOptions.ForceSynchronousImport);
+            GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(SourcePath);
+            if (source == null)
+                throw new System.InvalidOperationException("Unity glTFast could not import the detailed helicopter GLB: " + SourcePath);
+
             if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Game", "Prefabs");
             string path = Folder + "/NetworkHelicopter_" + faction + ".prefab";
             GameObject root = new GameObject("NetworkHelicopter_" + faction);
             root.AddComponent<NetworkObject>();
             root.AddComponent<NetworkTransform>();
             Rigidbody rb = root.AddComponent<Rigidbody>();
-            rb.mass = 6200f;
-            rb.drag = 0.18f;
-            rb.angularDrag = 1.8f;
+            rb.mass = 3200f;
+            rb.drag = 0.16f;
+            rb.angularDrag = 1.65f;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
             rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            BoxCollider hull = root.AddComponent<BoxCollider>();
-            hull.center = new Vector3(0f, 0.05f, 0f);
-            hull.size = new Vector3(2.8f, 2.2f, 8.2f);
+            rb.centerOfMass = new Vector3(0f, -0.35f, 0f);
 
-            Color paint = faction == "ZSU" ? new Color(0.19f, 0.27f, 0.18f) : new Color(0.28f, 0.25f, 0.19f);
-            Material body = MakeMaterial("Rotorcraft_" + faction + "_Body", paint);
-            Material glass = MakeMaterial("Rotorcraft_" + faction + "_Glass", new Color(0.08f, 0.18f, 0.22f, 0.72f));
-            Material rotor = MakeMaterial("Rotorcraft_" + faction + "_Rotor", new Color(0.075f, 0.08f, 0.07f));
-            Part(root.transform, PrimitiveType.Capsule, "FUSELAGE", new Vector3(0,0,0), new Vector3(1.22f,1.12f,3.35f), body, Quaternion.Euler(90,0,0));
-            Part(root.transform, PrimitiveType.Sphere, "NOSE_CABIN", new Vector3(0,0.12f,2.35f), new Vector3(1.55f,1.05f,1.65f), body, Quaternion.identity);
-            Part(root.transform, PrimitiveType.Sphere, "COCKPIT_GLAZING", new Vector3(0,0.42f,2.82f), new Vector3(1.34f,0.73f,0.88f), glass, Quaternion.identity);
-            Part(root.transform, PrimitiveType.Cylinder, "TAIL_BOOM", new Vector3(0,0.22f,-4.1f), new Vector3(0.22f,0.22f,2.8f), body, Quaternion.Euler(90,0,0));
-            Part(root.transform, PrimitiveType.Cube, "TAIL_FIN", new Vector3(0,0.8f,-5.35f), new Vector3(0.16f,1.35f,0.72f), body, Quaternion.identity);
-            Part(root.transform, PrimitiveType.Cube, "HORIZONTAL_STABILIZER", new Vector3(0,0.25f,-4.85f), new Vector3(2.1f,0.12f,0.52f), body, Quaternion.identity);
-            Part(root.transform, PrimitiveType.Cylinder, "MAIN_ROTOR_MAST", new Vector3(0,1.28f,0), new Vector3(0.16f,0.48f,0.16f), rotor, Quaternion.identity);
-            GameObject mainRotor = new GameObject("MAIN_ROTOR");
-            mainRotor.transform.SetParent(root.transform, false);
-            mainRotor.transform.localPosition = new Vector3(0,1.52f,0);
-            for (int i=0;i<4;i++)
-                Part(mainRotor.transform, PrimitiveType.Cube, "ROTOR_BLADE_"+i,
-                    Quaternion.Euler(0,i*90f,0)*new Vector3(0,0,3.9f),
-                    new Vector3(0.28f,0.075f,7.2f), rotor, Quaternion.Euler(0,i*90f,0));
-            GameObject tailRotor = new GameObject("TAIL_ROTOR");
-            tailRotor.transform.SetParent(root.transform, false);
-            tailRotor.transform.localPosition = new Vector3(0.22f,0.5f,-5.4f);
-            Part(tailRotor.transform, PrimitiveType.Cube, "TAIL_ROTOR_BLADE_A", Vector3.zero,
-                new Vector3(0.12f,1.65f,0.12f), rotor, Quaternion.identity);
-            Part(tailRotor.transform, PrimitiveType.Cube, "TAIL_ROTOR_BLADE_B", Vector3.zero,
-                new Vector3(1.65f,0.12f,0.12f), rotor, Quaternion.identity);
-            for (int side=-1;side<=1;side+=2)
+            BoxCollider hull = root.AddComponent<BoxCollider>();
+            hull.center = new Vector3(0f, 0.15f, 0f);
+            hull.size = new Vector3(2.2f, 2.15f, 5.7f);
+
+            GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(source);
+            model.name = "DETAILED_CC0_HELICOPTER_MODEL";
+            model.transform.SetParent(root.transform, false);
+            model.transform.localPosition = Vector3.zero;
+            model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale = Vector3.one;
+
+            // Keep the original PBR maps and roughness; faction paint is applied as a material tint.
+            Color factionPaint = faction == "ZSU"
+                ? new Color(0.48f, 0.57f, 0.38f, 1f)
+                : new Color(0.66f, 0.58f, 0.43f, 1f);
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
             {
-                Part(root.transform, PrimitiveType.Cylinder, "LANDING_STRUT_"+side,
-                    new Vector3(side*1.08f,-1.0f,0.25f), new Vector3(0.09f,1.05f,0.09f), rotor, Quaternion.identity);
-                Part(root.transform, PrimitiveType.Cylinder, "LANDING_SKID_"+side,
-                    new Vector3(side*1.08f,-1.48f,0.05f), new Vector3(0.075f,0.075f,2.25f), rotor, Quaternion.Euler(90,0,0));
-                Part(root.transform, PrimitiveType.Cube, "SIDE_DOOR_"+side,
-                    new Vector3(side*0.66f,0.05f,-0.25f), new Vector3(0.08f,0.85f,1.25f), glass, Quaternion.identity);
+                Material[] materials = renderer.materials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    Material material = materials[i];
+                    if (material == null) continue;
+                    if (material.HasProperty("_BaseColor"))
+                        material.SetColor("_BaseColor", material.GetColor("_BaseColor") * factionPaint);
+                    else if (material.HasProperty("_Color"))
+                        material.SetColor("_Color", material.GetColor("_Color") * factionPaint);
+                }
+                renderer.materials = materials;
             }
+
+            Transform mainRotor = FindPart(model.transform, "main_rotor_blades", "main_rotor");
+            Transform tailRotor = FindPart(model.transform, "tail_rotor_blades", "tail_rotor");
+            if (mainRotor == null || tailRotor == null)
+                throw new System.InvalidOperationException("Detailed helicopter GLB is missing named main_rotor_blades or tail_rotor_blades pivots.");
+
+            Transform pilotSeat = FindPart(model.transform, "cockpit", "pilot");
             GameObject seat = new GameObject("PILOT_SEAT");
-            seat.transform.SetParent(root.transform,false);
-            seat.transform.localPosition = new Vector3(0,0.12f,1.72f);
+            seat.transform.SetParent(root.transform, false);
+            seat.transform.localPosition = pilotSeat != null ? pilotSeat.localPosition : new Vector3(0f, 0.55f, 1.2f);
+            seat.transform.localRotation = pilotSeat != null ? pilotSeat.localRotation : Quaternion.identity;
+
             GameObject exit = new GameObject("PILOT_EXIT");
-            exit.transform.SetParent(root.transform,false);
-            exit.transform.localPosition = new Vector3(2.3f,-0.7f,0f);
+            exit.transform.SetParent(root.transform, false);
+            exit.transform.localPosition = new Vector3(2.5f, -0.7f, 0f);
+
             NetworkHelicopterController controller = root.AddComponent<NetworkHelicopterController>();
             SerializedObject so = new SerializedObject(controller);
             so.FindProperty("pilotSeat").objectReferenceValue = seat.transform;
             so.FindProperty("exitPoint").objectReferenceValue = exit.transform;
-            so.FindProperty("mainRotor").objectReferenceValue = mainRotor.transform;
-            so.FindProperty("tailRotor").objectReferenceValue = tailRotor.transform;
+            so.FindProperty("mainRotor").objectReferenceValue = mainRotor;
+            so.FindProperty("tailRotor").objectReferenceValue = tailRotor;
             so.ApplyModifiedPropertiesWithoutUndo();
-            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root,path);
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
             return prefab;
         }
 
-        private static Material MakeMaterial(string name, Color color)
+        private static Transform FindPart(Transform root, params string[] fragments)
         {
-            string folder = "Assets/Game/GeneratedMaterials";
-            if (!AssetDatabase.IsValidFolder(folder)) AssetDatabase.CreateFolder("Assets/Game","GeneratedMaterials");
-            string path = folder + "/" + name + ".mat";
-            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
+            foreach (Transform item in root.GetComponentsInChildren<Transform>(true))
             {
-                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-                if (shader == null) shader = Shader.Find("Standard");
-                material = new Material(shader) { name = name };
-                AssetDatabase.CreateAsset(material,path);
+                string name = item.name.ToLowerInvariant().Replace("-", "_").Replace(" ", "_");
+                foreach (string fragment in fragments)
+                    if (name.Contains(fragment)) return item;
             }
-            material.color = color;
-            EditorUtility.SetDirty(material);
-            return material;
-        }
-
-        private static GameObject Part(Transform parent, PrimitiveType type, string name,
-            Vector3 position, Vector3 scale, Material material, Quaternion rotation)
-        {
-            GameObject part = GameObject.CreatePrimitive(type);
-            part.name = name;
-            part.transform.SetParent(parent,false);
-            part.transform.localPosition = position;
-            part.transform.localScale = scale;
-            part.transform.localRotation = rotation;
-            Collider collider = part.GetComponent<Collider>();
-            if (collider != null) Object.DestroyImmediate(collider);
-            Renderer renderer = part.GetComponent<Renderer>();
-            renderer.sharedMaterial = material;
-            return part;
+            return null;
         }
     }
 }

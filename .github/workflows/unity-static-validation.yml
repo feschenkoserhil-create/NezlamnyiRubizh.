@@ -245,6 +245,10 @@ jobs:
               "case WorldWeather.Storm: wetness = 0.92f;",
               "case WorldWeather.Snow: snowCoverage = 0.68f;",
               "terrainProperties.SetColor(\"_BaseColor\", surfaceTint)",
+              "CacheWeatherSurfaceRenderers();",
+              "IsWeatherSurfaceRenderer(renderer)",
+              "weatherSurfaceRenderers",
+              "Time.unscaledTime + 0.2f",
           ])
           require("UnityGame/Assets/Game/Scripts/World/NetworkWorldTimeController.cs", [
               "NetworkManager.Singleton.ServerTime.Time",

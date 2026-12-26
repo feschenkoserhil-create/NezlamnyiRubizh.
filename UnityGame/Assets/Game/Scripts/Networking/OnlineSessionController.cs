@@ -90,8 +90,6 @@ namespace NezlamnyiRubizh.Networking
 
         private void ConfigureServer(NetworkManager manager)
         {
-            // Keep NGO's transport-level client ceiling in sync with server-side admission.
-            manager.NetworkConfig.MaxConnectedClients = maxPlayers;
             manager.NetworkConfig.ConnectionApproval = true;
             manager.ConnectionApprovalCallback -= ApproveConnection;
             manager.ConnectionApprovalCallback += ApproveConnection;

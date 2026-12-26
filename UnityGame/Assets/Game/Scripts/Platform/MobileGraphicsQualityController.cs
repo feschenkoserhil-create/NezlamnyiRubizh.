@@ -43,7 +43,9 @@ namespace NezlamnyiRubizh.Platform
             QualitySettings.asyncUploadTimeSlice = 2;
             QualitySettings.asyncUploadBufferSize = 16;
             QualitySettings.particleRaycastBudget = 64;
-            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.shadows = tier == DeviceTier.Performance
+                ? ShadowQuality.HardOnly
+                : ShadowQuality.All;
             QualitySettings.shadowProjection = ShadowProjection.StableFit;
             QualitySettings.softVegetation = true;
             QualitySettings.softParticles = tier != DeviceTier.Performance;
@@ -61,6 +63,7 @@ namespace NezlamnyiRubizh.Platform
                     QualitySettings.shadowDistance = highShadowDistance;
                     QualitySettings.lodBias = 1.8f;
                     QualitySettings.masterTextureLimit = 0;
+                    Application.targetFrameRate = targetFps;
                     break;
                 case DeviceTier.Balanced:
                     QualitySettings.antiAliasing = 2;
@@ -69,6 +72,7 @@ namespace NezlamnyiRubizh.Platform
                     QualitySettings.shadowDistance = balancedShadowDistance;
                     QualitySettings.lodBias = 1.35f;
                     QualitySettings.masterTextureLimit = 0;
+                    Application.targetFrameRate = Mathf.Min(targetFps, 45);
                     break;
                 default:
                     QualitySettings.antiAliasing = 0;
@@ -77,6 +81,7 @@ namespace NezlamnyiRubizh.Platform
                     QualitySettings.shadowDistance = performanceShadowDistance;
                     QualitySettings.lodBias = 1f;
                     QualitySettings.masterTextureLimit = 1;
+                    Application.targetFrameRate = Mathf.Min(targetFps, 30);
                     break;
             }
 

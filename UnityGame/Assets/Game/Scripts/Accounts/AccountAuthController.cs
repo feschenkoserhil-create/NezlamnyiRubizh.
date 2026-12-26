@@ -20,12 +20,16 @@ namespace NezlamnyiRubizh.Accounts
 
         public static string AccessToken => accessToken;
         public static bool IsAuthenticated => !string.IsNullOrEmpty(accessToken);
+        public static string ServiceUrl { get; private set; } = "";
         public string AuthApiBaseUrl => authApiBaseUrl;
 
         private void Awake()
         {
             accessToken = PlayerPrefs.GetString(TokenKey, "");
-            authApiBaseUrl = PlayerPrefs.GetString(ApiKey, authApiBaseUrl);
+            string serverApi = Environment.GetEnvironmentVariable("NR_AUTH_API_URL");
+            authApiBaseUrl = !string.IsNullOrWhiteSpace(serverApi)
+                ? serverApi.Trim() : PlayerPrefs.GetString(ApiKey, authApiBaseUrl);
+            ServiceUrl = (authApiBaseUrl ?? "").Trim().TrimEnd('/');
             Application.deepLinkActivated += HandleDeepLink;
             if (!string.IsNullOrEmpty(Application.absoluteURL) &&
                 Application.absoluteURL.StartsWith(RedirectUri, StringComparison.OrdinalIgnoreCase))
@@ -53,7 +57,11 @@ namespace NezlamnyiRubizh.Accounts
                 StartCoroutine(CreateGuestAccount());
             GUI.enabled = true;
             GUI.Label(new Rect(x + 16f, y + 246f, width - 32f, 42f), status);
-            if (GUI.changed) PlayerPrefs.SetString(ApiKey, authApiBaseUrl);
+            if (GUI.changed)
+            {
+                PlayerPrefs.SetString(ApiKey, authApiBaseUrl);
+                ServiceUrl = (authApiBaseUrl ?? "").Trim().TrimEnd('/');
+            }
         }
 
         private void BeginOAuth(string provider)
@@ -137,6 +145,7 @@ namespace NezlamnyiRubizh.Accounts
         private bool TryGetApi(out string api)
         {
             api = (authApiBaseUrl ?? "").Trim().TrimEnd('/');
+            ServiceUrl = api;
             if (api.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return true;
             status = "Для входу потрібна публічна HTTPS-адреса сервісу авторизації.";
             return false;

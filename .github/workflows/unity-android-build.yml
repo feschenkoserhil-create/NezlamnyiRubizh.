@@ -337,12 +337,9 @@ jobs:
           TEXTURE_PACK_BYTES="$(stat -c%s release/NezlamnyiRubizh-TexturesPack.tar.gz)"
           ANIMATION_PACK_BYTES="$(stat -c%s release/NezlamnyiRubizh-AnimationsPack.tar.gz)"
           PACK_TOTAL_BYTES="$((MODEL_PACK_BYTES + TEXTURE_PACK_BYTES + ANIMATION_PACK_BYTES))"
-          for entry in "models:$MODEL_PACK_BYTES" "textures:$TEXTURE_PACK_BYTES" "animations:$ANIMATION_PACK_BYTES"; do
-            pack_name="${entry%%:*}"
-            pack_bytes="${entry#*:}"
-            test "$pack_bytes" -gt 0 || { echo "::error::Empty $pack_name resource pack."; exit 1; }
-            test "$pack_bytes" -le 7000000000 || { echo "::error::$pack_name resource pack exceeds the 7 GB per-pack ceiling: $pack_bytes"; exit 1; }
-          done
+          test "$MODEL_PACK_BYTES" -gt 0 && test "$MODEL_PACK_BYTES" -le 7000000000 || { echo "::error::Model pack must be non-empty and no larger than 7 GB: $MODEL_PACK_BYTES"; exit 1; }
+          test "$TEXTURE_PACK_BYTES" -gt 0 && test "$TEXTURE_PACK_BYTES" -le 7000000000 || { echo "::error::Texture pack must be non-empty and no larger than 7 GB: $TEXTURE_PACK_BYTES"; exit 1; }
+          test "$ANIMATION_PACK_BYTES" -gt 0 && test "$ANIMATION_PACK_BYTES" -le 7000000000 || { echo "::error::Animation pack must be non-empty and no larger than 7 GB: $ANIMATION_PACK_BYTES"; exit 1; }
           echo "Unique game resource packs total: $PACK_TOTAL_BYTES bytes"
           test "$PACK_TOTAL_BYTES" -ge 1000000000 || { echo "::error::Game resource packs are below the 1 GB minimum: $PACK_TOTAL_BYTES bytes"; exit 1; }
           test "$PACK_TOTAL_BYTES" -le 20000000000 || { echo "::error::Game resource packs exceed the 20 GB total ceiling: $PACK_TOTAL_BYTES bytes"; exit 1; }

@@ -71,3 +71,5 @@ npm run build
 Для Android потрібна реальна адреса `wss://`. Не підставляй вигаданий домен. Render Free blueprint у попередній конфігурації — лише тестовий варіант із засинанням після бездіяльності, не production-сервер. Жоден платний хостинг чи домен не купується без окремого дозволу.
 
 NPC support coordination: during each AI tick, medics and engineers reserve distinct wounded allies or damaged friendly vehicles. This prevents multiple support bots from crowding the same target when other eligible targets are available; ties are resolved by proximity.
+
+NPC threat selection: squad bots score hostile targets using distance to the bot and squad center, with a priority bonus for unobstructed line of sight and wounded enemies. This helps squads focus threats they can actually engage and finish weakened opponents.

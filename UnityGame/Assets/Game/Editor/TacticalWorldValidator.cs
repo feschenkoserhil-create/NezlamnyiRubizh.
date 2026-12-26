@@ -230,112 +230,11 @@ namespace NezlamnyiRubizh.EditorTools
                     errors.Add("Cinematic vignette override is missing or inactive.");
             }
 
-            // The two combat factions must have real rigged, armed, networked NPC prefabs.
-            NezlamnyiRubizh.AI.NetworkTacticalNpcPopulationDirector npcDirector =
-                Object.FindFirstObjectByType<NezlamnyiRubizh.AI.NetworkTacticalNpcPopulationDirector>();
-            if (npcDirector == null)
-                errors.Add("Server tactical NPC population director is missing from the playable scene.");
-            else
-            {
-                SerializedObject npcSettings = new SerializedObject(npcDirector);
-                SerializedProperty battlefieldPopulation = npcSettings.FindProperty("targetBattlefieldPopulation");
-                SerializedProperty botLimit = npcSettings.FindProperty("maxBots");
-                SerializedProperty botFillEnabled = npcSettings.FindProperty("fillEmptySlotsWithBots");
-                SerializedProperty minimumPatrol = npcSettings.FindProperty("minimumPatrolPerFaction");
-                if (battlefieldPopulation == null || battlefieldPopulation.intValue != 60 ||
-                    botLimit == null || botLimit.intValue != 32 ||
-                    botFillEnabled == null || !botFillEnabled.boolValue ||
-                    minimumPatrol == null || minimumPatrol.intValue != 4)
-                    errors.Add("Frontline bot population must adapt to a 60-player battlefield, fill vacant slots only, cap at 32 bots, and retain four patrol soldiers per faction.");
-                SerializedProperty npcPrefabs = npcSettings.FindProperty("factionPrefabs");
-                if (npcPrefabs == null || npcPrefabs.arraySize != 2)
-                    errors.Add("Exactly two tactical NPC prefabs (ZSU and occupier) must be registered.");
-                else
-                {
-                    for (int i = 0; i < npcPrefabs.arraySize; i++)
-                    {
-                        NetworkObject npcPrefab = npcPrefabs.GetArrayElementAtIndex(i).objectReferenceValue as NetworkObject;
-                        string factionLabel = i == 0 ? "ZSU" : "occupier";
-                        if (npcPrefab == null)
-                        {
-                            errors.Add("Tactical " + factionLabel + " NPC prefab reference is missing.");
-                            continue;
-                        }
-                        if (npcPrefab.GetComponent<FactionIdentity>() == null ||
-                            npcPrefab.GetComponent<CombatHealth>() == null ||
-                            npcPrefab.GetComponent<NetworkInfantryWeapon>() == null ||
-                            npcPrefab.GetComponent<NezlamnyiRubizh.AI.NetworkTacticalNpcBrain>() == null ||
-                            npcPrefab.GetComponent<SoldierFootstepAudio>() == null ||
-                            npcPrefab.GetComponent<SoldierCombatAnimationEvents>() == null ||
-                            npcPrefab.GetComponent<UnityEngine.AI.NavMeshAgent>() == null)
-                            errors.Add("Tactical " + factionLabel + " NPC is missing a required network/combat/AI component.");
-                        CombatHealth npcHealth = npcPrefab.GetComponent<CombatHealth>();
-                        if (npcHealth != null &&
-                            !new SerializedObject(npcHealth).FindProperty("destroyOnDeath").boolValue)
-                            errors.Add("Tactical " + factionLabel + " NPC must despawn on death so the server can replenish its patrol.");
-                        FactionIdentity npcFaction = npcPrefab.GetComponent<FactionIdentity>();
-                        if (npcFaction != null && npcFaction.Faction !=
-                            (i == 0 ? CombatFaction.ZSU : CombatFaction.Occupier))
-                            errors.Add("Tactical NPC prefab faction assignment is incorrect for " + factionLabel + ".");
-                        Animator npcAnimator = npcPrefab.GetComponentInChildren<Animator>(true);
-                        if (npcAnimator == null || npcAnimator.runtimeAnimatorController == null)
-                            errors.Add("Tactical " + factionLabel + " NPC has no locomotion Animator Controller.");
-                        if (npcPrefab.GetComponentInChildren<Renderer>(true) == null)
-                            errors.Add("Tactical " + factionLabel + " NPC has no visible 3D soldier model.");
-                        Transform soldierVisual = npcPrefab.transform.Find("RIGGED_SOLDIER_VISUAL");
-                        bool hasRifle = false, hasHelmet = false, hasCarrier = false;
-                        bool hasBackpack = false, hasRadio = false;
-                        bool hasZsuBlueTape = false, hasZsuYellowTape = false, hasZsuGreenTape = false;
-                        bool hasOccupierRedTape = false, hasOccupierWhiteTape = false;
-                        bool hasFactionTape = false, hasFactionUniform = false;
-                        bool hasWrongFactionTape = false;
-                        if (soldierVisual != null)
-                        {
-                            foreach (Transform child in soldierVisual.GetComponentsInChildren<Transform>(true))
-                            {
-                                hasRifle |= child.name == "RIFLE_VISUAL";
-                                hasHelmet |= child.name == "BALLISTIC_HELMET_SHELL";
-                                hasCarrier |= child.name == "PLATE_CARRIER_FRONT";
-                                hasBackpack |= child.name == "ASSAULT_BACKPACK";
-                                hasRadio |= child.name == "RADIO_HOUSING";
-                                hasZsuBlueTape |= child.name == "ZSU_BLUE_TAPE";
-                                hasZsuYellowTape |= child.name == "ZSU_YELLOW_TAPE";
-                                hasZsuGreenTape |= child.name == "ZSU_GREEN_TAPE";
-                                hasOccupierRedTape |= child.name == "OCCUPIER_RED_TAPE";
-                                hasOccupierWhiteTape |= child.name == "OCCUPIER_WHITE_TAPE";
-                            }
-                            hasFactionTape = factionLabel == "ZSU"
-                                ? hasZsuBlueTape && hasZsuYellowTape && hasZsuGreenTape
-                                : hasOccupierRedTape && hasOccupierWhiteTape;
-                            hasWrongFactionTape = factionLabel == "ZSU"
-                                ? hasOccupierRedTape || hasOccupierWhiteTape
-                                : hasZsuBlueTape || hasZsuYellowTape || hasZsuGreenTape;
-                            foreach (Renderer renderer in soldierVisual.GetComponentsInChildren<Renderer>(true))
-                                foreach (Material material in renderer.sharedMaterials)
-                                {
-                                    if (material == null) continue;
-                                    string materialName = material.name;
-                                    hasFactionUniform |= factionLabel == "ZSU"
-                                        ? materialName.StartsWith("ZSU_MM14_Pixel")
-                                        : materialName.StartsWith("Occupier_Field");
-                                }
-                        }
-                        if (!hasRifle)
-                            errors.Add("Tactical " + factionLabel + " NPC has no attached 3D rifle visual.");
-                        if (!hasHelmet || !hasCarrier || !hasBackpack || !hasRadio || !hasFactionTape)
-                            errors.Add("Tactical " + factionLabel + " NPC is missing 3D helmet, plate carrier, backpack, radio or faction identification tape.");
-                        if (!hasFactionUniform)
-                            errors.Add("Tactical " + factionLabel + " NPC has no applied faction-specific textile material.");
-                        if (hasWrongFactionTape)
-                            errors.Add("Tactical " + factionLabel + " NPC has identification tape from the opposing faction.");
-                    }
-                }
-                SerializedProperty zsuPoints = npcSettings.FindProperty("zsuSpawnPoints");
-                SerializedProperty occupierPoints = npcSettings.FindProperty("occupierSpawnPoints");
-                if (zsuPoints == null || zsuPoints.arraySize != 3 ||
-                    occupierPoints == null || occupierPoints.arraySize != 3)
-                    errors.Add("Tactical NPCs need three authored spawn points per faction.");
-            }
+            // Multiplayer combatants must be actual connected players, not server-spawned substitutes.
+            if (Object.FindFirstObjectByType<NezlamnyiRubizh.AI.NetworkTacticalNpcPopulationDirector>() != null)
+                errors.Add("AI player-slot population is disabled; rooms must be populated by real connected clients.");
+            if (Object.FindObjectsByType<NezlamnyiRubizh.AI.NetworkTacticalNpcBrain>(FindObjectsSortMode.None).Length != 0)
+                errors.Add("AI-controlled soldiers must not be spawned as substitutes for real connected players.");
 
             // Civilian NPCs are explicitly excluded from this combat-only game. Keep a
             // scene-level guard so a future scene-builder change cannot silently re-enable them.

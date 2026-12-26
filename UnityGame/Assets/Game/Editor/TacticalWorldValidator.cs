@@ -216,6 +216,43 @@ namespace NezlamnyiRubizh.EditorTools
             if (Object.FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None).Length != 16)
                 errors.Add("Expected exactly 16 networked sector capture points.");
 
+            // Audit the generated settlement layer, not only its source declarations.
+            string[] requiredCityDistricts = {
+                "КИЇВ", "ЗАПОРІЖЖЯ", "ХАРКІВ", "ДНІПРО", "ЛЬВІВ",
+                "ГУЛЯЙПОЛЕ", "БЕРДЯНСЬК", "ДОНЕЦЬК", "ЛУГАНСЬК"
+            };
+            foreach (string cityName in requiredCityDistricts)
+            {
+                GameObject district = GameObject.Find("DISTRICT_" + cityName);
+                if (district == null)
+                {
+                    errors.Add("Generated city district is missing: " + cityName);
+                    continue;
+                }
+                int authoredHouses = 0;
+                foreach (Transform child in district.transform)
+                    if (child.name.StartsWith("BUILDING_")) authoredHouses++;
+                if (authoredHouses != 36)
+                    errors.Add("City district must contain 36 generated street buildings: " +
+                        cityName + " (found " + authoredHouses + ").");
+            }
+
+            GameObject authoredBuildings = GameObject.Find("AUTHORED URBAN AND INDUSTRIAL BUILDINGS");
+            if (authoredBuildings == null)
+                errors.Add("Imported CC0 urban and industrial building layer is missing.");
+            else
+            {
+                if (authoredBuildings.transform.childCount != 80)
+                    errors.Add("Imported city and industrial landmark layer must contain all 80 placed buildings.");
+                foreach (Transform building in authoredBuildings.transform)
+                {
+                    if (building.GetComponent<LODGroup>() == null)
+                        errors.Add("Imported landmark is missing its mobile LODGroup: " + building.name);
+                    if (building.GetComponent<BuildingEntryPoint>() == null)
+                        errors.Add("Imported landmark is missing its walkable interior entry: " + building.name);
+                }
+            }
+
             if (RenderSettings.skybox == null ||
                 RenderSettings.skybox.shader == null ||
                 RenderSettings.skybox.shader.name != "Skybox/Procedural")

@@ -348,7 +348,7 @@ namespace NezlamnyiRubizh.Combat
                 shotEnd = ApplyServerRay(origin, direction, shotRange, GetDamage(weaponClass));
             }
 
-            PresentShotRpc(origin, shotEnd);
+            PresentShotRpc(origin, shotEnd, (byte)weaponClass);
             NetworkTacticalNpcBrain.BroadcastNoise(origin, weaponClass == InfantryWeaponClass.Shotgun ? 1.8f : 1f);
             return true;
         }

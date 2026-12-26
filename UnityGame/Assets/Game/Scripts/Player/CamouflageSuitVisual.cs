@@ -45,7 +45,7 @@ namespace NezlamnyiRubizh.Player
 
             if (SharedSuitMeshes.TryGetValue(suitId, out Mesh[] cachedMeshes))
             {
-                AttachCachedMeshes(cachedMeshes, Palettes[suitId]);
+                AttachCachedMeshes(suitId, cachedMeshes, Palettes[suitId]);
                 return;
             }
 
@@ -121,7 +121,7 @@ namespace NezlamnyiRubizh.Player
             SharedSuitMeshes[suitId] = suitMeshes;
         }
 
-        private void AttachCachedMeshes(Mesh[] meshes, Color[] palette)
+        private void AttachCachedMeshes(byte suitId, Mesh[] meshes, Color[] palette)
         {
             for (int color = 0; color < meshes.Length; color++)
             {
@@ -130,7 +130,7 @@ namespace NezlamnyiRubizh.Player
                 cluster.transform.SetParent(suitRoot.transform, false);
                 cluster.AddComponent<MeshFilter>().sharedMesh = meshes[color];
                 cluster.AddComponent<MeshRenderer>().sharedMaterial =
-                    GetSharedMaterial((byte)System.Array.IndexOf(Palettes, palette), color, palette[color]);
+                    GetSharedMaterial(suitId, color, palette[color]);
             }
         }
 

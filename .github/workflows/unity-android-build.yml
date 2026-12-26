@@ -101,14 +101,16 @@ jobs:
           test -s "$TEXTURES/Asphalt016/Asphalt016_1K-JPG_Color.jpg"
           test -s "$TEXTURES/Asphalt016/Asphalt016_1K-JPG_NormalGL.jpg"
 
-          # Full high-detail world library: ten genuine 4K CC0 PBR materials.
-          # These are usable albedo/normal/roughness/height maps, not filler files.
+          # Full high-detail world library: twenty genuine 4K CC0 PBR materials.
+          # All maps are source downloads from ambientCG, not generated filler.
           HD_TEXTURES="UnityGame/Assets/Game/Textures/HDWorld"
           mkdir -p "$HD_TEXTURES"
           HD_MATERIALS=(
             Concrete049 Concrete004 Concrete011 Concrete022
             Bricks004 Bricks010 PavingStones102 PavingStones143
             Ground107 Asphalt016
+            Concrete021 Concrete048 Concrete024 Concrete020 Concrete023
+            Concrete040 Concrete046 Concrete014 Bricks101 PavingStones146
           )
           for material in "${HD_MATERIALS[@]}"; do
             archive="/tmp/${material}_4K-JPG.zip"
@@ -121,7 +123,7 @@ jobs:
           done
           HD_BYTES="$(du -sb "$HD_TEXTURES" | cut -f1)"
           echo "HD world materials unpacked: $HD_BYTES bytes"
-          test "$HD_BYTES" -ge 1000000000 || { echo "::error::HD world resource pack is below the required 1 GB: $HD_BYTES bytes"; exit 1; }
+          test "$HD_BYTES" -ge 2000000000 || { echo "::error::HD world resource pack is below the required 2 GB: $HD_BYTES bytes"; exit 1; }
 
           curl -fL --retry 3 "https://github.com/Kinemiq/free-game-animations/releases/download/v1.0/KinemIQ_Free_Animations_CC0_FBX.zip" -o /tmp/kinemiq-animations.zip
           echo "4ecea37e2117a762c8d2be10c7e0f06d9c7c9005af0f9caa64c8ce5d424efb0e  /tmp/kinemiq-animations.zip" | sha256sum -c -
@@ -290,15 +292,17 @@ jobs:
                    https://ambientcg.com/view?id=Asphalt016
 
           HIGH-DETAIL WORLD MATERIALS
-          Concrete049, Concrete004, Concrete011, Concrete022, Bricks004, Bricks010,
-          PavingStones102, PavingStones143, Ground107 and Asphalt016 4K-JPG PBR maps.
-          All ten material sets are CC0 1.0 from ambientCG: https://ambientcg.com/
+          Twenty 4K-JPG PBR material sets: Concrete049, Concrete004, Concrete011, Concrete022,
+          Bricks004, Bricks010, PavingStones102, PavingStones143, Ground107, Asphalt016,
+          Concrete021, Concrete048, Concrete024, Concrete020, Concrete023, Concrete040,
+          Concrete046, Concrete014, Bricks101 and PavingStones146.
+          All twenty material sets are CC0 1.0 from ambientCG: https://ambientcg.com/
           EOF
           mkdir -p release
           tar -czf release/NezlamnyiRubizh-FreeAssets.tar.gz -C UnityGame/Assets Game/Models Game/Textures Game/Animations/CC0 StreamingAssets/THIRD_PARTY_NOTICES.txt
           BUNDLE_BYTES="$(stat -c%s release/NezlamnyiRubizh-FreeAssets.tar.gz)"
           echo "Complete model, animation and PBR resource bundle: $BUNDLE_BYTES bytes"
-          test "$BUNDLE_BYTES" -gt 1000000000
+          test "$BUNDLE_BYTES" -ge 2000000000
           sha256sum release/NezlamnyiRubizh-FreeAssets.tar.gz
           du -h release/NezlamnyiRubizh-FreeAssets.tar.gz
 

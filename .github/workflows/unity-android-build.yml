@@ -10,6 +10,7 @@ on:
       - 'UnityGame/ProjectSettings/**'
       - 'UnityGame/Packages/**'
       - 'UnityGame/Assets/Game/Editor/**'
+      - 'UnityGame/Assets/Editor/**'
       - 'UnityGame/Assets/Game/Scenes/**'
       - 'UnityGame/Assets/Game/Models/**'
       - 'UnityGame/Assets/Game/Textures/**'

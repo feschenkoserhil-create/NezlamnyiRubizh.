@@ -89,10 +89,10 @@ namespace NezlamnyiRubizh.EditorTools
             var orientationLock = new GameObject("ANDROID LANDSCAPE ORIENTATION LOCK");
             orientationLock.AddComponent<MobileLandscapeOrientationLock>();
 
-            var world = new GameObject("TACTICAL WORLD - 2 KM");
+            var world = new GameObject("TACTICAL WORLD - 4 KM");
             var terrain = world.AddComponent<TacticalWorldGenerator>();
-            terrain.worldSize = 2048;
-            terrain.resolution = 384;
+            terrain.worldSize = 4096;
+            terrain.resolution = 512;
             terrain.heightScale = 34f;
             terrain.seed = 24122026;
             terrain.Generate();

@@ -70,6 +70,21 @@ jobs:
             fi
             command curl "$@"
           }
+          DOWNLOAD_PIDS=()
+          queue_curl() {
+            curl "$@" &
+            DOWNLOAD_PIDS+=("$!")
+            # Keep at most four first-wave model/texture downloads active.
+            if (( ${#DOWNLOAD_PIDS[@]} >= 4 )); then
+              wait "${DOWNLOAD_PIDS[0]}"
+              DOWNLOAD_PIDS=("${DOWNLOAD_PIDS[@]:1}")
+            fi
+          }
+          wait_for_queued_downloads() {
+            local pid
+            for pid in "${DOWNLOAD_PIDS[@]}"; do wait "$pid"; done
+            DOWNLOAD_PIDS=()
+          }
           SOLDIERS="UnityGame/Assets/Game/Models/Soldiers"
           WEAPONS="UnityGame/Assets/Game/Models/Weapons"
           VEHICLES="UnityGame/Assets/Game/Models/Vehicles"
@@ -81,65 +96,66 @@ jobs:
           AUDIO="UnityGame/Assets/Game/Audio/Resources/CombatAudio"
           CREDITS="UnityGame/Assets/StreamingAssets"
           mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$BUILDINGS" "$PROPS" "$NATURE" "$TEXTURES/Grass002" "$TEXTURES/Ground002" "$TEXTURES/Asphalt016" "$ANIMATIONS" "$AUDIO/AK47" "$AUDIO/DMR" "$AUDIO/Shotgun" "$AUDIO/Pistol" "$AUDIO/Footsteps/Sand" "$AUDIO/Footsteps/Stone" "$CREDITS"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/infantry-soldier.glb" -o "$SOLDIERS/InfantrySoldier.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/combat-medic.glb" -o "$SOLDIERS/CombatMedic.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/radio-operator.glb" -o "$SOLDIERS/RadioOperator.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/jungle-scout.glb" -o "$SOLDIERS/JungleScout.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/winter-soldier.glb" -o "$SOLDIERS/WinterSoldier.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/desert-soldier.glb" -o "$SOLDIERS/DesertSoldier.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/field-officer.glb" -o "$SOLDIERS/FieldOfficer.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/paratrooper.glb" -o "$SOLDIERS/Paratrooper.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/combat-engineer.glb" -o "$SOLDIERS/CombatEngineer.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/tank-crewman.glb" -o "$SOLDIERS/TankCrewman.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/military-pilot.glb" -o "$SOLDIERS/MilitaryPilot.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/navy-sailor.glb" -o "$SOLDIERS/NavySailor.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/assault-rifle/v1/lod0.glb" -o "$WEAPONS/AssaultRifle.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://cdn.3dassets.dev/assets/19435/v1/model.glb" -o "$WEAPONS/DesignatedMarksmanRifle.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/pump-shotgun/v1/lod0.glb" -o "$WEAPONS/PumpShotgun.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/military-utility-vehicle/v1/lod0.glb" -o "$VEHICLES/MilitaryUtilityVehicle.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/tracked-infantry-fighting-vehicle/v1/lod1.glb" -o "$VEHICLES/TrackedInfantryFightingVehicle_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/main-battle-tank/v1/lod1.glb" -o "$VEHICLES/MainBattleTank_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/military-utility-vehicle/v1/lod1.glb" -o "$VEHICLES/MilitaryUtilityVehicle_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/quad-bike/v1/lod0.glb" -o "$VEHICLES/QuadBike.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/dune-buggy/v1/lod0.glb" -o "$VEHICLES/DuneBuggy.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/sport-motorcycle/v1/lod0.glb" -o "$VEHICLES/SportMotorcycle.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/infantry-soldier.glb" -o "$SOLDIERS/InfantrySoldier.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/combat-medic.glb" -o "$SOLDIERS/CombatMedic.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/radio-operator.glb" -o "$SOLDIERS/RadioOperator.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/jungle-scout.glb" -o "$SOLDIERS/JungleScout.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/winter-soldier.glb" -o "$SOLDIERS/WinterSoldier.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/desert-soldier.glb" -o "$SOLDIERS/DesertSoldier.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/field-officer.glb" -o "$SOLDIERS/FieldOfficer.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/paratrooper.glb" -o "$SOLDIERS/Paratrooper.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/combat-engineer.glb" -o "$SOLDIERS/CombatEngineer.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/tank-crewman.glb" -o "$SOLDIERS/TankCrewman.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/military-pilot.glb" -o "$SOLDIERS/MilitaryPilot.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/navy-sailor.glb" -o "$SOLDIERS/NavySailor.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/assault-rifle/v1/lod0.glb" -o "$WEAPONS/AssaultRifle.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://cdn.3dassets.dev/assets/19435/v1/model.glb" -o "$WEAPONS/DesignatedMarksmanRifle.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/pump-shotgun/v1/lod0.glb" -o "$WEAPONS/PumpShotgun.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/military-utility-vehicle/v1/lod0.glb" -o "$VEHICLES/MilitaryUtilityVehicle.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/tracked-infantry-fighting-vehicle/v1/lod1.glb" -o "$VEHICLES/TrackedInfantryFightingVehicle_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/main-battle-tank/v1/lod1.glb" -o "$VEHICLES/MainBattleTank_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/military-utility-vehicle/v1/lod1.glb" -o "$VEHICLES/MilitaryUtilityVehicle_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/quad-bike/v1/lod0.glb" -o "$VEHICLES/QuadBike.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/dune-buggy/v1/lod0.glb" -o "$VEHICLES/DuneBuggy.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/sport-motorcycle/v1/lod0.glb" -o "$VEHICLES/SportMotorcycle.glb"
           # Static military world assets used by TacticalMilitaryAssetBuilder.
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/towed-howitzer/v1/lod1.glb" -o "$VEHICLES/TowedHowitzer_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/armoured-scrap-truck/v1/lod1.glb" -o "$VEHICLES/ArmouredScrapTruck_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/military-transport/v1/lod1.glb" -o "$VEHICLES/MilitaryTransportPlane_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/light-helicopter/v1/lod1.glb" -o "$VEHICLES/LightHelicopter_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/light-helicopter/v1/lod0.glb" -o "$VEHICLES/LightHelicopter_LOD0.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/quad-rotor-recon-drone/v1/lod1.glb" -o "$VEHICLES/ReconDrone_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/military-guard-tower/v1/lod1.glb" -o "$BUILDINGS/MilitaryGuardTower_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/earth-filled-barrier-block/v1/lod1.glb" -o "$BUILDINGS/EarthFilledBarrier_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/aircraft-hangar/v1/lod1.glb" -o "$BUILDINGS/AircraftHangar_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/abandoned-fuel-station/v1/lod1.glb" -o "$BUILDINGS/AbandonedFuelStation_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/wooden-crate/v1/lod1.glb" -o "$PROPS/WoodenCrate_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/mossy-rocks/v1/lod1.glb" -o "$NATURE/MossyGraniteRocks_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/towed-howitzer/v1/lod1.glb" -o "$VEHICLES/TowedHowitzer_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/armoured-scrap-truck/v1/lod1.glb" -o "$VEHICLES/ArmouredScrapTruck_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/military-transport/v1/lod1.glb" -o "$VEHICLES/MilitaryTransportPlane_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/light-helicopter/v1/lod1.glb" -o "$VEHICLES/LightHelicopter_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/light-helicopter/v1/lod0.glb" -o "$VEHICLES/LightHelicopter_LOD0.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/quad-rotor-recon-drone/v1/lod1.glb" -o "$VEHICLES/ReconDrone_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/military-guard-tower/v1/lod1.glb" -o "$BUILDINGS/MilitaryGuardTower_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/earth-filled-barrier-block/v1/lod1.glb" -o "$BUILDINGS/EarthFilledBarrier_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/aircraft-hangar/v1/lod1.glb" -o "$BUILDINGS/AircraftHangar_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/abandoned-fuel-station/v1/lod1.glb" -o "$BUILDINGS/AbandonedFuelStation_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/wooden-crate/v1/lod1.glb" -o "$PROPS/WoodenCrate_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/mossy-rocks/v1/lod1.glb" -o "$NATURE/MossyGraniteRocks_LOD1.glb"
           # Seven authored city building families, each with a matching distant LOD2 mesh.
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/apartment-block/v2/lod0.glb" -o "$BUILDINGS/ApartmentBlock.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/apartment-block/v2/lod2.glb" -o "$BUILDINGS/ApartmentBlock_LOD2.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/public-housing-slab/v1/lod0.glb" -o "$BUILDINGS/PublicHousingSlab.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/public-housing-slab/v1/lod2.glb" -o "$BUILDINGS/PublicHousingSlab_LOD2.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/corner-shop-block/v2/lod0.glb" -o "$BUILDINGS/CornerShopBlock.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/corner-shop-block/v2/lod2.glb" -o "$BUILDINGS/CornerShopBlock_LOD2.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/warehouse/v2/lod0.glb" -o "$BUILDINGS/SteelWarehouse.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/warehouse/v2/lod2.glb" -o "$BUILDINGS/SteelWarehouse_LOD2.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/factory-hall/v1/lod0.glb" -o "$BUILDINGS/FactoryHall.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/factory-hall/v1/lod2.glb" -o "$BUILDINGS/FactoryHall_LOD2.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/village-house/v2/lod0.glb" -o "$BUILDINGS/VillageHouse.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/village-house/v2/lod2.glb" -o "$BUILDINGS/VillageHouse_LOD2.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/abandoned-warehouse/v2/lod0.glb" -o "$BUILDINGS/AbandonedWarehouse.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/abandoned-warehouse/v2/lod2.glb" -o "$BUILDINGS/AbandonedWarehouse_LOD2.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/apartment-block/v2/lod0.glb" -o "$BUILDINGS/ApartmentBlock.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/apartment-block/v2/lod2.glb" -o "$BUILDINGS/ApartmentBlock_LOD2.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/public-housing-slab/v1/lod0.glb" -o "$BUILDINGS/PublicHousingSlab.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/public-housing-slab/v1/lod2.glb" -o "$BUILDINGS/PublicHousingSlab_LOD2.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/corner-shop-block/v2/lod0.glb" -o "$BUILDINGS/CornerShopBlock.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/corner-shop-block/v2/lod2.glb" -o "$BUILDINGS/CornerShopBlock_LOD2.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/warehouse/v2/lod0.glb" -o "$BUILDINGS/SteelWarehouse.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/warehouse/v2/lod2.glb" -o "$BUILDINGS/SteelWarehouse_LOD2.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/factory-hall/v1/lod0.glb" -o "$BUILDINGS/FactoryHall.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/factory-hall/v1/lod2.glb" -o "$BUILDINGS/FactoryHall_LOD2.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/village-house/v2/lod0.glb" -o "$BUILDINGS/VillageHouse.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/village-house/v2/lod2.glb" -o "$BUILDINGS/VillageHouse_LOD2.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/abandoned-warehouse/v2/lod0.glb" -o "$BUILDINGS/AbandonedWarehouse.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/abandoned-warehouse/v2/lod2.glb" -o "$BUILDINGS/AbandonedWarehouse_LOD2.glb"
           # Eastern/Central European forest species. LOD1 keeps the mobile mesh budget reasonable.
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/scots-pine/v1/lod1.glb" -o "$NATURE/ScotsPine_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/norway-spruce/v1/lod1.glb" -o "$NATURE/NorwaySpruce_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/lombardy-poplar/v1/lod1.glb" -o "$NATURE/LombardyPoplar_LOD1.glb"
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/dead-spruce/v1/lod1.glb" -o "$NATURE/DeadSpruce_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/scots-pine/v1/lod1.glb" -o "$NATURE/ScotsPine_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/norway-spruce/v1/lod1.glb" -o "$NATURE/NorwaySpruce_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/lombardy-poplar/v1/lod1.glb" -o "$NATURE/LombardyPoplar_LOD1.glb"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://tevy.dev/models/dead-spruce/v1/lod1.glb" -o "$NATURE/DeadSpruce_LOD1.glb"
           # 1K CC0 PBR ground textures: grass, compacted dirt/gravel and worn road asphalt.
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://ambientcg.com/get?file=Grass002_1K-JPG.zip" -o /tmp/Grass002_1K-JPG.zip
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://ambientcg.com/get?file=Ground002_1K-JPG.zip" -o /tmp/Ground002_1K-JPG.zip
-          curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://ambientcg.com/get?file=Asphalt016_1K-JPG.zip" -o /tmp/Asphalt016_1K-JPG.zip
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://ambientcg.com/get?file=Grass002_1K-JPG.zip" -o /tmp/Grass002_1K-JPG.zip
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://ambientcg.com/get?file=Ground002_1K-JPG.zip" -o /tmp/Ground002_1K-JPG.zip
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://ambientcg.com/get?file=Asphalt016_1K-JPG.zip" -o /tmp/Asphalt016_1K-JPG.zip
+          wait_for_queued_downloads
           unzip -j -o /tmp/Grass002_1K-JPG.zip '*Grass002_1K-JPG_Color.jpg' '*Grass002_1K-JPG_NormalGL.jpg' -d "$TEXTURES/Grass002"
           unzip -j -o /tmp/Ground002_1K-JPG.zip '*Ground002_1K-JPG_Color.jpg' '*Ground002_1K-JPG_NormalGL.jpg' -d "$TEXTURES/Ground002"
           unzip -j -o /tmp/Asphalt016_1K-JPG.zip '*Asphalt016_1K-JPG_Color.jpg' '*Asphalt016_1K-JPG_NormalGL.jpg' -d "$TEXTURES/Asphalt016"

@@ -478,6 +478,10 @@ jobs:
               "private void Think()",
               "private Transform FindBestVisibleEnemy()",
           ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs", [
+              "WeaponCasingEjector casingEjector = activeWeapon.GetComponent<WeaponCasingEjector>();",
+              "if (casingEjector != null) casingEjector.Eject();",
+          ])
           require("UnityGame/Assets/Game/Scripts/Combat/NetworkInfantryWeapon.cs", [
               "NetworkVehicleHealth vehicleHealth =",
               "vehicleHealth.ApplyServerDamage(damage);",

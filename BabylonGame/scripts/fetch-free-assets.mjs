@@ -136,9 +136,9 @@ async function fetchTexture([relative,url]){
 }
 const textureResults=await Promise.all(textures.map(fetchTexture));
 textureResults.sort((a,b)=>a.file.localeCompare(b.file));
-await writeFile(join(root,"TEXTURE_MANIFEST.json"),JSON.stringify({generatedAt:new Date().toISOString(),count:textureResults.length,textures:textureResults},null,2)+"\\n");
-const previousCredits=credits+"\\n"+"Poly Haven Rocky Terrain 02 and Gravel Floor 02 texture maps: CC0 1.0. Sources: https://polyhaven.com/a/rocky_terrain_02 and https://polyhaven.com/a/gravel_floor_02.";
-await writeFile(join(root,"ASSET_CREDITS.md"),previousCredits+"\\n");
+await writeFile(join(root,"TEXTURE_MANIFEST.json"),JSON.stringify({generatedAt:new Date().toISOString(),count:textureResults.length,textures:textureResults},null,2)+"\n");
+const previousCredits=credits+"\n"+"Poly Haven Rocky Terrain 02 and Gravel Floor 02 texture maps: CC0 1.0. Sources: https://polyhaven.com/a/rocky_terrain_02 and https://polyhaven.com/a/gravel_floor_02.";
+await writeFile(join(root,"ASSET_CREDITS.md"),previousCredits+"\n");
 for(const texture of textureResults)console.log(texture.cached?"CACHED":"PASS",texture.file,texture.bytes,texture.sha256);
 
 console.log("PASS: downloaded and verified "+results.length+" free GLB assets.");

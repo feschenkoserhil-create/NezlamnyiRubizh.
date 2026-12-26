@@ -1,6 +1,10 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Networking;
+using System;
+using System.Collections;
 using Unity.Netcode;
+using NezlamnyiRubizh.Accounts;
 using NezlamnyiRubizh.Networking;
 
 namespace NezlamnyiRubizh.Player
@@ -12,6 +16,9 @@ namespace NezlamnyiRubizh.Player
         private InputField addressField;
         private InputField capacityField;
         private Text statusText;
+        private Text serverListText;
+        private Button refreshServersButton;
+        private bool refreshingServers;
 
         private void Awake()
         {
@@ -39,7 +46,7 @@ namespace NezlamnyiRubizh.Player
             rect.anchorMax = new Vector2(0.5f, 1f);
             rect.pivot = new Vector2(0.5f, 1f);
             rect.anchoredPosition = new Vector2(0f, -18f);
-            rect.sizeDelta = new Vector2(620f, 220f);
+            rect.sizeDelta = new Vector2(620f, 318f);
             panel.GetComponent<Image>().color = new Color(0.035f, 0.055f, 0.05f, 0.88f);
 
             statusText = MakeText(panel.transform, "НЕ ПІДКЛЮЧЕНО · ПОТРІБЕН ОНЛАЙН-СЕРВЕР",
@@ -50,8 +57,13 @@ namespace NezlamnyiRubizh.Player
             capacityField = MakeInput(panel.transform, "МІСЦЬ 2–100",
                 new Vector2(210f, -112f), new Vector2(150f, 40f));
             capacityField.text = "100";
-            MakeButton(panel.transform, "СТВОРИТИ HOST-КІМНАТУ", new Vector2(-145f, -170f), StartHost);
-            MakeButton(panel.transform, "ПІДКЛЮЧИТИСЯ", new Vector2(145f, -170f), JoinServer);
+            MakeButton(panel.transform, "СТВОРИТИ HOST-КІМНАТУ", new Vector2(-145f, -165f), StartHost);
+            MakeButton(panel.transform, "ПІДКЛЮЧИТИСЯ", new Vector2(145f, -165f), JoinServer);
+            refreshServersButton = MakeButton(panel.transform, "ОНОВИТИ СПИСОК СЕРВЕРІВ",
+                new Vector2(0f, -214f), RefreshServers);
+            serverListText = MakeText(panel.transform, "НАТИСНІТЬ «ОНОВИТИ СПИСОК СЕРВЕРІВ»",
+                new Vector2(0f, -270f), new Vector2(580f, 56f), 16);
+            serverListText.alignment = TextAnchor.MiddleCenter;
         }
 
         private void StartHost()
@@ -79,6 +91,78 @@ namespace NezlamnyiRubizh.Player
             }
             session.SetServerAddress(host, 7777);
             SetStatus(session.StartClient() ? "НАДСИЛАЄМО ЗАПИТ НА ПІДКЛЮЧЕННЯ..." : "НЕ ВДАЛОСЯ ПОЧАТИ ПІДКЛЮЧЕННЯ");
+        }
+
+        private void RefreshServers()
+        {
+            if (refreshingServers) return;
+            if (string.IsNullOrWhiteSpace(AccountAuthController.ServiceUrl) ||
+                !AccountAuthController.ServiceUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                if (serverListText != null) serverListText.text = "СПИСОК СЕРВЕРІВ ПОТРЕБУЄ НАЛАШТОВАНОГО HTTPS API";
+                return;
+            }
+            StartCoroutine(LoadServers());
+        }
+
+        private IEnumerator LoadServers()
+        {
+            refreshingServers = true;
+            if (refreshServersButton != null) refreshServersButton.interactable = false;
+            if (serverListText != null) serverListText.text = "ШУКАЄМО АКТИВНІ СЕРВЕРИ...";
+            string url = AccountAuthController.ServiceUrl.TrimEnd('/') + "/servers";
+            using (UnityWebRequest request = UnityWebRequest.Get(url))
+            {
+                request.timeout = 10;
+                yield return request.SendWebRequest();
+                if (request.result != UnityWebRequest.Result.Success)
+                {
+                    if (serverListText != null) serverListText.text = "НЕ ВДАЛОСЯ ОТРИМАТИ СПИСОК: " + request.error;
+                }
+                else
+                {
+                    ServerListResponse response = null;
+                    try { response = JsonUtility.FromJson<ServerListResponse>(request.downloadHandler.text); }
+                    catch { response = null; }
+                    ServerInfo[] servers = response != null && response.servers != null
+                        ? response.servers : Array.Empty<ServerInfo>();
+                    if (servers.Length == 0)
+                    {
+                        if (serverListText != null) serverListText.text = "ЗАРАЗ НЕМАЄ АКТИВНИХ ПУБЛІЧНИХ КІМНАТ";
+                    }
+                    else
+                    {
+                        Array.Sort(servers, (a, b) => (a.players >= a.maxPlayers ? 1 : 0)
+                            .CompareTo(b.players >= b.maxPlayers ? 1 : 0));
+                        ServerInfo selected = servers[0];
+                        if (serverListText != null)
+                        {
+                            serverListText.text = selected.name + " · " + selected.players + "/" +
+                                selected.maxPlayers + " · " + selected.map + " · " + selected.region;
+                            if (servers.Length > 1)
+                                serverListText.text += "\nЩЕ АКТИВНИХ КІМНАТ: " + (servers.Length - 1) +
+                                    " · ПЕРШИЙ СЕРВЕР ВИБРАНО";
+                        }
+                        if (addressField != null) addressField.text = selected.host;
+                        if (session != null) session.SetServerAddress(selected.host, (ushort)Mathf.Clamp(selected.port, 1, 65535));
+                    }
+                }
+            }
+            refreshingServers = false;
+            if (refreshServersButton != null) refreshServersButton.interactable = true;
+        }
+
+        [Serializable] private sealed class ServerListResponse { public ServerInfo[] servers; }
+        [Serializable] private sealed class ServerInfo
+        {
+            public string id;
+            public string name;
+            public string host;
+            public int port;
+            public int players;
+            public int maxPlayers;
+            public string map;
+            public string region;
         }
 
         private void RefreshStatus()
@@ -115,7 +199,7 @@ namespace NezlamnyiRubizh.Player
             return input;
         }
 
-        private static void MakeButton(Transform parent, string caption, Vector2 position, UnityEngine.Events.UnityAction action)
+        private static Button MakeButton(Transform parent, string caption, Vector2 position, UnityEngine.Events.UnityAction action)
         {
             var go = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
@@ -125,9 +209,11 @@ namespace NezlamnyiRubizh.Player
             rect.anchoredPosition = position;
             rect.sizeDelta = new Vector2(270f, 44f);
             go.GetComponent<Image>().color = new Color(0.20f, 0.30f, 0.23f, 1f);
-            go.GetComponent<Button>().onClick.AddListener(action);
+            Button button = go.GetComponent<Button>();
+            button.onClick.AddListener(action);
             Text label = MakeText(go.transform, caption, Vector2.zero, new Vector2(260f, 40f), 19);
             label.raycastTarget = false;
+            return button;
         }
 
         private static Text MakeText(Transform parent, string value, Vector2 position, Vector2 size, int fontSize)

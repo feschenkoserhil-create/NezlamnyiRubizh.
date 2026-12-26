@@ -571,7 +571,8 @@ jobs:
               "AI-controlled soldiers must not be spawned as substitutes",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
-              "Frontline bot population must adapt to a 60-player battlefield",
+              "AI player-slot population is disabled",
+              "AI-controlled soldiers must not be spawned as substitutes for real connected players.",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
               "terrain.worldSize = 4096;",

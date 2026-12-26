@@ -69,12 +69,16 @@ try {
   if (!initialProfileResponse.ok || initialProfile.profile.credits !== 500 ||
       initialProfile.profile.ownedHair !== 1 || initialProfile.profile.ownedVehiclePaints !== 1 ||
       initialProfile.profile.ownedCamouflageSuits !== 1 ||
-      initialProfile.profile.equippedCamouflageSuit !== 0)
+      initialProfile.profile.equippedCamouflageSuit !== 0 ||
+      initialProfile.profile.cigarettes !== 0 ||
+      initialProfile.profile.energyDrinks !== 0 ||
+      initialProfile.profile.repairKits !== 0)
     throw new Error("Default account profile initialization failed");
 
   const savedProfile = { credits: 1375, ownedHair: 5, equippedHair: 2,
     ownedVehiclePaints: 9, equippedVehiclePaint: 3,
-    ownedCamouflageSuits: 5, equippedCamouflageSuit: 2 };
+    ownedCamouflageSuits: 5, equippedCamouflageSuit: 2,
+    cigarettes: 4, energyDrinks: 3, repairKits: 2 };
   const saveProfileResponse = await put("/profile", savedProfile, profileHeaders);
   if (!saveProfileResponse.ok) throw new Error("Trusted server profile save failed");
   const loadedProfileResponse = await fetch(base + "/profile", { headers: profileHeaders });
@@ -89,7 +93,10 @@ try {
   const migratedProfile = await fetch(base + "/profile", { headers: profileHeaders }).then(r => r.json());
   if (!legacySaveResponse.ok || migratedProfile.profile.credits !== 1400 ||
       migratedProfile.profile.ownedCamouflageSuits !== 5 ||
-      migratedProfile.profile.equippedCamouflageSuit !== 2)
+      migratedProfile.profile.equippedCamouflageSuit !== 2 ||
+      migratedProfile.profile.cigarettes !== 4 ||
+      migratedProfile.profile.energyDrinks !== 3 ||
+      migratedProfile.profile.repairKits !== 2)
     throw new Error("Legacy profile save erased persistent camouflage inventory");
 
   const rejectedClientWrite = await put("/profile", savedProfile, {

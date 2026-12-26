@@ -216,15 +216,21 @@ namespace NezlamnyiRubizh.Player
             profileApiUrl = (Environment.GetEnvironmentVariable("NR_AUTH_API_URL") ??
                 AccountAuthController.ServiceUrl ?? "").Trim().TrimEnd('/');
             serverRegistrationKey = Environment.GetEnvironmentVariable("NR_SERVER_REGISTRATION_KEY") ?? "";
-            for (int attempt = 0; attempt < 12 && IsSpawned && !profileLoaded.Value; attempt++)
+            int loadAttempt = 0;
+            while (IsSpawned && !profileLoaded.Value)
             {
+                loadAttempt++;
                 if (string.IsNullOrEmpty(profileToken))
                     AccountSessionTokenRegistry.TryGet(OwnerClientId, out profileToken);
 
                 if (!profileApiUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
                     profileToken.Length < 100 || serverRegistrationKey.Length < 16)
                 {
-                    yield return new WaitForSeconds(1f);
+                    // Authentication may finish after the NGO player object spawns,
+                    // and dedicated services can restart independently of a match.
+                    // Keep the account locked (never grant a temporary default wallet)
+                    // but retry until the trusted profile becomes reachable.
+                    yield return new WaitForSeconds(Mathf.Min(30f, 2f * loadAttempt));
                     continue;
                 }
 
@@ -269,10 +275,8 @@ namespace NezlamnyiRubizh.Player
                     Debug.LogWarning("[AccountProfile] Profile load failed: " + request.error +
                         " HTTP " + request.responseCode);
                 }
-                yield return new WaitForSeconds(3f);
+                yield return new WaitForSeconds(Mathf.Min(30f, 2f * loadAttempt));
             }
-            if (IsSpawned && !profileLoaded.Value)
-                Debug.LogError("[AccountProfile] Persistent profile unavailable. Configure NR_AUTH_API_URL and NR_SERVER_REGISTRATION_KEY on the dedicated server.");
         }
 
         private static bool IsValidProfile(ProfileData data)

@@ -357,9 +357,82 @@ namespace NezlamnyiRubizh.EditorTools
                     new Vector2(cx + offset, cz - 112f), new Vector2(cx + offset, cz + 112f),
                     5.5f, 0.10f);
             }
+
+            // Mark every internal junction with one combined zebra-crossing mesh
+            // per intersection, keeping draw calls and generated asset count low.
+            for (int zLane = 0; zLane < plotsPerAxis - 1; zLane++)
+            for (int xLane = 0; xLane < plotsPerAxis - 1; xLane++)
+            {
+                float x = cx + firstPlotOffset + (xLane + 1) * plotSpacing - plotSpacing * 0.5f;
+                float z = cz + firstPlotOffset + (zLane + 1) * plotSpacing - plotSpacing * 0.5f;
+                AddCityCrosswalk(district.transform, terrain, x, z);
+            }
+
             AddRoad(district.transform, terrain, localRoad, localShoulder,
                 new Vector2(cx - 110f, cz), new Vector2(cx + 110f, cz), 5.5f);
             BuildStreetLights(district.transform, terrain, cx, cz, name);
+        }
+
+        private static void AddCityCrosswalk(Transform parent, TacticalWorldGenerator terrain,
+            float centerX, float centerZ)
+        {
+            const int stripesPerDirection = 5;
+            const float stripeWidth = 0.52f;
+            const float stripeLength = 5.4f;
+            const float spacing = 0.92f;
+            const float surfaceOffset = 0.155f;
+            var vertices = new Vector3[stripesPerDirection * 2 * 4];
+            var triangles = new int[stripesPerDirection * 2 * 6];
+            int vertex = 0;
+            int triangle = 0;
+
+            // Two perpendicular zebra crossings share one mesh and one material.
+            for (int direction = 0; direction < 2; direction++)
+            for (int stripe = 0; stripe < stripesPerDirection; stripe++)
+            {
+                float lateral = (stripe - (stripesPerDirection - 1) * 0.5f) * spacing;
+                Vector2 a, b;
+                if (direction == 0)
+                {
+                    a = new Vector2(centerX + lateral - stripeWidth * 0.5f,
+                        centerZ - stripeLength * 0.5f);
+                    b = new Vector2(centerX + lateral + stripeWidth * 0.5f,
+                        centerZ + stripeLength * 0.5f);
+                }
+                else
+                {
+                    a = new Vector2(centerX - stripeLength * 0.5f,
+                        centerZ + lateral - stripeWidth * 0.5f);
+                    b = new Vector2(centerX + stripeLength * 0.5f,
+                        centerZ + lateral + stripeWidth * 0.5f);
+                }
+
+                vertices[vertex] = new Vector3(a.x, terrain.SampleHeight(a.x, a.y) + surfaceOffset, a.y);
+                vertices[vertex + 1] = new Vector3(b.x, terrain.SampleHeight(b.x, b.y) + surfaceOffset, b.y);
+                vertices[vertex + 2] = new Vector3(a.x, terrain.SampleHeight(a.x, a.y) + surfaceOffset, b.y);
+                vertices[vertex + 3] = new Vector3(b.x, terrain.SampleHeight(b.x, b.y) + surfaceOffset, a.y);
+                triangles[triangle++] = vertex;
+                triangles[triangle++] = vertex + 2;
+                triangles[triangle++] = vertex + 1;
+                triangles[triangle++] = vertex + 1;
+                triangles[triangle++] = vertex + 2;
+                triangles[triangle++] = vertex + 3;
+                vertex += 4;
+            }
+
+            Material paint = MakeMaterial("City_Crosswalk_Paint", new Color(0.88f, 0.87f, 0.80f));
+            Mesh mesh = new Mesh { name = "CITY_CROSSWALK_" + meshAssetSequence };
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mesh = SaveMeshAsset(mesh, "CITY_CROSSWALK_" + meshAssetSequence++);
+            GameObject crossing = new GameObject("ZEBRA_CROSSING");
+            crossing.transform.SetParent(parent, false);
+            crossing.AddComponent<MeshFilter>().sharedMesh = mesh;
+            crossing.AddComponent<MeshRenderer>().sharedMaterial = paint;
+            GameObjectUtility.SetStaticEditorFlags(crossing,
+                StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
         }
 
         private static void BuildStreetLights(Transform parent, TacticalWorldGenerator terrain,

@@ -41,6 +41,7 @@ namespace NezlamnyiRubizh.AI
         private NavMeshAgent agent;
         private FactionIdentity faction;
         private CombatHealth health;
+        private NetworkInfantryWeapon weapon;
         private Transform target;
         private float nextDecision;
         private float lastThreatTime = -1000f;
@@ -56,6 +57,7 @@ namespace NezlamnyiRubizh.AI
             agent = GetComponent<NavMeshAgent>();
             faction = GetComponent<FactionIdentity>();
             health = GetComponent<CombatHealth>();
+            weapon = GetComponentInChildren<NetworkInfantryWeapon>(true);
             agent.updateRotation = true;
             agent.updatePosition = true;
             agent.stoppingDistance = 1.6f;
@@ -243,6 +245,18 @@ namespace NezlamnyiRubizh.AI
                 if (direction.sqrMagnitude > 0.2f)
                     transform.rotation = Quaternion.Slerp(transform.rotation,
                         Quaternion.LookRotation(direction), Time.deltaTime * 4f);
+
+                // NPCs fire only on the server through the same network weapon
+                // pipeline as players: real magazine state, cadence, raycasts,
+                // friendly-fire checks, damage and replicated shot presentation.
+                if (IsServer && weapon != null &&
+                    State == TacticalNpcState.Engage &&
+                    direction.sqrMagnitude <= sightRange * sightRange)
+                {
+                    Vector3 aimPoint = target.position + Vector3.up * 1.2f +
+                        Random.insideUnitSphere * 0.22f;
+                    weapon.ServerFireAt(aimPoint);
+                }
             }
         }
 

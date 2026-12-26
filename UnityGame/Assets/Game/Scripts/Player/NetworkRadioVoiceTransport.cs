@@ -1,0 +1,264 @@
+using System.Collections;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace NezlamnyiRubizh.Player
+{
+    /// <summary>
+    /// Low-bitrate, faction-only push-to-talk voice transport for the squad radio.
+    /// Mono 24 kHz PCM16 is sent as 20 ms unreliable packets; no voice is buffered
+    /// on the server and clients discard packets from the opposing faction.
+    /// </summary>
+    [RequireComponent(typeof(NetworkObject))]
+    [RequireComponent(typeof(NetworkRadioTransmitter))]
+    public sealed class NetworkRadioVoiceTransport : NetworkBehaviour
+    {
+        private const int SampleRate = 24000;
+        private const int SamplesPerPacket = 480;
+        private const int BytesPerPacket = SamplesPerPacket * 2;
+        private const int PlaybackBufferSamples = SampleRate * 3;
+
+        private readonly float[] captureSamples = new float[SamplesPerPacket];
+        private readonly byte[] encodedPacket = new byte[BytesPerPacket];
+        private readonly float[] playbackRing = new float[PlaybackBufferSamples];
+        private readonly object playbackLock = new object();
+
+        private NetworkRadioTransmitter transmitter;
+        private FactionIdentity faction;
+        private CombatHealth health;
+        private AudioSource voiceSource;
+        private AudioClip streamingClip;
+        private AudioClip microphoneClip;
+        private Coroutine permissionRoutine;
+        private int microphoneReadPosition;
+        private int playbackReadPosition;
+        private int playbackWritePosition;
+        private int playbackCount;
+        private uint packetSequence;
+        private bool microphoneReady;
+
+        public override void OnNetworkSpawn()
+        {
+            transmitter = GetComponent<NetworkRadioTransmitter>();
+            faction = GetComponent<FactionIdentity>();
+            health = GetComponent<CombatHealth>();
+            voiceSource = GetComponent<AudioSource>();
+            if (voiceSource == null) voiceSource = gameObject.AddComponent<AudioSource>();
+            voiceSource.playOnAwake = false;
+            voiceSource.loop = true;
+            voiceSource.spatialBlend = 1f;
+            voiceSource.minDistance = 2.5f;
+            voiceSource.maxDistance = 28f;
+            voiceSource.rolloffMode = AudioRolloffMode.Linear;
+
+            streamingClip = AudioClip.Create("SquadRadioVoiceStream", PlaybackBufferSamples,
+                1, SampleRate, true, ReadPlaybackSamples);
+            voiceSource.clip = streamingClip;
+            voiceSource.Play();
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            StopMicrophone();
+            if (voiceSource != null) voiceSource.Stop();
+            if (streamingClip != null)
+            {
+                Destroy(streamingClip);
+                streamingClip = null;
+            }
+        }
+
+        private void Update()
+        {
+            if (!IsSpawned || !IsOwner) return;
+            bool shouldTransmit = transmitter != null && transmitter.IsTransmitting &&
+                (health == null || !health.IsDead);
+            if (!shouldTransmit)
+            {
+                if (microphoneReady || permissionRoutine != null) StopMicrophone();
+                return;
+            }
+
+            if (!microphoneReady)
+            {
+                if (permissionRoutine == null)
+                    permissionRoutine = StartCoroutine(StartMicrophoneWhenPermitted());
+                return;
+            }
+
+            CaptureAndSendAvailablePackets();
+        }
+
+        private IEnumerator StartMicrophoneWhenPermitted()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (!Application.HasUserAuthorization(UserAuthorization.Microphone))
+                yield return Application.RequestUserAuthorization(UserAuthorization.Microphone);
+            if (!Application.HasUserAuthorization(UserAuthorization.Microphone))
+            {
+                permissionRoutine = null;
+                yield break;
+            }
+#endif
+            if (Microphone.devices == null || Microphone.devices.Length == 0)
+            {
+                permissionRoutine = null;
+                yield break;
+            }
+
+            microphoneReadPosition = 0;
+            microphoneClip = Microphone.Start(null, true, 2, SampleRate);
+            float timeout = Time.realtimeSinceStartup + 3f;
+            while (Microphone.GetPosition(null) <= 0 &&
+                   Time.realtimeSinceStartup < timeout)
+                yield return null;
+
+            microphoneReady = microphoneClip != null && Microphone.IsRecording(null);
+            permissionRoutine = null;
+            if (!microphoneReady && microphoneClip != null)
+            {
+                Microphone.End(null);
+                microphoneClip = null;
+            }
+        }
+
+        private void CaptureAndSendAvailablePackets()
+        {
+            if (microphoneClip == null) return;
+            int currentPosition = Microphone.GetPosition(null);
+            if (currentPosition < 0) return;
+            int available = currentPosition >= microphoneReadPosition
+                ? currentPosition - microphoneReadPosition
+                : microphoneClip.samples - microphoneReadPosition + currentPosition;
+
+            // Cap catch-up work after a pause so stale microphone audio is not
+            // transmitted in a burst when the app resumes.
+            if (available > SampleRate / 5)
+            {
+                microphoneReadPosition = currentPosition;
+                return;
+            }
+
+            while (available >= SamplesPerPacket)
+            {
+                ReadMicrophonePacket();
+                for (int i = 0; i < SamplesPerPacket; i++)
+                {
+                    int pcm = Mathf.Clamp(Mathf.RoundToInt(captureSamples[i] * 32767f),
+                        short.MinValue, short.MaxValue);
+                    encodedPacket[i * 2] = (byte)(pcm & 0xff);
+                    encodedPacket[i * 2 + 1] = (byte)((pcm >> 8) & 0xff);
+                }
+                SendVoicePacketRpc(encodedPacket, ++packetSequence);
+                microphoneReadPosition = (microphoneReadPosition + SamplesPerPacket) %
+                    microphoneClip.samples;
+                available -= SamplesPerPacket;
+            }
+        }
+
+        private void ReadMicrophonePacket()
+        {
+            int firstPart = Mathf.Min(SamplesPerPacket,
+                microphoneClip.samples - microphoneReadPosition);
+            if (firstPart == SamplesPerPacket)
+            {
+                microphoneClip.GetData(captureSamples, microphoneReadPosition);
+                return;
+            }
+
+            var wrapped = new float[SamplesPerPacket - firstPart];
+            microphoneClip.GetData(captureSamples, microphoneReadPosition);
+            microphoneClip.GetData(wrapped, 0);
+            System.Array.Copy(wrapped, 0, captureSamples, firstPart, wrapped.Length);
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = true, Delivery = RpcDelivery.Unreliable)]
+        private void SendVoicePacketRpc(byte[] pcm16, uint sequence, RpcParams rpcParams = default)
+        {
+            if (!IsServer || rpcParams.Receive.SenderClientId != OwnerClientId ||
+                transmitter == null || !transmitter.IsTransmitting ||
+                (health != null && health.IsDead) ||
+                pcm16 == null || pcm16.Length != BytesPerPacket)
+                return;
+
+            RelayVoicePacketRpc(pcm16, sequence, OwnerClientId, (byte)(faction != null
+                ? faction.Faction : CombatFaction.ZSU));
+        }
+
+        [Rpc(SendTo.ClientsAndHost, Delivery = RpcDelivery.Unreliable)]
+        private void RelayVoicePacketRpc(byte[] pcm16, uint sequence, ulong senderClientId,
+            byte senderFaction)
+        {
+            if (!IsClient || IsOwner || pcm16 == null || pcm16.Length != BytesPerPacket ||
+                (health != null && health.IsDead))
+                return;
+
+            FactionIdentity localFaction = FindLocalFaction();
+            if (localFaction == null || (byte)localFaction.Faction != senderFaction)
+                return;
+
+            lock (playbackLock)
+            {
+                // Drop oldest samples rather than delay live squad communication.
+                for (int i = 0; i < SamplesPerPacket; i++)
+                {
+                    if (playbackCount == PlaybackBufferSamples)
+                    {
+                        playbackReadPosition = (playbackReadPosition + 1) % PlaybackBufferSamples;
+                        playbackCount--;
+                    }
+                    short pcm = (short)(pcm16[i * 2] | (pcm16[i * 2 + 1] << 8));
+                    playbackRing[playbackWritePosition] = pcm / 32768f;
+                    playbackWritePosition = (playbackWritePosition + 1) % PlaybackBufferSamples;
+                    playbackCount++;
+                }
+            }
+        }
+
+        private FactionIdentity FindLocalFaction()
+        {
+            FactionIdentity[] identities =
+                FindObjectsByType<FactionIdentity>(FindObjectsSortMode.None);
+            foreach (FactionIdentity identity in identities)
+                if (identity != null && identity.IsSpawned && identity.IsOwner)
+                    return identity;
+            return null;
+        }
+
+        private void ReadPlaybackSamples(float[] data)
+        {
+            lock (playbackLock)
+            {
+                for (int i = 0; i < data.Length; i++)
+                {
+                    if (playbackCount <= 0)
+                    {
+                        data[i] = 0f;
+                        continue;
+                    }
+                    data[i] = playbackRing[playbackReadPosition];
+                    playbackReadPosition = (playbackReadPosition + 1) % PlaybackBufferSamples;
+                    playbackCount--;
+                }
+            }
+        }
+
+        private void StopMicrophone()
+        {
+            if (permissionRoutine != null)
+            {
+                StopCoroutine(permissionRoutine);
+                permissionRoutine = null;
+            }
+            if (microphoneReady || microphoneClip != null)
+                Microphone.End(null);
+            microphoneClip = null;
+            microphoneReady = false;
+        }
+
+        private void OnDisable()
+        {
+            StopMicrophone();
+        }
+    }
+}

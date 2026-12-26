@@ -3,7 +3,14 @@ import {join} from "node:path";
 import {createHash} from "node:crypto";
 const root=join(process.cwd(),"public","assets");
 const manifest=JSON.parse(await readFile(join(root,"ASSET_MANIFEST.json"),"utf8"));
-if(!Array.isArray(manifest.assets)||manifest.count!==manifest.assets.length)throw new Error("Asset manifest is incomplete");
+if(!Array.isArray(manifest.assets)||manifest.count!==manifest.assets.length||manifest.assets.length!==51)throw new Error("Asset manifest must contain all 51 expected GLB assets");
+const paths=new Set();
+for(const asset of manifest.assets){
+ if(typeof asset.file!=="string"||paths.has(asset.file))throw new Error("Missing or duplicate asset path: "+asset.file);
+ if(!["CC0-1.0","CC-BY-4.0"].includes(asset.license))throw new Error("Unexpected asset license: "+asset.file);
+ if(!/^[a-f0-9]{64}$/.test(asset.sha256))throw new Error("Invalid SHA-256 entry: "+asset.file);
+ paths.add(asset.file);
+}
 for(const asset of manifest.assets){
  const bytes=await readFile(join(root,asset.file));
  if(bytes.length!==asset.bytes||bytes.subarray(0,4).toString("ascii")!=="glTF"||bytes.readUInt32LE(4)!==2||bytes.readUInt32LE(8)!==bytes.length)throw new Error("Invalid GLB: "+asset.file);

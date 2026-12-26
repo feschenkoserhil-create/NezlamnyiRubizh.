@@ -1,5 +1,6 @@
 using Unity.Netcode;
 using UnityEngine;
+using System.Collections.Generic;
 
 namespace NezlamnyiRubizh.World
 {
@@ -40,6 +41,9 @@ namespace NezlamnyiRubizh.World
         private NetworkWorldTimeController worldTime;
         private MeshRenderer terrainRenderer;
         private MaterialPropertyBlock terrainProperties;
+        private readonly List<MeshRenderer> weatherSurfaceRenderers = new List<MeshRenderer>();
+        private readonly Dictionary<MeshRenderer, Color> weatherBaseColors =
+            new Dictionary<MeshRenderer, Color>();
         private float currentSurfaceWetness;
         private float currentSnowCoverage;
         private float transitionFromSurfaceWetness;
@@ -76,6 +80,7 @@ namespace NezlamnyiRubizh.World
             TacticalWorldGenerator terrain = FindFirstObjectByType<TacticalWorldGenerator>();
             if (terrain != null) terrainRenderer = terrain.GetComponent<MeshRenderer>();
             terrainProperties = new MaterialPropertyBlock();
+            CacheWeatherSurfaceRenderers();
             currentWeather = WorldWeather.Clear;
             previousWeather = WorldWeather.Clear;
 
@@ -251,19 +256,83 @@ namespace NezlamnyiRubizh.World
             }
         }
 
+        private void CacheWeatherSurfaceRenderers()
+        {
+            weatherSurfaceRenderers.Clear();
+            weatherBaseColors.Clear();
+            MeshRenderer[] renderers = FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
+            foreach (MeshRenderer renderer in renderers)
+            {
+                if (renderer == null || !IsWeatherSurfaceRenderer(renderer)) continue;
+                weatherSurfaceRenderers.Add(renderer);
+                Material material = renderer.sharedMaterial;
+                Color baseColor = Color.white;
+                if (material != null)
+                {
+                    if (material.HasProperty("_BaseColor")) baseColor = material.GetColor("_BaseColor");
+                    else if (material.HasProperty("_Color")) baseColor = material.GetColor("_Color");
+                }
+                weatherBaseColors[renderer] = baseColor;
+            }
+
+            if (terrainRenderer != null && !weatherBaseColors.ContainsKey(terrainRenderer))
+            {
+                weatherSurfaceRenderers.Add(terrainRenderer);
+                Material material = terrainRenderer.sharedMaterial;
+                Color baseColor = material != null && material.HasProperty("_BaseColor")
+                    ? material.GetColor("_BaseColor") : Color.white;
+                weatherBaseColors[terrainRenderer] = baseColor;
+            }
+        }
+
+        private static bool IsWeatherSurfaceRenderer(MeshRenderer renderer)
+        {
+            if (renderer.gameObject.isStatic) return true;
+            Transform current = renderer.transform;
+            while (current != null)
+            {
+                string name = current.name;
+                if (name.Contains("ROAD") || name.Contains("BUILDING") ||
+                    name.Contains("DISTRICT_") || name.Contains("URBAN") ||
+                    name.Contains("INDUSTRIAL") || name.Contains("TERRAIN"))
+                    return true;
+                current = current.parent;
+            }
+            return false;
+        }
+
         private void ApplyTerrainSurfaceWeather()
         {
-            if (terrainRenderer == null) return;
             if (terrainProperties == null) terrainProperties = new MaterialPropertyBlock();
-            terrainRenderer.GetPropertyBlock(terrainProperties);
-            // MaterialPropertyBlock avoids per-client material instances on Android.
-            terrainProperties.SetFloat("_Smoothness", Mathf.Lerp(0.18f, 0.78f, currentSurfaceWetness));
-            terrainProperties.SetFloat("_Metallic", 0f);
             float snowTint = currentSnowCoverage * 0.42f;
-            Color surfaceTint = Color.Lerp(Color.white, new Color(0.78f, 0.84f, 0.91f), snowTint);
-            terrainProperties.SetColor("_BaseColor", surfaceTint);
-            terrainProperties.SetColor("_Color", surfaceTint);
-            terrainRenderer.SetPropertyBlock(terrainProperties);
+            Color snowColor = new Color(0.78f, 0.84f, 0.91f);
+            // Apply per-renderer property blocks to terrain, asphalt, gravel and
+            // authored building surfaces without instantiating mobile materials.
+            for (int i = weatherSurfaceRenderers.Count - 1; i >= 0; i--)
+            {
+                MeshRenderer renderer = weatherSurfaceRenderers[i];
+                if (renderer == null)
+                {
+                    weatherSurfaceRenderers.RemoveAt(i);
+                    continue;
+                }
+                Material material = renderer.sharedMaterial;
+                if (material == null) continue;
+                renderer.GetPropertyBlock(terrainProperties);
+                if (material.HasProperty("_Smoothness"))
+                    terrainProperties.SetFloat("_Smoothness",
+                        Mathf.Lerp(0.18f, 0.78f, currentSurfaceWetness));
+                if (material.HasProperty("_Metallic"))
+                    terrainProperties.SetFloat("_Metallic", 0f);
+                Color original = weatherBaseColors.TryGetValue(renderer, out Color saved)
+                    ? saved : Color.white;
+                Color surfaceTint = Color.Lerp(original, snowColor, snowTint);
+                if (material.HasProperty("_BaseColor"))
+                    terrainProperties.SetColor("_BaseColor", surfaceTint);
+                if (material.HasProperty("_Color"))
+                    terrainProperties.SetColor("_Color", surfaceTint);
+                renderer.SetPropertyBlock(terrainProperties);
+            }
         }
         private void GetWeatherTargets(WorldWeather weather, out float fog, out Color fogColor,
             out float windStrength, out float emission, out Color particleColor)

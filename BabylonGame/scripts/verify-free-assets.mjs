@@ -18,4 +18,14 @@ for(const asset of manifest.assets){
  if(hash!==asset.sha256)throw new Error("SHA-256 mismatch: "+asset.file);
  console.log("PASS",asset.file,bytes.length);
 }
-console.log("PASS: verified "+manifest.assets.length+" GLB assets against SHA-256 manifest.");
+const textureManifest=JSON.parse(await readFile(join(root,"TEXTURE_MANIFEST.json"),"utf8"));
+if(!Array.isArray(textureManifest.textures)||textureManifest.count!==textureManifest.textures.length||textureManifest.textures.length!==4)throw new Error("Texture manifest must contain all four expected 4K PBR maps");
+for(const texture of textureManifest.textures){
+ if(texture.license!=="CC0-1.0"||!/^textures\\//.test(texture.file)||! /^[a-f0-9]{64}$/.test(texture.sha256))throw new Error("Invalid texture manifest entry: "+texture.file);
+ const bytes=await readFile(join(root,texture.file));
+ if(bytes.length!==texture.bytes||bytes.length<20000||bytes[0]!==0xff||bytes[1]!==0xd8||bytes[2]!==0xff)throw new Error("Invalid JPEG texture: "+texture.file);
+ const hash=createHash("sha256").update(bytes).digest("hex");
+ if(hash!==texture.sha256)throw new Error("Texture SHA-256 mismatch: "+texture.file);
+ console.log("PASS",texture.file,bytes.length);
+}
+console.log("PASS: verified "+manifest.assets.length+" GLB assets and "+textureManifest.textures.length+" CC0 4K PBR textures against SHA-256 manifests.");

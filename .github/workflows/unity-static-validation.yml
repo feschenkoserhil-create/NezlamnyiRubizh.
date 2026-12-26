@@ -116,6 +116,7 @@ jobs:
             UnityGame/Assets/Game/Scripts/Combat/NetworkInfantryWeapon.cs \
             UnityGame/Assets/Game/Scripts/Vehicles/NetworkVehicleController.cs \
             UnityGame/Assets/Game/Scripts/Player/SoldierFootstepAudio.cs \
+            UnityGame/Assets/Game/Scripts/Player/SoldierCombatAnimationEvents.cs \
             UnityGame/Assets/Game/Scripts/Combat/SpatialCombatAudio.cs \
             UnityGame/Assets/Game/Scripts/World/TacticalWorldGenerator.cs \
             UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs \
@@ -302,9 +303,26 @@ jobs:
           ])
           require("UnityGame/Assets/Game/Editor/TacticalNpcPrefabBuilder.cs", [
               "root.AddComponent<SoldierFootstepAudio>();",
+              "root.AddComponent<SoldierCombatAnimationEvents>();",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
               "npcPrefab.GetComponent<SoldierFootstepAudio>() == null",
+              "npcPrefab.GetComponent<SoldierCombatAnimationEvents>() == null",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/SoldierCombatAnimationEvents.cs", [
+              "health.Damaged += OnDamaged;",
+              "health.Died += OnDied;",
+              "health.Revived += OnRevived;",
+              'animator.SetTrigger("Hit");',
+              'animator.SetTrigger("Death");',
+              'animator.SetTrigger("Revive");',
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs", [
+              "private void LateUpdate()",
+              "weaponRecoilOffset",
+              "weaponRecoilRotation",
+              "recoilDistance",
+              "recoilAngle",
           ])
           require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcBrain.cs", [
               "private float deadBodyLifetime = 8f",

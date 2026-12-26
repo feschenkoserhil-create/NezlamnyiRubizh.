@@ -13,6 +13,7 @@ namespace NezlamnyiRubizh.Player
         private readonly List<Mesh> generatedMeshes = new List<Mesh>();
         private static readonly Dictionary<string, Material> SharedMaterials = new Dictionary<string, Material>();
         private const int LeafSegments = 5;
+        private static Mesh sharedLeafMesh;
 
         private static readonly Color[][] Palettes =
         {
@@ -115,7 +116,7 @@ namespace NezlamnyiRubizh.Player
         private static void AddLeaf(MeshBucket bucket, Vector3 position, Quaternion rotation,
             float width, float length, float curl)
         {
-            Mesh leaf = BuildLeafMesh();
+            Mesh leaf = GetLeafMesh();
             Matrix4x4 transform = Matrix4x4.TRS(position, rotation, new Vector3(width, length, 1f));
             int offset = bucket.Vertices.Count;
             Vector3[] vertices = leaf.vertices;
@@ -125,11 +126,11 @@ namespace NezlamnyiRubizh.Player
             int[] triangles = leaf.triangles;
             for (int i = 0; i < triangles.Length; i++)
                 bucket.Triangles.Add(offset + triangles[i]);
-            Destroy(leaf);
         }
 
-        private static Mesh BuildLeafMesh()
+        private static Mesh GetLeafMesh()
         {
+            if (sharedLeafMesh != null) return sharedLeafMesh;
             var vertices = new Vector3[(LeafSegments + 1) * 2];
             var triangles = new List<int>(LeafSegments * 12);
             for (int i = 0; i <= LeafSegments; i++)
@@ -150,10 +151,12 @@ namespace NezlamnyiRubizh.Player
                 triangles.Add(b); triangles.Add(c); triangles.Add(a);
                 triangles.Add(d); triangles.Add(c); triangles.Add(b);
             }
-            var mesh = new Mesh { name = "Temporary_Ghillie_Leaf" };
+            var mesh = new Mesh { name = "Shared_Ghillie_Leaf_Template" };
             mesh.vertices = vertices;
             mesh.SetTriangles(triangles, 0, true);
-            return mesh;
+            mesh.RecalculateNormals();
+            sharedLeafMesh = mesh;
+            return sharedLeafMesh;
         }
 
         private void ClearSuit()

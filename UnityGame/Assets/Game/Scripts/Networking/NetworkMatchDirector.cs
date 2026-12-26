@@ -1,6 +1,7 @@
 using Unity.Netcode;
 using NezlamnyiRubizh.Combat;
 using UnityEngine;
+using System.Collections.Generic;
 using NezlamnyiRubizh.World;
 using NezlamnyiRubizh.Player;
 using NezlamnyiRubizh.AI;
@@ -35,6 +36,8 @@ namespace NezlamnyiRubizh.Networking
         private float zsuScoreRemainder;
         private float occupierScoreRemainder;
         private SectorCapturePoint[] cachedSectors = System.Array.Empty<SectorCapturePoint>();
+        private readonly Dictionary<SectorCapturePoint, byte> lastSectorControllers =
+            new Dictionary<SectorCapturePoint, byte>();
 
         public int ZsuSectors => zsuSectors.Value;
         public int OccupierSectors => occupierSectors.Value;
@@ -57,6 +60,52 @@ namespace NezlamnyiRubizh.Networking
         private void RefreshSectorCache()
         {
             cachedSectors = FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None);
+            lastSectorControllers.Clear();
+            foreach (SectorCapturePoint sector in cachedSectors)
+                if (sector != null) lastSectorControllers[sector] = sector.Controller;
+        }
+
+        private void AwardSectorCaptureIfChanged(SectorCapturePoint sector, byte currentController)
+        {
+            if (sector == null) return;
+            if (!lastSectorControllers.TryGetValue(sector, out byte previousController))
+            {
+                lastSectorControllers[sector] = currentController;
+                return;
+            }
+            if (previousController == currentController) return;
+            lastSectorControllers[sector] = currentController;
+
+            if (currentController == (byte)CombatFaction.ZSU)
+                AwardFactionCredits(CombatFaction.ZSU, 25);
+            else if (currentController == (byte)CombatFaction.Occupier)
+                AwardFactionCredits(CombatFaction.Occupier, 25);
+        }
+
+        private void AwardFactionCredits(CombatFaction faction, int amount)
+        {
+            if (!IsServer || amount <= 0 || NetworkManager.Singleton == null) return;
+            foreach (NetworkClient client in NetworkManager.Singleton.ConnectedClientsList)
+            {
+                NetworkObject player = client.PlayerObject;
+                if (player == null || !player.IsSpawned) continue;
+                CombatHealth health = player.GetComponent<CombatHealth>();
+                if (health != null && health.IsDead) continue;
+                FactionIdentity identity = player.GetComponent<FactionIdentity>();
+                if (identity == null || identity.Faction != faction) continue;
+                NetworkAccountCosmetics profile = player.GetComponent<NetworkAccountCosmetics>();
+                if (profile != null) profile.AwardCreditsServer(amount);
+            }
+        }
+
+        private void FinishMatch(MatchWinner result)
+        {
+            if (!IsServer || winner.Value != (byte)MatchWinner.None) return;
+            winner.Value = (byte)result;
+            if (result == MatchWinner.ZSU)
+                AwardFactionCredits(CombatFaction.ZSU, 250);
+            else if (result == MatchWinner.Occupier)
+                AwardFactionCredits(CombatFaction.Occupier, 250);
         }
 
         private void CountLivingFactionPlayers(out int zsu, out int occupiers)
@@ -115,8 +164,10 @@ namespace NezlamnyiRubizh.Networking
             foreach (SectorCapturePoint sector in cachedSectors)
             {
                 if (sector == null || !sector.IsSpawned) continue;
-                if (sector.Controller == (byte)CombatFaction.ZSU) zsu++;
-                else if (sector.Controller == (byte)CombatFaction.Occupier) occupier++;
+                byte controller = sector.Controller;
+                AwardSectorCaptureIfChanged(sector, controller);
+                if (controller == (byte)CombatFaction.ZSU) zsu++;
+                else if (controller == (byte)CombatFaction.Occupier) occupier++;
             }
 
             zsuSectors.Value = zsu;
@@ -158,14 +209,14 @@ namespace NezlamnyiRubizh.Networking
             occupierMajorityTime = occupier >= sectorsForMajority ? occupierMajorityTime + elapsed : 0f;
 
             if (zsuMajorityTime >= majorityHoldSeconds)
-                winner.Value = (byte)MatchWinner.ZSU;
+                FinishMatch(MatchWinner.ZSU);
             else if (occupierMajorityTime >= majorityHoldSeconds)
-                winner.Value = (byte)MatchWinner.Occupier;
+                FinishMatch(MatchWinner.Occupier);
             else if (timeRemaining.Value <= 0f)
-                winner.Value = zsuScore.Value == occupierScore.Value
-                    ? (byte)MatchWinner.Draw
+                FinishMatch(zsuScore.Value == occupierScore.Value
+                    ? MatchWinner.Draw
                     : zsuScore.Value > occupierScore.Value
-                        ? (byte)MatchWinner.ZSU : (byte)MatchWinner.Occupier;
+                        ? MatchWinner.ZSU : MatchWinner.Occupier);
         }
     }
 }

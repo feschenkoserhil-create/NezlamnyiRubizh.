@@ -69,6 +69,8 @@ async function fetchAsset([relative,url,license]){
   };
   try{
     const cached=validate(await readFile(destination));
+    const minimum=relative.includes("_LOD2")?50000:100000;
+    if(cached.length<minimum)throw new Error("cached model unexpectedly small: "+cached.length);
     return {file:relative,bytes:cached.length,license,sha256:createHash("sha256").update(cached).digest("hex"),cached:true};
   }catch{}
   let lastError;

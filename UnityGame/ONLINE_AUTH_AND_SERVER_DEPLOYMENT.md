@@ -21,4 +21,4 @@ The Android lobby reads the live registry and displays each room's current playe
 4. Open UDP ports 7777-7779.
 5. Start the auth API and all three rooms using the commands in deploy/README.md.
 
-The three rooms provide up to 198 configured human slots (60 + 60 + 78). This is not a load-tested capacity claim. A public Linux host, HTTPS reverse proxy/DNS, valid server build artifact and 60-client load tests per room are required before calling the fleet operational.
+The three rooms provide up to 198 configured human slots (60 + 60 + 78). This is not a load-tested capacity claim. A public Linux host, HTTPS reverse proxy/DNS, valid server build artifact and 60-client load tests on servers 1 and 2 and a 78-client load test on server 3 are required before calling the fleet operational.

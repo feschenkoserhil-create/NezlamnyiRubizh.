@@ -13,6 +13,8 @@ namespace NezlamnyiRubizh.Player
         [SerializeField, Min(1f)] private float enterDistance = 4.5f;
         private float nextCheck;
         private Text conditionText;
+        private Button repairButton;
+        private NetworkVehicleController repairTarget;
 
         private void Update()
         {
@@ -79,6 +81,33 @@ namespace NezlamnyiRubizh.Player
                 rect.anchoredPosition = new Vector2(-22f, -155f);
                 rect.sizeDelta = new Vector2(300f, 58f);
                 conditionText = label.GetComponent<Text>();
+                GameObject repairObject = new GameObject("VEHICLE REPAIR ACTION",
+                    typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+                repairObject.transform.SetParent(transform, false);
+                RectTransform repairRect = repairObject.GetComponent<RectTransform>();
+                repairRect.anchorMin = new Vector2(1f, 1f);
+                repairRect.anchorMax = new Vector2(1f, 1f);
+                repairRect.pivot = new Vector2(1f, 1f);
+                repairRect.anchoredPosition = new Vector2(-22f, -218f);
+                repairRect.sizeDelta = new Vector2(260f, 52f);
+                repairButton = repairObject.GetComponent<Button>();
+                repairButton.onClick.AddListener(() => { if (repairTarget != null) repairTarget.RequestRepair(); });
+                GameObject repairLabel = new GameObject("LABEL", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+                repairLabel.transform.SetParent(repairObject.transform, false);
+                RectTransform repairLabelRect = repairLabel.GetComponent<RectTransform>();
+                repairLabelRect.anchorMin = Vector2.zero;
+                repairLabelRect.anchorMax = Vector2.one;
+                repairLabelRect.offsetMin = Vector2.zero;
+                repairLabelRect.offsetMax = Vector2.zero;
+                Text repairText = repairLabel.GetComponent<Text>();
+                repairText.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                repairText.fontSize = 20;
+                repairText.alignment = TextAnchor.MiddleCenter;
+                repairText.text = "РЕМОНТ  (-1 РЕМКОМПЛЕКТ)";
+                repairText.color = Color.white;
+                repairText.raycastTarget = false;
+                repairObject.GetComponent<Image>().color = new Color(0.12f, 0.28f, 0.18f, 0.92f);
+                repairObject.SetActive(false);
                 conditionText.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
                 conditionText.fontSize = 22;
                 conditionText.alignment = TextAnchor.MiddleRight;
@@ -89,6 +118,10 @@ namespace NezlamnyiRubizh.Player
             }
 
             conditionText.enabled = vehicle != null;
+            repairTarget = vehicle;
+            if (repairButton != null) repairButton.gameObject.SetActive(vehicle != null &&
+                vehicle.GetComponent<NetworkVehicleHealth>() != null &&
+                vehicle.GetComponent<NetworkVehicleHealth>().CurrentHealth < vehicle.GetComponent<NetworkVehicleHealth>().MaximumHealth);
             if (vehicle == null) return;
 
             NetworkVehicleHealth health = vehicle.GetComponent<NetworkVehicleHealth>();

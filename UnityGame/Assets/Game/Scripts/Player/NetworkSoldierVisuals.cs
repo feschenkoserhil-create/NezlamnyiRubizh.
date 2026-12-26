@@ -173,6 +173,7 @@ namespace NezlamnyiRubizh.Player
             replicatedGrounded.OnValueChanged += OnReplicatedGroundedChanged;
             replicatedStance.OnValueChanged += OnReplicatedStanceChanged;
             factionIdentity.OnFactionChanged += OnFactionChanged;
+            factionIdentity.OnBranchChanged += OnBranchChanged;
             RefreshVisual();
         }
 
@@ -196,7 +197,11 @@ namespace NezlamnyiRubizh.Player
             replicatedMoveSpeed.OnValueChanged -= OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged -= OnReplicatedGroundedChanged;
             replicatedStance.OnValueChanged -= OnReplicatedStanceChanged;
-            if (factionIdentity != null) factionIdentity.OnFactionChanged -= OnFactionChanged;
+            if (factionIdentity != null)
+            {
+                factionIdentity.OnFactionChanged -= OnFactionChanged;
+                factionIdentity.OnBranchChanged -= OnBranchChanged;
+            }
         }
 
         /// <summary>Owner requests a body type; the server validates and replicates it.</summary>
@@ -313,6 +318,7 @@ namespace NezlamnyiRubizh.Player
         }
 
         private void OnFactionChanged(CombatFaction previous, CombatFaction current) => RefreshVisual();
+        private void OnBranchChanged(UnitBranch previous, UnitBranch current) => RefreshVisual();
         private void OnReplicatedAnimationChanged(float previous, float current) => ApplyReplicatedAnimation();
         private void OnReplicatedGroundedChanged(bool previous, bool current) => ApplyReplicatedAnimation();
         private void OnReplicatedStanceChanged(byte previous, byte current) => ApplyReplicatedAnimation();
@@ -368,6 +374,25 @@ namespace NezlamnyiRubizh.Player
                 baseEuler.x, baseEuler.y, baseEuler.z - lean * leanAngle);
             activeVisual.transform.localPosition = localPosition +
                 activeVisual.transform.parent.InverseTransformDirection(transform.right) * (lean * leanOffset);
+        }
+
+        private void AttachBranchInsignia()
+        {
+            if (activeVisual == null || factionIdentity == null ||
+                factionIdentity.Branch != UnitBranch.SBU) return;
+
+            Transform leftUpperArm = FindBone(activeVisual.transform, "upperarm_l", "leftarm");
+            if (leftUpperArm == null) return;
+
+            Material darkBlue = GetEquipmentMaterial(new Color(0.025f, 0.055f, 0.16f));
+            Material signalBlue = GetEquipmentMaterial(new Color(0.035f, 0.24f, 0.68f));
+            Material paleMark = GetEquipmentMaterial(new Color(0.78f, 0.84f, 0.92f));
+            AddEquipmentPart(leftUpperArm, "SBU_ARM_PATCH_BACKING", PrimitiveType.Cube,
+                new Vector3(0f, -0.035f, 0.052f), new Vector3(0.105f, 0.125f, 0.025f), darkBlue);
+            AddEquipmentPart(leftUpperArm, "SBU_ARM_PATCH_FIELD", PrimitiveType.Cube,
+                new Vector3(0f, -0.035f, 0.067f), new Vector3(0.082f, 0.098f, 0.012f), signalBlue);
+            AddEquipmentPart(leftUpperArm, "SBU_ARM_PATCH_MARK", PrimitiveType.Cube,
+                new Vector3(0f, -0.035f, 0.075f), new Vector3(0.044f, 0.012f, 0.008f), paleMark);
         }
 
         private void ApplyFactionUniformMaterial()
@@ -1531,6 +1556,7 @@ namespace NezlamnyiRubizh.Player
             ApplyFactionUniformMaterial();
             AttachFactionTape();
             AttachFieldEquipment();
+            AttachBranchInsignia();
             ApplyFacialHair(accountCosmetics != null ? (byte)accountCosmetics.EquippedHair : 0);
             AttachWeapon();
             if (firstPersonView) SetFirstPersonView(true);

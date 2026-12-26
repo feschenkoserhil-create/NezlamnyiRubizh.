@@ -217,7 +217,7 @@ jobs:
           require(".github/workflows/unity-android-build.yml", [
               '--max-clients=${2:-60}',
               "Start: ./run-server.sh 7777 60",
-              "second is max clients (2-60, default 60).",
+              "second is max clients (2-78, default 60).",
           ])
           require("services/auth/server.mjs", [
               "maxPlayers > 78",

@@ -501,6 +501,9 @@ jobs:
               "pilotId.OnValueChanged += OnPilotChanged",
               "RequestPilotSeat()",
               "RequestLeavePilotSeat()",
+              "private bool localPilotControlApplied;",
+              "Only the helicopter that disabled this local player's controls may restore them.",
+              "RestoreLocalPlayerControl();",
           ])
           require("UnityGame/Assets/Game/Scripts/Vehicles/HelicopterInputBridge.cs", [
               "SetLift(float value)",

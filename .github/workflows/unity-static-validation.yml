@@ -803,6 +803,20 @@ jobs:
               "if (owner) cameraRig.SetTarget(transform);",
               "if (playerCamera != null) playerCamera.enabled = owner;",
           ])
+          require("UnityGame/Assets/Game/Scripts/Player/ThirdPersonCameraRig.cs", [
+              "public void ToggleViewMode() => SetFirstPerson(!firstPerson);",
+              "if (localVisuals != null) localVisuals.SetFirstPersonView(firstPerson);",
+              "currentDistance = firstPerson ? 0f : distance;",
+              "Vector3 targetOffset = firstPerson ? Vector3.up * 1.62f",
+              "float targetDistance = firstPerson ? 0f : (aiming ? aimDistance : distance);",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs", [
+              "public void SetFirstPersonView(bool enabled)",
+              "bool weaponPart = activeWeapon != null",
+              "bool firstPersonArm = enabled && IsFirstPersonArmRenderer(renderer);",
+              "renderer.enabled = enabled ? (weaponPart || firstPersonArm) : true;",
+              "private static bool IsFirstPersonArmRenderer(Renderer renderer)",
+          ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkVehicleTouchHud.cs", [
               "helicopterControls",
               "showHelicopter",

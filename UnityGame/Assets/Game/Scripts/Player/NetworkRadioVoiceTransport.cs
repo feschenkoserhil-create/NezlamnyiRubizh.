@@ -29,6 +29,8 @@ namespace NezlamnyiRubizh.Player
         private NetworkRadioTransmitter transmitter;
         private FactionIdentity faction;
         private FactionIdentity localFaction;
+        private NetworkSquadRoster squadRoster;
+        private float nextRosterLookup;
         private float nextFactionLookup;
         private uint lastReceivedSequence;
         private bool receivedSequence;
@@ -49,6 +51,7 @@ namespace NezlamnyiRubizh.Player
             transmitter = GetComponent<NetworkRadioTransmitter>();
             faction = GetComponent<FactionIdentity>();
             if (IsOwner) localFaction = faction;
+            squadRoster = FindFirstObjectByType<NetworkSquadRoster>();
             health = GetComponent<CombatHealth>();
             voiceSource = GetComponent<AudioSource>();
             if (voiceSource == null) voiceSource = gameObject.AddComponent<AudioSource>();
@@ -263,11 +266,15 @@ namespace NezlamnyiRubizh.Player
         {
             factionCode = 0;
             squadNumber = byte.MaxValue;
-            NetworkSquadRoster roster = FindFirstObjectByType<NetworkSquadRoster>();
-            if (roster == null) return false;
-            for (int i = 0; i < roster.Members.Count; i++)
+            if (squadRoster == null && Time.unscaledTime >= nextRosterLookup)
             {
-                SquadRosterEntry entry = roster.Members[i];
+                squadRoster = FindFirstObjectByType<NetworkSquadRoster>();
+                nextRosterLookup = Time.unscaledTime + 1f;
+            }
+            if (squadRoster == null) return false;
+            for (int i = 0; i < squadRoster.Members.Count; i++)
+            {
+                SquadRosterEntry entry = squadRoster.Members[i];
                 if (entry.ClientId != clientId) continue;
                 factionCode = entry.Faction;
                 squadNumber = entry.SquadNumber;

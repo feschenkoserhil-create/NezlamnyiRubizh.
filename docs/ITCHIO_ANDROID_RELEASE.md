@@ -2,6 +2,16 @@
 
 The Android publishing step is optional and runs only when the Unity Android workflow is started manually with `publish_itch=true`.
 
+## Free Unity build activation prerequisite
+
+The Android release workflow uses Unity Personal, which is free for eligible users. Before CI can generate an APK, add these three repository Actions secrets:
+
+- `UNITY_LICENSE`: contents of the Unity Personal `.ulf` license file activated once in Unity Hub.
+- `UNITY_EMAIL`: email for that Unity account.
+- `UNITY_PASSWORD`: password for that Unity account.
+
+Keep all three as private GitHub Actions secrets. Never commit them or paste them into chat. The current workflow correctly stops before Unity build steps when they are missing.
+
 ## One-time account setup
 
 1. Create a free creator account at https://itch.io and create a project page for **Незламний рубіж**.

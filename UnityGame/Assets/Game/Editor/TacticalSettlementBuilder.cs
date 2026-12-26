@@ -41,6 +41,13 @@ namespace NezlamnyiRubizh.EditorTools
             Material brick = MakeMaterial("Building_Brick", Brick);
             Material roof = MakeMaterial("Building_Roof", Roof);
             Material glass = MakeMaterial("Window_Glass", Glass);
+            // Bind the downloaded 4K CC0 PBR maps to actual settlement renderers;
+            // they are not merely parked in a resource archive.
+            ApplyHDWorldPbr(road, "Asphalt016", new Vector2(12f, 133f));
+            ApplyHDWorldPbr(edge, "Ground107", new Vector2(11f, 101f));
+            ApplyHDWorldPbr(concrete, "Concrete049", new Vector2(2.4f, 2.4f));
+            ApplyHDWorldPbr(brick, "Bricks004", new Vector2(2.1f, 2.1f));
+            ApplyHDWorldPbr(roof, "PavingStones102", new Vector2(2.2f, 2.2f));
 
             // Main arterial roads connect the map's major strategic regions.
             AddRoad(root.transform, terrain, road, edge, new Vector2(-930, -720), new Vector2(920, 700), 15f);
@@ -66,6 +73,36 @@ namespace NezlamnyiRubizh.EditorTools
             Hamlet(root.transform, terrain, concrete, brick, roof, glass, "СЕЛО_ЗАХІД", -720, -250, 2);
             Hamlet(root.transform, terrain, concrete, brick, roof, glass, "СЕЛО_ПІВДЕНЬ", 120, -820, 3);
             AssetDatabase.SaveAssets();
+        }
+
+        private static void ApplyHDWorldPbr(Material material, string materialSet, Vector2 tiling)
+        {
+            string folder = "Assets/Game/Textures/HDWorld/" + materialSet + "/";
+            if (!AssetDatabase.IsValidFolder(folder.TrimEnd('/')))
+                throw new System.InvalidOperationException("Missing required 4K PBR material folder: " + folder);
+            string[] colorFiles = System.IO.Directory.GetFiles(folder, "*_4K-JPG_Color.jpg");
+            string[] normalFiles = System.IO.Directory.GetFiles(folder, "*_4K-JPG_NormalGL.jpg");
+            if (colorFiles.Length == 0 || normalFiles.Length == 0)
+                throw new System.InvalidOperationException("Incomplete 4K PBR color/normal maps for " + materialSet);
+            string colorPath = colorFiles[0].Replace("\\", "/");
+            string normalPath = normalFiles[0].Replace("\\", "/");
+            Texture2D color = LoadRoadTexture(colorPath, false);
+            Texture2D normal = LoadRoadTexture(normalPath, true);
+            if (color == null || normal == null)
+                throw new System.InvalidOperationException("Could not import 4K PBR maps for " + materialSet);
+            material.SetTexture("_BaseMap", color);
+            material.SetTexture("_MainTex", color);
+            material.SetTextureScale("_BaseMap", tiling);
+            material.SetTextureScale("_MainTex", tiling);
+            material.SetColor("_BaseColor", Color.white);
+            material.color = Color.white;
+            material.SetTexture("_BumpMap", normal);
+            material.SetTextureScale("_BumpMap", tiling);
+            material.SetFloat("_BumpScale", 0.72f);
+            material.SetFloat("_Smoothness", 0.28f);
+            material.EnableKeyword("_NORMALMAP");
+            material.enableInstancing = true;
+            EditorUtility.SetDirty(material);
         }
 
         private static void ApplyRoadPbr(Material material, string textureSet, Vector2 tiling)
@@ -130,6 +167,11 @@ namespace NezlamnyiRubizh.EditorTools
                 if (importer.anisoLevel != 8)
                 {
                     importer.anisoLevel = 8;
+                    changed = true;
+                }
+                if (importer.maxTextureSize != 4096)
+                {
+                    importer.maxTextureSize = 4096;
                     changed = true;
                 }
                 if (changed) importer.SaveAndReimport();

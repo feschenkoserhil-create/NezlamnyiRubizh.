@@ -5,7 +5,7 @@ namespace NezlamnyiRubizh.Player
 {
     public enum TouchAction { Sprint, Jump, LeanLeft, LeanRight, Kneel, Crouch, Prone }
 
-    public sealed class TouchActionButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler
+    public sealed class TouchActionButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerClickHandler, IPointerExitHandler
     {
         [SerializeField] private TouchAction action;
         [SerializeField] private ThirdPersonMotor motor;
@@ -30,16 +30,23 @@ namespace NezlamnyiRubizh.Player
             else if (action == TouchAction.LeanRight) motor.SetLeanButton(false, true);
         }
 
-        public void OnPointerUp(PointerEventData eventData)
+        public void OnPointerUp(PointerEventData eventData) => ReleaseContinuousAction();
+
+        public void OnPointerExit(PointerEventData eventData) => ReleaseContinuousAction();
+
+        private void OnApplicationFocus(bool hasFocus)
         {
-            ResolveOwnedPlayer();
-            if (motor == null) return;
-            if (action == TouchAction.Sprint) motor.SetSprint(false);
-            else if (action == TouchAction.LeanLeft) motor.SetLeanButton(true, false);
-            else if (action == TouchAction.LeanRight) motor.SetLeanButton(false, false);
+            if (!hasFocus) ReleaseContinuousAction();
         }
 
-        private void OnDisable()
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) ReleaseContinuousAction();
+        }
+
+        private void OnDisable() => ReleaseContinuousAction();
+
+        private void ReleaseContinuousAction()
         {
             if (motor == null) return;
             if (action == TouchAction.Sprint) motor.SetSprint(false);

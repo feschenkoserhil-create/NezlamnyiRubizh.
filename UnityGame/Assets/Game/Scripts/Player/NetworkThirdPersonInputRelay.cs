@@ -16,6 +16,9 @@ namespace NezlamnyiRubizh.Player
         private float lastServerInputAt;
         private bool serverInputTimedOut;
         private bool jumpPending;
+        private uint nextInputSequence;
+        private uint lastServerInputSequence;
+        private bool hasServerInputSequence;
         [SerializeField] private Transform localCamera;
         private CombatHealth health;
 
@@ -58,14 +61,14 @@ namespace NezlamnyiRubizh.Player
             bool jump = jumpPending; jumpPending = false;
             float yaw = localCamera != null ? localCamera.eulerAngles.y : transform.eulerAngles.y;
             float pitch = localCamera != null ? Mathf.DeltaAngle(0f, localCamera.eulerAngles.x) : 0f;
-            SubmitInputRpc(move, sprint, jump, lean, stance, yaw, pitch);
+            SubmitInputRpc(move, sprint, jump, lean, stance, yaw, pitch, ++nextInputSequence);
         }
 
         public void SetLocalCamera(Transform cameraTransform) { if (IsOwner) localCamera = cameraTransform; }
         public void QueueNetworkJump() { if (IsOwner) jumpPending = true; }
 
-        [Rpc(SendTo.Server, RequireOwnership = true)]
-        private void SubmitInputRpc(Vector2 move, bool sprint, bool jump, float lean, byte stance, float cameraYaw, float cameraPitch, RpcParams rpcParams = default)
+        [Rpc(SendTo.Server, RequireOwnership = true, Delivery = RpcDelivery.Unreliable)]
+        private void SubmitInputRpc(Vector2 move, bool sprint, bool jump, float lean, byte stance, float cameraYaw, float cameraPitch, uint sequence, RpcParams rpcParams = default)
         {
             if (!IsServer || motor == null || rpcParams.Receive.SenderClientId != OwnerClientId) return;
             if (health != null && health.IsDead)
@@ -75,8 +78,14 @@ namespace NezlamnyiRubizh.Player
                 motor.SetMoveInput(Vector2.zero); motor.SetSprint(false);
                 motor.SetLeanInput(0f); motor.SetStance(SoldierStance.Standing); return;
             }
+            // Movement is state, not an event: discard stale/out-of-order UDP snapshots
+            // so an old packet can never rewind a newer position or camera direction.
+            if (hasServerInputSequence && unchecked((int)(sequence - lastServerInputSequence)) <= 0)
+                return;
             if (Time.unscaledTime < nextServerInputAt) return;
             nextServerInputAt = Time.unscaledTime + 1f / sendRate;
+            lastServerInputSequence = sequence;
+            hasServerInputSequence = true;
             // Reject malformed vectors before ClampMagnitude/CharacterController sees them.
             // NaN values can bypass ordinary magnitude comparisons and poison movement state.
             if (float.IsNaN(move.x) || float.IsInfinity(move.x) ||

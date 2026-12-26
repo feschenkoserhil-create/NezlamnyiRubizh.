@@ -88,6 +88,8 @@ namespace NezlamnyiRubizh.Player
         private CamouflageSuitVisual camouflageVisual;
         private static readonly System.Collections.Generic.Dictionary<string, Material> tapeMaterials =
             new System.Collections.Generic.Dictionary<string, Material>();
+        private static readonly System.Collections.Generic.Dictionary<long, Mesh> tapeMeshes =
+            new System.Collections.Generic.Dictionary<long, Mesh>();
 
         // The downloaded free pack also contains tank crew, a pilot and a navy sailor.
         // Keep those specialist models in the asset roster, but never assign them to
@@ -439,11 +441,26 @@ namespace NezlamnyiRubizh.Player
 
                 MeshFilter filter = band.AddComponent<MeshFilter>();
                 MeshRenderer renderer = band.AddComponent<MeshRenderer>();
-                filter.sharedMesh = CreateTapeMesh(armRadius, tapeHalfWidth, 32);
+                filter.sharedMesh = GetOrCreateTapeMesh(armRadius, tapeHalfWidth, 32);
                 renderer.sharedMaterial = GetTapeMaterial(colors[i]);
                 renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = true;
             }
+        }
+
+        private static Mesh GetOrCreateTapeMesh(float armRadius, float halfWidth, int segments)
+        {
+            // Reuse wrapped tape geometry across soldiers with matching rig dimensions.
+            long radiusKey = Mathf.RoundToInt(armRadius * 10000f);
+            long widthKey = Mathf.RoundToInt(halfWidth * 10000f);
+            long key = (radiusKey << 32) | (widthKey << 8) | (uint)segments;
+            if (tapeMeshes.TryGetValue(key, out Mesh cached) && cached != null)
+                return cached;
+
+            Mesh mesh = CreateTapeMesh(armRadius, halfWidth, segments);
+            mesh.name = "SharedWrappedClothFactionTape_" + radiusKey + "_" + widthKey;
+            tapeMeshes[key] = mesh;
+            return mesh;
         }
 
         private static Mesh CreateTapeMesh(float armRadius, float halfWidth, int segments)

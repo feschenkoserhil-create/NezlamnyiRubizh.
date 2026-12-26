@@ -47,6 +47,7 @@ namespace NezlamnyiRubizh.World
             public float Born;
             public float Lifetime;
             public bool Active;
+            public int OwnerId;
         }
 
         private void Awake()
@@ -109,7 +110,7 @@ namespace NezlamnyiRubizh.World
                 Quaternion rotation = Quaternion.LookRotation(forward, hit.normal);
                 rotation *= Quaternion.Euler(0f, footSide == 0 ? -5f : 5f, 0f);
                 Stamp(hit.point + hit.normal * 0.012f, rotation, footprintWidth,
-                    footprintLength, false, markLifetime);
+                    footprintLength, false, markLifetime, GetInstanceID(), localTrailBudget);
             }
 
             lastFootPosition = position;
@@ -138,7 +139,7 @@ namespace NezlamnyiRubizh.World
                     Vector3 direction = delta.normalized;
                     Quaternion rotation = Quaternion.LookRotation(direction, hit.normal);
                     Stamp(hit.point + hit.normal * 0.009f, rotation,
-                        wheelTrackWidth, wheelTrackSpacing * 1.12f, true, markLifetime);
+                        wheelTrackWidth, wheelTrackSpacing * 1.12f, true, markLifetime, GetInstanceID(), localTrailBudget);
                 }
                 lastWheelPositions[i] = wheelPosition;
             }
@@ -165,13 +166,14 @@ namespace NezlamnyiRubizh.World
         }
 
         private static void Stamp(Vector3 position, Quaternion rotation, float width,
-            float length, bool rut, float lifetime)
+            float length, bool rut, float lifetime, int ownerId, int ownerBudget)
         {
-            Mark mark = AcquireMark();
+            Mark mark = AcquireMark(ownerId, ownerBudget);
             if (mark == null) return;
             mark.Object.transform.SetPositionAndRotation(position, rotation);
             mark.Object.transform.localScale = new Vector3(width, 1f, length);
             mark.Object.GetComponent<MeshFilter>().sharedMesh = rut ? GetRutMesh() : GetFootprintMesh();
+            mark.OwnerId = ownerId;
             mark.Born = Time.time;
             mark.Lifetime = Mathf.Max(2f, lifetime);
             mark.Active = true;
@@ -179,8 +181,29 @@ namespace NezlamnyiRubizh.World
             ApplyAlpha(mark, 0.72f);
         }
 
-        private static Mark AcquireMark()
+        private static Mark AcquireMark(int ownerId, int ownerBudget)
         {
+            Mark oldestOwned = null;
+            int ownedActive = 0;
+            for (int i = 0; i < Marks.Count; i++)
+            {
+                Mark candidate = Marks[i];
+                if (candidate.Active && candidate.OwnerId == ownerId)
+                {
+                    ownedActive++;
+                    if (oldestOwned == null || candidate.Born < oldestOwned.Born)
+                        oldestOwned = candidate;
+                }
+            }
+
+            // One busy player or vehicle must not consume the entire shared pool.
+            if (ownedActive >= Mathf.Max(1, ownerBudget) && oldestOwned != null)
+            {
+                oldestOwned.Active = false;
+                oldestOwned.Object.SetActive(false);
+                return oldestOwned;
+            }
+
             for (int i = 0; i < Marks.Count; i++)
                 if (!Marks[i].Active) return Marks[i];
 

@@ -504,13 +504,13 @@ jobs:
               "Frontline bot population must adapt to a 60-player battlefield",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
-              "terrain.worldSize = 2048;",
-              "terrain.resolution = 384;",
+              "terrain.worldSize = 4096;",
+              "terrain.resolution = 512;",
               "manager.NetworkConfig.TickRate = 30;",
               "manager.NetworkConfig.ConnectionApproval = true;",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
-              "terrain.resolution != 384",
+              "terrain.resolution != 512",
               "terrainFilter.sharedMesh.vertexCount != expectedVertices",
               "IndexFormat.UInt32",
               "terrainCollider.sharedMesh != terrainFilter.sharedMesh",
@@ -719,7 +719,7 @@ jobs:
               "a19b7458a593598211c95ec46ef4eb4b6d1f94d7",
               "CC0 public domain",
           ])
-          print("PASS: ZSU default, 60/60/78-player server fleet, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, Android helicopter touch flight controls, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–27 GB resource-pack ceiling are guarded.")
+          print("PASS: ZSU default, 60/60/78-player server fleet, 4 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, Android helicopter touch flight controls, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–27 GB resource-pack ceiling are guarded.")
           PY
 
       - name: State build boundary

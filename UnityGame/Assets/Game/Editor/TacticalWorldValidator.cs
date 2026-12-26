@@ -604,6 +604,8 @@ namespace NezlamnyiRubizh.EditorTools
 
             SectorCapturePoint[] capturePoints =
                 Object.FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None);
+            if (capturePoints.Length != 16)
+                errors.Add("The tactical battlefield must contain exactly 16 networked capture sectors; found " + capturePoints.Length + ".");
             foreach (SectorCapturePoint capturePoint in capturePoints)
                 if (capturePoint.GetComponent<NetworkObject>() == null)
                     errors.Add("Sector capture point is missing its NetworkObject: " + capturePoint.name);

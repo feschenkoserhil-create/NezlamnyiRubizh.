@@ -773,6 +773,8 @@ jobs:
           ])
           require("UnityGame/Assets/Game/Scripts/Player/TouchCameraViewButton.cs", [
               "IPointerClickHandler",
+              "FindObjectsByType<ThirdPersonCameraRig>(FindObjectsSortMode.None)",
+              "candidate.isActiveAndEnabled",
               "rig.ToggleViewMode();",
               "RefreshLabel();",
               '"1-ША ОСОБА"',

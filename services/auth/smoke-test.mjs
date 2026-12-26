@@ -58,16 +58,16 @@ try {
 
   const heartbeat = await post("/servers/heartbeat", {
     id: "ci-room-12345678", name: "CI test room", host: "203.0.113.10",
-    port: 7777, players: 1, maxPlayers: 128, map: "Test", region: "CI"
+    port: 7777, players: 1, maxPlayers: 60, map: "Test", region: "CI"
   }, { "x-server-key": registrationKey });
   if (!heartbeat.ok) throw new Error("Server heartbeat registration failed");
   const listing = await fetch(base + "/servers").then(r => r.json());
   if (!listing.servers || listing.servers.length !== 1 ||
-      listing.servers[0].id !== "ci-room-12345678" || listing.servers[0].maxPlayers !== 128)
+      listing.servers[0].id !== "ci-room-12345678" || listing.servers[0].maxPlayers !== 60)
     throw new Error("Live room listing failed");
   const rejectedOversizeRoom = await post("/servers/heartbeat", {
     id: "ci-room-99999999", host: "203.0.113.12", port: 7777,
-    players: 0, maxPlayers: 129
+    players: 0, maxPlayers: 61
   }, { "x-server-key": registrationKey });
   if (rejectedOversizeRoom.status !== 400)
     throw new Error("Server registry accepted a room larger than the 128-player cap");

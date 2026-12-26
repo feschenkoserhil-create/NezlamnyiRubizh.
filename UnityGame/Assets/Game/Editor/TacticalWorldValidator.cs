@@ -576,8 +576,19 @@ namespace NezlamnyiRubizh.EditorTools
 
             if (Object.FindFirstObjectByType<NetworkSquadRoster>() == null)
                 errors.Add("NetworkSquadRoster scene object is missing.");
-            if (Object.FindFirstObjectByType<NetworkMatchDirector>() == null)
+            NetworkMatchDirector matchDirector = Object.FindFirstObjectByType<NetworkMatchDirector>();
+            if (matchDirector == null)
                 errors.Add("NetworkMatchDirector scene object is missing.");
+            else
+            {
+                SerializedObject matchSettings = new SerializedObject(matchDirector);
+                SerializedProperty majoritySectors = matchSettings.FindProperty("sectorsForMajority");
+                SerializedProperty majorityDuration = matchSettings.FindProperty("majorityHoldSeconds");
+                if (majoritySectors == null || majoritySectors.intValue != 13)
+                    errors.Add("A faction must hold at least 13 of 16 sectors to win by majority.");
+                if (majorityDuration == null || Mathf.Abs(majorityDuration.floatValue - 90f) > 0.01f)
+                    errors.Add("A 13-sector majority must be held continuously for 90 seconds.");
+            }
             NetworkFrontlineCampaignController[] campaignControllers =
                 Object.FindObjectsByType<NetworkFrontlineCampaignController>(FindObjectsSortMode.None);
             if (campaignControllers.Length != 1)

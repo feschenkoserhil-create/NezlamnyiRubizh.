@@ -97,6 +97,7 @@ namespace NezlamnyiRubizh.EditorTools
             }
 
             BuildBrushAndRockBelts(root.transform, terrain, rng, brushMesh, rockSource);
+            BuildAgriculturalFields(root.transform, terrain);
 
             SectorCapturePoint[] sectors = UnityEngine.Object.FindObjectsByType<SectorCapturePoint>(
                 FindObjectsSortMode.None);
@@ -199,6 +200,101 @@ namespace NezlamnyiRubizh.EditorTools
 
             Debug.Log("[Nezlamnyi Rubizh] Field dressing generated: " + bushCount +
                 " brush clusters and " + rockCount + " rock outcrops.");
+        }
+
+        // Ukrainian rural landscapes need more than tree clusters: these shared,
+        // batched crop-row meshes add broad agricultural fields without thousands of
+        // individual GameObjects or per-plant draw calls.
+        private static void BuildAgriculturalFields(Transform root, TacticalWorldGenerator terrain)
+        {
+            Vector3[] centers =
+            {
+                new Vector3(-1510f, 0f, 930f), new Vector3(-980f, 0f, 1570f),
+                new Vector3(-260f, 0f, 1510f), new Vector3(680f, 0f, 1510f),
+                new Vector3(1510f, 0f, 1030f), new Vector3(1510f, 0f, -820f),
+                new Vector3(520f, 0f, -1510f), new Vector3(-1180f, 0f, -1510f)
+            };
+            Material greenCrop = MakeMaterial("Field_Winter_Wheat", new Color(0.34f, 0.43f, 0.20f));
+            Material dryCrop = MakeMaterial("Field_Dry_Stubble", new Color(0.48f, 0.40f, 0.23f));
+
+            for (int fieldIndex = 0; fieldIndex < centers.Length; fieldIndex++)
+            {
+                Vector3 center = centers[fieldIndex];
+                float rotation = (fieldIndex * 23f + 11f) * Mathf.Deg2Rad;
+                float cos = Mathf.Cos(rotation);
+                float sin = Mathf.Sin(rotation);
+                var vertices = new List<Vector3>(8000);
+                var triangles = new List<int>(12000);
+
+                const int rows = 18;
+                const int plantsPerRow = 24;
+                const float rowSpacing = 3.1f;
+                const float plantSpacing = 2.7f;
+                for (int row = 0; row < rows; row++)
+                {
+                    float rowOffset = (row - (rows - 1) * 0.5f) * rowSpacing;
+                    for (int plant = 0; plant < plantsPerRow; plant++)
+                    {
+                        float along = (plant - (plantsPerRow - 1) * 0.5f) * plantSpacing;
+                        float jitter = Mathf.Sin((row + 1) * 17.3f + plant * 8.1f) * 0.38f;
+                        float localX = rowOffset + jitter;
+                        float localZ = along;
+                        float worldX = center.x + localX * cos - localZ * sin;
+                        float worldZ = center.z + localX * sin + localZ * cos;
+                        float ground = terrain.SampleHeight(worldX, worldZ);
+                        float height = 0.62f + Mathf.Abs(Mathf.Sin(row * 4.7f + plant * 2.3f)) * 0.34f;
+                        float lean = Mathf.Sin(row * 3.1f + plant * 5.7f) * 0.12f;
+                        Vector3 basePoint = new Vector3(worldX - center.x, ground, worldZ - center.z);
+                        Vector3 forward = new Vector3(cos, 0f, sin);
+                        Vector3 side = new Vector3(-sin, 0f, cos);
+
+                        // One narrow stem and three crossed leaves form a compact
+                        // wheat clump; each clump is merged into the field mesh.
+                        AddCropQuad(vertices, triangles, basePoint,
+                            basePoint + Vector3.up * height + forward * lean,
+                            side * 0.035f, new Vector3(0f, 0.015f, 0f));
+                        Vector3 leafOrigin = basePoint + Vector3.up * (height * 0.48f);
+                        AddCropQuad(vertices, triangles, leafOrigin,
+                            leafOrigin + Vector3.up * 0.20f + forward * 0.22f,
+                            side * 0.045f, forward * 0.035f);
+                        AddCropQuad(vertices, triangles, leafOrigin + Vector3.up * 0.08f,
+                            leafOrigin + Vector3.up * 0.29f - forward * 0.19f,
+                            side * 0.04f, -forward * 0.03f);
+                    }
+                }
+
+                Mesh fieldMesh = new Mesh { name = "Batched_Wheat_Field_" + fieldIndex };
+                fieldMesh.indexFormat = vertices.Count > 65535
+                    ? UnityEngine.Rendering.IndexFormat.UInt32
+                    : UnityEngine.Rendering.IndexFormat.UInt16;
+                fieldMesh.SetVertices(vertices);
+                fieldMesh.SetTriangles(triangles, 0);
+                fieldMesh.RecalculateNormals();
+                fieldMesh.RecalculateBounds();
+
+                var field = new GameObject("AGRICULTURAL_FIELD_" + fieldIndex.ToString("00"));
+                field.transform.SetParent(root, false);
+                field.transform.position = center;
+                field.AddComponent<MeshFilter>().sharedMesh = fieldMesh;
+                MeshRenderer renderer = field.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = fieldIndex % 3 == 0 ? dryCrop : greenCrop;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                renderer.receiveShadows = true;
+                GameObjectUtility.SetStaticEditorFlags(field,
+                    StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
+            }
+        }
+
+        private static void AddCropQuad(List<Vector3> vertices, List<int> triangles,
+            Vector3 bottom, Vector3 top, Vector3 halfWidth, Vector3 lean)
+        {
+            int start = vertices.Count;
+            vertices.Add(bottom - halfWidth);
+            vertices.Add(bottom + halfWidth);
+            vertices.Add(top + lean + halfWidth * 0.35f);
+            vertices.Add(top + lean - halfWidth * 0.35f);
+            triangles.Add(start); triangles.Add(start + 1); triangles.Add(start + 2);
+            triangles.Add(start); triangles.Add(start + 2); triangles.Add(start + 3);
         }
 
         private static void BuildSectorCover(Transform root, SectorCapturePoint sector,

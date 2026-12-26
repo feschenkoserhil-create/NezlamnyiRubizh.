@@ -216,6 +216,19 @@ jobs:
               "https://tevy.dev/models/light-helicopter/v1/lod1.glb",
               "LightHelicopter_LOD1.glb",
           ])
+          import re
+          settlement = Path("UnityGame/Assets/Game/Editor/TacticalSettlementBuilder.cs").read_text(encoding="utf-8")
+          prep_workflow = Path(".github/workflows/prepare-free-assets.yml").read_text(encoding="utf-8")
+          required_pbr = set(re.findall(r'ApplyHDWorldPbr\(\w+,\s*"([^"]+)"', settlement))
+          texture_loop = re.search(r'for texture_set in (.+?); do', prep_workflow)
+          if texture_loop is None:
+              raise SystemExit("Free asset workflow is missing the PBR texture download list")
+          bundled_pbr = set(texture_loop.group(1).split())
+          missing_pbr = sorted(required_pbr - bundled_pbr)
+          if missing_pbr:
+              raise SystemExit("Free asset bundle is missing world-builder PBR textures: " + ", ".join(missing_pbr))
+          print(f"PASS: all {len(required_pbr)} PBR material sets referenced by world builders are in the free asset bundle")
+
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
               "BuildLootCanMesh",
               "BuildRoundedLootMesh",

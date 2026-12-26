@@ -6,8 +6,8 @@ const MAPS = {
     normal: "/assets/textures/rocky_terrain_02_nor_gl_4k.jpg",
   },
   road: {
-    diffuse: "/assets/textures/gravel_road_diff_2k.jpg",
-    normal: "/assets/textures/gravel_road_nor_gl_2k.jpg",
+    diffuse: "/assets/textures/gravel_floor_02_diff_4k.jpg",
+    normal: "/assets/textures/gravel_floor_02_nor_gl_4k.jpg",
   },
 };
 

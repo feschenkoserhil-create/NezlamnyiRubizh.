@@ -125,12 +125,57 @@ namespace NezlamnyiRubizh.EditorTools
                 new Vector2(1f, 0f), new Vector2(-315f, 455f));
 
 
+            GameObject helicopterGroup = new GameObject("HELICOPTER_CONTROLS",
+                typeof(RectTransform), typeof(CanvasGroup));
+            helicopterGroup.transform.SetParent(canvas.transform, false);
+            RectTransform helicopterRect = helicopterGroup.GetComponent<RectTransform>();
+            helicopterRect.anchorMin = Vector2.zero;
+            helicopterRect.anchorMax = Vector2.one;
+            helicopterRect.offsetMin = Vector2.zero;
+            helicopterRect.offsetMax = Vector2.zero;
+            CanvasGroup helicopterCanvasGroup = helicopterGroup.GetComponent<CanvasGroup>();
+            helicopterCanvasGroup.alpha = 0f;
+            helicopterCanvasGroup.interactable = false;
+            helicopterCanvasGroup.blocksRaycasts = false;
+
+            AddHelicopter(helicopterGroup.transform, "НАБІР ВИСОТИ", HelicopterTouchAction.Climb,
+                new Vector2(1f, 0f), new Vector2(-155f, 165f));
+            AddHelicopter(helicopterGroup.transform, "ЗНИЖЕННЯ", HelicopterTouchAction.Descend,
+                new Vector2(1f, 0f), new Vector2(-315f, 165f));
+            AddHelicopter(helicopterGroup.transform, "ВПЕРЕД", HelicopterTouchAction.Forward,
+                new Vector2(1f, 0f), new Vector2(-155f, 310f));
+            AddHelicopter(helicopterGroup.transform, "НАЗАД", HelicopterTouchAction.Backward,
+                new Vector2(1f, 0f), new Vector2(-315f, 310f));
+            AddHelicopter(helicopterGroup.transform, "ПОВОРОТ ЛІВО", HelicopterTouchAction.YawLeft,
+                new Vector2(1f, 0f), new Vector2(-475f, 165f));
+            AddHelicopter(helicopterGroup.transform, "ПОВОРОТ ПРАВО", HelicopterTouchAction.YawRight,
+                new Vector2(1f, 0f), new Vector2(-635f, 165f));
+            AddHelicopter(helicopterGroup.transform, "КРЕН ЛІВО", HelicopterTouchAction.BankLeft,
+                new Vector2(1f, 0f), new Vector2(-475f, 310f));
+            AddHelicopter(helicopterGroup.transform, "КРЕН ПРАВО", HelicopterTouchAction.BankRight,
+                new Vector2(1f, 0f), new Vector2(-635f, 310f));
+            AddHelicopter(helicopterGroup.transform, "СІСТИ / ВИЙТИ", HelicopterTouchAction.EnterOrExit,
+                new Vector2(1f, 0f), new Vector2(-155f, 455f));
+
             NetworkVehicleTouchHud visibility = canvasObject.AddComponent<NetworkVehicleTouchHud>();
             SetObject(visibility, "controls", vehicleCanvasGroup);
+            SetObject(visibility, "helicopterControls", helicopterCanvasGroup);
             canvasObject.AddComponent<NezlamnyiRubizh.UI.FrontlineCampaignHud>();
             canvasObject.AddComponent<NezlamnyiRubizh.UI.NearbySectorHud>();
             canvasObject.AddComponent<NezlamnyiRubizh.UI.SquadRosterHud>();
             EditorUtility.SetDirty(canvasObject);
+        }
+
+        private static void AddHelicopter(Transform parent, string label,
+            HelicopterTouchAction action, Vector2 anchor, Vector2 position)
+        {
+            GameObject go = MakeImage("HELI " + label, parent, anchor, anchor, position,
+                new Vector2(126f, 104f), new Color(0.12f, 0.20f, 0.17f, 0.82f));
+            HelicopterTouchButton button = go.AddComponent<HelicopterTouchButton>();
+            var so = new SerializedObject(button);
+            so.FindProperty("action").enumValueIndex = (int)action;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AddLabel(go.transform, label);
         }
 
         private static void AddAction(Transform parent, string label, TouchAction action,

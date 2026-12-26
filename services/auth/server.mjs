@@ -15,6 +15,8 @@ const ACCOUNT_FILE = DATA_DIR + "/accounts.json";
 const states = new Map();
 let accountStore = null;
 let accountWriteQueue = Promise.resolve();
+let profileStore = null;
+let profileWriteQueue = Promise.resolve();
 const guestRates = new Map();
 const liveServers = new Map();
 const SERVER_REGISTRATION_KEY = process.env.NR_SERVER_REGISTRATION_KEY || "";
@@ -107,6 +109,49 @@ async function saveAccounts() {
   });
   await accountWriteQueue;
 }
+async function loadProfiles() {
+  if (profileStore) return profileStore;
+  const file = DATA_DIR + "/profiles.json";
+  try {
+    profileStore = JSON.parse(await fs.readFile(file, "utf8"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    profileStore = {};
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    await fs.writeFile(file, "{}", { mode: 0o600 });
+  }
+  return profileStore;
+}
+async function saveProfiles() {
+  const snapshot = JSON.stringify(profileStore);
+  profileWriteQueue = profileWriteQueue.then(async () => {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    const file = DATA_DIR + "/profiles.json";
+    const temporary = file + ".tmp";
+    await fs.writeFile(temporary, snapshot, { mode: 0o600 });
+    await fs.rename(temporary, file);
+  });
+  await profileWriteQueue;
+}
+function defaultProfile() {
+  return { credits: 500, ownedHair: 1, equippedHair: 0,
+    ownedVehiclePaints: 1, equippedVehiclePaint: 0 };
+}
+function validProfile(value) {
+  return value && Number.isSafeInteger(value.credits) && value.credits >= 0 && value.credits <= 999999 &&
+    Number.isInteger(value.ownedHair) && value.ownedHair >= 1 && value.ownedHair <= 15 &&
+    Number.isInteger(value.equippedHair) && value.equippedHair >= 0 && value.equippedHair <= 3 &&
+    (value.ownedHair & (1 << value.equippedHair)) !== 0 &&
+    Number.isInteger(value.ownedVehiclePaints) && value.ownedVehiclePaints >= 1 && value.ownedVehiclePaints <= 31 &&
+    Number.isInteger(value.equippedVehiclePaint) && value.equippedVehiclePaint >= 0 &&
+    value.equippedVehiclePaint <= 4 &&
+    (value.ownedVehiclePaints & (1 << value.equippedVehiclePaint)) !== 0;
+}
+function bearerClaims(req) {
+  const header = String(req.headers.authorization || "");
+  if (!header.startsWith("Bearer ") || header.length > 4200) return null;
+  return verifyToken(header.slice(7));
+}
 function rateAllowed(ip) {
   const now = Date.now();
   const entry = guestRates.get(ip);
@@ -159,6 +204,34 @@ async function handle(req, res) {
       providers: { email: ready, guest: ready,
         google: !!(ready && GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET),
         facebook: !!(ready && FACEBOOK_APP_ID && FACEBOOK_APP_SECRET) } });
+  }
+  if ((req.method === "GET" || req.method === "PUT") && url.pathname === "/profile") {
+    // Profile writes are restricted to trusted dedicated servers. The Android client
+    // never receives NR_SERVER_REGISTRATION_KEY and cannot mint its own credits.
+    if (!SERVER_REGISTRATION_KEY || req.headers["x-server-key"] !== SERVER_REGISTRATION_KEY)
+      return json(res, 403, { error: "Game server authorization required." });
+    const claims = bearerClaims(req);
+    if (!claims) return json(res, 401, { error: "Valid account token required." });
+    const profiles = await loadProfiles();
+    if (req.method === "GET") {
+      if (!profiles[claims.sub]) {
+        profiles[claims.sub] = defaultProfile();
+        await saveProfiles();
+      }
+      return json(res, 200, { profile: profiles[claims.sub] });
+    }
+    let body;
+    try { body = JSON.parse(await readBody(req)); }
+    catch { return json(res, 400, { error: "Invalid profile payload." }); }
+    if (!validProfile(body))
+      return json(res, 400, { error: "Profile fields are outside allowed ranges." });
+    profiles[claims.sub] = {
+      credits: body.credits, ownedHair: body.ownedHair, equippedHair: body.equippedHair,
+      ownedVehiclePaints: body.ownedVehiclePaints,
+      equippedVehiclePaint: body.equippedVehiclePaint
+    };
+    await saveProfiles();
+    return json(res, 200, { ok: true });
   }
   if (req.method === "POST" && url.pathname === "/auth/verify") {
     let body;

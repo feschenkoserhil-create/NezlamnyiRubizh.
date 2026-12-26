@@ -259,6 +259,21 @@ jobs:
               "manager.NetworkConfig.ConnectionApproval = true;",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
+              "terrain.resolution != 384",
+              "terrainFilter.sharedMesh.vertexCount != expectedVertices",
+              "IndexFormat.UInt32",
+              "terrainCollider.sharedMesh != terrainFilter.sharedMesh",
+          ])
+          require("deploy/docker-compose.yml", [
+              '${GAME_SERVER_MAX_CLIENTS:-128}',
+          ])
+          require("deploy/.env.example", [
+              "GAME_SERVER_MAX_CLIENTS=128",
+          ])
+          require("deploy/README.md", [
+              "The 128-player room value is an admission ceiling",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
               "Expected exactly 16 networked sector capture points.",
               "drivableVehicleCount != 22",
               "onlineSession.MaxPlayers != 128",

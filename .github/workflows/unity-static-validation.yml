@@ -113,6 +113,7 @@ jobs:
             UnityGame/Assets/Game/Scripts/Networking/NetworkPlayerSpawnCoordinator.cs \
             UnityGame/Assets/Game/Scripts/Player/NetworkFactionSelection.cs \
             UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs \
+            UnityGame/Assets/Game/Scripts/Platform/MobileLandscapeOrientationLock.cs \
             UnityGame/Assets/Game/Scripts/Combat/NetworkInfantryWeapon.cs \
             UnityGame/Assets/Game/Scripts/Vehicles/NetworkVehicleController.cs \
             UnityGame/Assets/Game/Scripts/Player/SoldierFootstepAudio.cs \
@@ -138,6 +139,42 @@ jobs:
               if missing:
                   raise SystemExit(f"{path}: required game configuration missing: {missing}")
 
+          require("UnityGame/Assets/Game/Scripts/Platform/MobileLandscapeOrientationLock.cs", [
+              "Screen.autorotateToPortrait = false;",
+              "Screen.autorotateToPortraitUpsideDown = false;",
+              "Screen.orientation = ScreenOrientation.AutoRotation;",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
+              "PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;",
+              "PlayerSettings.allowedAutorotateToPortrait = false;",
+              "PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;",
+              "orientationLock.AddComponent<MobileLandscapeOrientationLock>();",
+              "TacticalNpcPrefabBuilder.BuildAll();",
+              "manager.AddNetworkPrefab(tacticalNpcAssets[i]);",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs", [
+              "CreateCustomVisualPart",
+              "BuildVisualRoundedMesh",
+              "BuildVisualHelmetMesh",
+              "BuildVisualBandMesh",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalNpcPrefabBuilder.cs", [
+              "BuildRoundedEquipmentMesh",
+              "BuildHelmetShellMesh",
+              "BuildArmBandMesh",
+              "part.AddComponent<MeshFilter>().sharedMesh = mesh;",
+          ])
+          require("UnityGame/Assets/Game/Editor/NetworkPlayerPrefabBuilder.cs", [
+              "BuildWeaponPartMesh",
+              "part.AddComponent<MeshFilter>().sharedMesh = BuildWeaponPartMesh();",
+          ])
+          for visual_file in (
+              "UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs",
+              "UnityGame/Assets/Game/Editor/TacticalNpcPrefabBuilder.cs",
+              "UnityGame/Assets/Game/Editor/NetworkPlayerPrefabBuilder.cs",
+          ):
+              if "GameObject.CreatePrimitive" in Path(visual_file).read_text(encoding="utf-8"):
+                  raise SystemExit(f"{visual_file}: primitive cube/sphere/capsule visuals are forbidden")
           require("UnityGame/Assets/Plugins/Android/AndroidManifest.xml", [
               'android:label="НЕЗЛАМНИЙ РУБІЖ"',
               'android.intent.action.MAIN',

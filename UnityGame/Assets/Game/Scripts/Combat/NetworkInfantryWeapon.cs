@@ -281,6 +281,62 @@ namespace NezlamnyiRubizh.Combat
             PresentShotRpc(origin, shotEnd);
         }
 
+        /// <summary>
+        /// Server-only firing entry point for server-owned tactical NPCs.
+        /// Uses the same ammo, cadence, raycast, faction checks and damage path as players.
+        /// </summary>
+        public bool ServerFireAt(Vector3 targetPoint)
+        {
+            if (!IsServer || !IsSpawned || (ownerHealth != null && ownerHealth.IsDead) ||
+                reloading.Value || magazine.Value <= 0)
+                return false;
+
+            InfantryWeaponClass weaponClass = SelectedWeapon;
+            float interval = 60f / GetRoundsPerMinute(weaponClass);
+            if (Time.time < nextAllowedShot || !IsFinite(targetPoint))
+                return false;
+
+            Transform originTransform = serverMuzzle != null ? serverMuzzle : transform;
+            Vector3 origin = originTransform.position + Vector3.up * 1.15f;
+            Vector3 delta = targetPoint - origin;
+            float distance = delta.magnitude;
+            float shotRange = GetRange(weaponClass);
+            if (distance < 1f || distance > shotRange)
+                return false;
+
+            Vector3 direction = delta / distance;
+            if (Physics.Linecast(origin, targetPoint, out RaycastHit obstruction,
+                    hitMask, QueryTriggerInteraction.Ignore) &&
+                obstruction.collider.GetComponentInParent<FactionIdentity>() == null &&
+                obstruction.collider.GetComponentInParent<CombatHealth>() == null)
+                return false;
+
+            nextAllowedShot = Time.time + interval;
+            magazine.Value--;
+            SaveAmmoForClass(weaponClass);
+
+            Vector3 shotEnd;
+            if (weaponClass == InfantryWeaponClass.Shotgun)
+            {
+                Quaternion aimRotation = Quaternion.LookRotation(direction);
+                shotEnd = origin + direction * shotRange;
+                for (int i = 0; i < shotgunPellets; i++)
+                {
+                    Vector2 spread = UnityEngine.Random.insideUnitCircle * shotgunSpread;
+                    Vector3 pelletDirection = (aimRotation * new Vector3(spread.x, spread.y, 1f)).normalized;
+                    Vector3 pelletEnd = ApplyServerRay(origin, pelletDirection, shotgunRange, shotgunPelletDamage);
+                    if (i == 0) shotEnd = pelletEnd;
+                }
+            }
+            else
+            {
+                shotEnd = ApplyServerRay(origin, direction, shotRange, GetDamage(weaponClass));
+            }
+
+            PresentShotRpc(origin, shotEnd);
+            return true;
+        }
+
         [Rpc(SendTo.Server, RequireOwnership = true)]
         private void ReloadRequestRpc(RpcParams rpcParams = default)
         {

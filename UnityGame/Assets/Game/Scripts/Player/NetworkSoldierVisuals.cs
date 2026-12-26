@@ -115,6 +115,9 @@ namespace NezlamnyiRubizh.Player
 
         public SoldierBodyType BodyType => (SoldierBodyType)bodyType.Value;
         public byte AppearanceVariant => appearanceVariant.Value;
+        public float ReplicatedMoveSpeed => replicatedMoveSpeed.Value;
+        public bool ReplicatedGrounded => replicatedGrounded.Value;
+        public SoldierStance ReplicatedStance => (SoldierStance)replicatedStance.Value;
 
         private void Awake()
         {

@@ -255,6 +255,9 @@ namespace NezlamnyiRubizh.EditorTools
             var worldClockSerialized = new SerializedObject(worldClock);
             worldClockSerialized.FindProperty("sun").objectReferenceValue = sun;
             worldClockSerialized.ApplyModifiedPropertiesWithoutUndo();
+            // Local ambience follows the same server-time/weather state used by
+            // lighting and precipitation, and is part of the generated playable scene.
+            worldClockObject.AddComponent<WorldAmbienceAudio>();
 
             // Weather is deterministic from the shared server clock, so every client
             // sees the same clear/overcast/rain/fog/storm/snow cycle.

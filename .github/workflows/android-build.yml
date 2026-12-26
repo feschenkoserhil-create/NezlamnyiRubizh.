@@ -1,6 +1,9 @@
 name: Babylon Android APK (manual verification only)
 
 on:
+  push:
+    branches:
+      - babylon-online-3d
   workflow_dispatch:
     inputs:
       game_server_url:

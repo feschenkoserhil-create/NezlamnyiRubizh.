@@ -27,6 +27,7 @@ namespace NezlamnyiRubizh.Vehicles
         private Rigidbody body;
         private float lift, pitch, yaw, roll, lastInputAt;
         private float nextInputAt;
+        private float nextControlSyncAt;
         private const float InputRate = 15f;
 
         public bool IsOccupied => pilotId.Value != ulong.MaxValue;
@@ -80,6 +81,14 @@ namespace NezlamnyiRubizh.Vehicles
 
         private void Update()
         {
+            // NetworkVariable callbacks can arrive before the local PlayerObject exists.
+            // Retry at a low rate so late-spawned clients still apply the pilot movement lock.
+            if (Time.unscaledTime >= nextControlSyncAt)
+            {
+                nextControlSyncAt = Time.unscaledTime + 0.25f;
+                ApplyPilotControlState();
+            }
+
             if (mainRotor != null) mainRotor.Rotate(Vector3.up, 1050f * Time.deltaTime, Space.Self);
             if (tailRotor != null) tailRotor.Rotate(Vector3.right, 1550f * Time.deltaTime, Space.Self);
 

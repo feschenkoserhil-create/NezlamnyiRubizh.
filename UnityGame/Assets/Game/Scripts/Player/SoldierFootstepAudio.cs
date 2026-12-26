@@ -51,8 +51,8 @@ namespace NezlamnyiRubizh.Player
 
         private void Update()
         {
-            if (source == null || visuals == null ||
-                NetworkManager.Singleton == null || !NetworkManager.Singleton.IsClient)
+            if (source == null || NetworkManager.Singleton == null ||
+                !NetworkManager.Singleton.IsClient)
                 return;
             if (health != null && health.IsDead)
             {

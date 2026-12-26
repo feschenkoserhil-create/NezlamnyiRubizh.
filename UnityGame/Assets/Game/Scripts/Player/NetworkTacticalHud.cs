@@ -28,8 +28,6 @@ namespace NezlamnyiRubizh.Player
         private GUIStyle panelStyle;
         private GUIStyle headingStyle;
         private GUIStyle lineStyle;
-        private GUIStyle cameraToggleStyle;
-        private ThirdPersonCameraRig cameraRig;
         private float nextRosterLookup;
         private float nextMinimapRefresh;
         private FactionIdentity[] minimapPlayers;
@@ -169,41 +167,6 @@ namespace NezlamnyiRubizh.Player
             GUI.color = oldColor;
         }
 
-        private void DrawCameraViewToggle(float scale)
-        {
-            if (cameraRig == null)
-            {
-                Camera mainCamera = Camera.main;
-                if (mainCamera != null)
-                    cameraRig = mainCamera.GetComponent<ThirdPersonCameraRig>();
-            }
-
-            float right = Screen.width / scale;
-            Rect buttonRect = new Rect(right - 184f, 16f, 172f, 48f);
-            if (cameraToggleStyle == null)
-            {
-                cameraToggleStyle = new GUIStyle(GUI.skin.button)
-                {
-                    fontSize = 15,
-                    fontStyle = FontStyle.Bold,
-                    alignment = TextAnchor.MiddleCenter,
-                    wordWrap = true
-                };
-            }
-
-            bool firstPerson = cameraRig != null && cameraRig.IsFirstPerson;
-            string label = firstPerson ? "1-ША ОСОБА  •  ПЕРЕМИКНУТИ" :
-                "3-ТЯ ОСОБА  •  ПЕРЕМИКНУТИ";
-            bool canSwitch = cameraRig != null && cameraRig.isActiveAndEnabled;
-            GUI.enabled = canSwitch;
-            if (GUI.Button(buttonRect, label, cameraToggleStyle))
-            {
-                cameraRig.ToggleViewMode();
-                GUI.FocusControl(null);
-            }
-            GUI.enabled = true;
-        }
-
         private void EnsureStyles()
         {
             if (panelStyle != null) return;
@@ -237,7 +200,6 @@ namespace NezlamnyiRubizh.Player
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
 
             DrawMinimap(12f, 12f, 166f);
-            DrawCameraViewToggle(scale);
             float x = 190f;
             float y = 12f;
             float width = panelWidth;

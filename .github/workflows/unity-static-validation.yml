@@ -642,6 +642,8 @@ jobs:
               "SampleRate = 24000",
               "SamplesPerPacket = 480",
               "RpcDelivery.Unreliable",
+              "SendTo.SpecifiedInParams",
+              "RpcTarget.Group",
               "Application.RequestUserAuthorization(UserAuthorization.Microphone)",
               "transmitter.IsTransmitting",
               "localFaction.Faction",

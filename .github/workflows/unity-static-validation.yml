@@ -202,6 +202,9 @@ jobs:
               "BuildVisualRoundedMesh",
               "BuildVisualHelmetMesh",
               "BuildVisualBandMesh",
+              "GetOrCreateTapeMesh",
+              "tapeMeshes",
+              "filter.sharedMesh = GetOrCreateTapeMesh(armRadius, tapeHalfWidth, 32);",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalNpcPrefabBuilder.cs", [
               "BuildRoundedEquipmentMesh",

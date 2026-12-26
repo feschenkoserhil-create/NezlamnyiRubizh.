@@ -109,7 +109,7 @@ const roleNames=Object.keys(classes);
 function damageAtDistance(spec,distance){const ratio=Math.min(1,Math.max(0,distance/spec.range));const falloff=1-Math.max(0,ratio-.4)*.58;return Math.max(1,Math.round(spec.damage*falloff));}
 function spawnBots(faction,count=4){
  for(let i=0;i<count&&allPlayers().length<maxPlayers;i++){
-  const n=++botCounter,spawn=findSpawnPosition(faction),role=["rifleman","medic","engineer","marksman"][(i)%4],weapon=classes[role].weapon,magazine=weapons[weapon].magazine;
+  const n=++botCounter,spawn=findSpawnPosition(faction),role=["rifleman","medic","engineer","marksman"][(i)%4],weapon=classes[role].weapon,magazine=weapons[weapon].magazine;spawn.x+=faction==="occupier"?82:-82;spawn.z+=(i-1.5)*8;
   bots.push({id:"bot-"+n,x:spawn.x,z:spawn.z,yaw:faction==="zsu"?Math.PI/2:-Math.PI/2,faction,squad:1,role,health:100,kills:0,ammo:magazine,reserveAmmo:magazine*3,ammoByWeapon:{[weapon]:magazine},reserveByWeapon:{[weapon]:magazine*3},weapon,vehicleId:null,alive:true,joined:true,isBot:true,joinedAt:Date.now(),lastShot:0,lastReloadAt:0,lastSupport:0,respawnAt:0,pathSide:n%2?1:-1,stuckTicks:0});
  }
 }

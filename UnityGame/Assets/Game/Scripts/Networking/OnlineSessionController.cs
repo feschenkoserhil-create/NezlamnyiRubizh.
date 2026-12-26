@@ -14,7 +14,7 @@ namespace NezlamnyiRubizh.Networking
     {
         [SerializeField] private string address = "";
         [SerializeField] private ushort port = 7777;
-        [SerializeField, Range(2, 100)] private int maxPlayers = 100;
+        [SerializeField, Range(2, 128)] private int maxPlayers = 128;
 
         public bool StartHost()
         {
@@ -56,7 +56,7 @@ namespace NezlamnyiRubizh.Networking
             port = serverPort;
         }
 
-        public void SetMaxPlayers(int requestedMaxPlayers) => maxPlayers = Mathf.Clamp(requestedMaxPlayers, 2, 100);
+        public void SetMaxPlayers(int requestedMaxPlayers) => maxPlayers = Mathf.Clamp(requestedMaxPlayers, 2, 128);
         public int MaxPlayers => maxPlayers;
         public ushort ServerPort => port;
         public int ConnectedPlayerCount => NetworkManager.Singleton != null
@@ -119,7 +119,7 @@ namespace NezlamnyiRubizh.Networking
                 int pending = manager != null ? manager.PendingClients.Count : maxPlayers;
                 bool authenticated = result != null && result.valid &&
                     !string.IsNullOrWhiteSpace(result.userId);
-                bool capacityAvailable = connected + pending <= maxPlayers;
+                bool capacityAvailable = connected + pending < maxPlayers;
 
                 response.Pending = false;
                 response.Approved = authenticated && capacityAvailable;

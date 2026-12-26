@@ -198,6 +198,8 @@ jobs:
               "SaveConsumableInventoryServer",
               "storedCigarettes",
               "storedEnergyDrinks",
+              "while (IsSpawned && !profileLoaded.Value)",
+              "Mathf.Min(30f, 2f * loadAttempt)",
               "storedRepairKits",
               "Mathf.Min(30f, 2f * retries)",
               "public void AwardCreditsServer(int amount)",

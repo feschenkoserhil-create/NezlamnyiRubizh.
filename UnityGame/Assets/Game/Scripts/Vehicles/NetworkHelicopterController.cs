@@ -80,14 +80,27 @@ namespace NezlamnyiRubizh.Vehicles
             if (mainRotor != null) mainRotor.Rotate(Vector3.up, 1050f * Time.deltaTime, Space.Self);
             if (tailRotor != null) tailRotor.Rotate(Vector3.right, 1550f * Time.deltaTime, Space.Self);
 
-            if (!IsLocalPilot || Keyboard.current == null) return;
-            float collective = 0.55f;
-            if (Keyboard.current.spaceKey.isPressed) collective += 0.35f;
-            if (Keyboard.current.leftCtrlKey.isPressed) collective -= 0.35f;
-            lift = Mathf.Clamp(collective, -1f, 1f);
-            pitch = (Keyboard.current.wKey.isPressed ? 1f : 0f) - (Keyboard.current.sKey.isPressed ? 1f : 0f);
-            roll = (Keyboard.current.dKey.isPressed ? 1f : 0f) - (Keyboard.current.aKey.isPressed ? 1f : 0f);
-            yaw = (Keyboard.current.eKey.isPressed ? 1f : 0f) - (Keyboard.current.qKey.isPressed ? 1f : 0f);
+            if (!IsLocalPilot) return;
+            if (Keyboard.current != null)
+            {
+                bool keyboardActive = Keyboard.current.spaceKey.isPressed ||
+                    Keyboard.current.leftCtrlKey.isPressed || Keyboard.current.wKey.isPressed ||
+                    Keyboard.current.sKey.isPressed || Keyboard.current.aKey.isPressed ||
+                    Keyboard.current.dKey.isPressed || Keyboard.current.eKey.isPressed ||
+                    Keyboard.current.qKey.isPressed;
+                if (keyboardActive)
+                {
+                    lift = Keyboard.current.spaceKey.isPressed ? 1f :
+                        Keyboard.current.leftCtrlKey.isPressed ? -1f : 0f;
+                    pitch = (Keyboard.current.wKey.isPressed ? 1f : 0f) -
+                        (Keyboard.current.sKey.isPressed ? 1f : 0f);
+                    roll = (Keyboard.current.dKey.isPressed ? 1f : 0f) -
+                        (Keyboard.current.aKey.isPressed ? 1f : 0f);
+                    yaw = (Keyboard.current.eKey.isPressed ? 1f : 0f) -
+                        (Keyboard.current.qKey.isPressed ? 1f : 0f);
+                }
+            }
+            // Android touch input is submitted too; no keyboard is required on mobile.
             if (Time.unscaledTime >= nextInputAt)
             {
                 nextInputAt = Time.unscaledTime + 1f / InputRate;

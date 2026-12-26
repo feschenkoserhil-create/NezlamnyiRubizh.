@@ -229,6 +229,31 @@ jobs:
               raise SystemExit("Free asset bundle is missing world-builder PBR textures: " + ", ".join(missing_pbr))
           print(f"PASS: all {len(required_pbr)} PBR material sets referenced by world builders are in the free asset bundle")
 
+          require("UnityGame/Assets/Game/Editor/NetworkPlayerPrefabBuilder.cs", [
+              "FindLocomotionClip(clips,",
+              '"idle_relaxed", "idle_standing", "idle_neutral", "idle"',
+              '"crouch", "lying", "sit", "sword"',
+              "crouched clips cannot substitute",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
+              "importedModels != 35",
+              "importedClips < 35",
+              "hasStandingIdle",
+              "hasStandingWalk",
+              "crouched idle is not a substitute",
+              "crouched walk is not a substitute",
+          ])
+          for animation_workflow in (
+              ".github/workflows/prepare-free-assets.yml",
+              ".github/workflows/unity-android-build.yml",
+          ):
+              require(animation_workflow, [
+                  "Retain the full 35-clip CC0 humanoid library",
+                  "len(clips) != 35",
+                  "standing idle clip",
+                  "standing walk clip",
+              ])
+
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
               "BuildLootCanMesh",
               "BuildRoundedLootMesh",

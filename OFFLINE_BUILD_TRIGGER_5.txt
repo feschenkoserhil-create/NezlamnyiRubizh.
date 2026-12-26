@@ -1,0 +1,1 @@
+Run final offline build with Vite HMR excluded from game-network assertion.

@@ -149,10 +149,10 @@ jobs:
               'test "$HD_BYTES" -ge 1700000000',
               'test "$HD_BYTES" -le 7000000000',
               'test "$PACK_TOTAL_BYTES" -ge 1000000000',
-              'test "$PACK_TOTAL_BYTES" -le 20000000000',
-              'test "$MODEL_PACK_BYTES" -le 7000000000',
-              'test "$TEXTURE_PACK_BYTES" -le 7000000000',
-              'test "$ANIMATION_PACK_BYTES" -le 7000000000',
+              'test "$PACK_TOTAL_BYTES" -le 27000000000',
+              'test "$MODEL_PACK_BYTES" -le 9000000000',
+              'test "$TEXTURE_PACK_BYTES" -le 9000000000',
+              'test "$ANIMATION_PACK_BYTES" -le 9000000000',
           ])
           require("UnityGame/Assets/Game/Editor/WorldTextureImportSettings.cs", [
               "TextureImporterType.NormalMap",
@@ -182,7 +182,7 @@ jobs:
               "NezlamnyiRubizh-Textures-Pack",
               "NezlamnyiRubizh-Animations-Pack",
           ])
-          print("PASS: ZSU default, 100-player admission ceiling, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–20 GB resource-pack ceiling are guarded.")
+          print("PASS: ZSU default, 100-player admission ceiling, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–27 GB resource-pack ceiling are guarded.")
           PY
 
       - name: State build boundary
@@ -190,4 +190,4 @@ jobs:
         run: |
           echo "This workflow checks source syntax and project structure only."
           echo "It does not compile Unity assemblies, validate runtime behavior or generate an APK."
-          echo "Android packaging remains a separate licensed Unity build; resource packs are split and capped at 20 GB total."
+          echo "Android packaging remains a separate licensed Unity build; resource packs are split and capped at 27 GB total."

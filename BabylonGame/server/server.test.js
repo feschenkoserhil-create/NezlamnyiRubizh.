@@ -218,6 +218,7 @@ test("NPCs fill a missing faction only after the waiting period and leave room f
   assert.equal(abandonedClose,1008,"connections that never join must be closed");
   const afterAbandoned=await fetch(botBase+"/health").then(r=>r.json());
   assert.equal(afterAbandoned.realPlayers,1);
+  assert.equal(afterAbandoned.npcPlayers,4,"unjoined disconnects must not erase live NPC reinforcements");
   const firstBot=bots[0];
   const movingBotState=await new Promise((resolve,reject)=>{
     let latestBot=null;

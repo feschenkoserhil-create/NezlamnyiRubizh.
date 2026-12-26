@@ -10,7 +10,7 @@ namespace NezlamnyiRubizh.Player
     public sealed class CamouflageSuitVisual : MonoBehaviour
     {
         private GameObject suitRoot;
-        private readonly List<Mesh> generatedMeshes = new List<Mesh>();
+        private static readonly Dictionary<byte, Mesh[]> SharedSuitMeshes = new Dictionary<byte, Mesh[]>();
         private static readonly Dictionary<string, Material> SharedMaterials = new Dictionary<string, Material>();
         private const int LeafSegments = 5;
         private static Mesh sharedLeafMesh;
@@ -42,6 +42,12 @@ namespace NezlamnyiRubizh.Player
             suitRoot.transform.localPosition = new Vector3(0f, 0.015f, 0f);
             suitRoot.transform.localRotation = Quaternion.identity;
             suitRoot.transform.localScale = Vector3.one;
+
+            if (SharedSuitMeshes.TryGetValue(suitId, out Mesh[] cachedMeshes))
+            {
+                AttachCachedMeshes(cachedMeshes, Palettes[suitId]);
+                return;
+            }
 
             Color[] palette = Palettes[suitId];
             var buckets = new MeshBucket[palette.Length];
@@ -91,6 +97,7 @@ namespace NezlamnyiRubizh.Player
                 AddLeaf(buckets[color], position, rotation, 0.065f, 0.34f, 0.06f);
             }
 
+            Mesh[] suitMeshes = new Mesh[buckets.Length];
             for (int color = 0; color < buckets.Length; color++)
             {
                 MeshBucket bucket = buckets[color];
@@ -103,13 +110,27 @@ namespace NezlamnyiRubizh.Player
                 mesh.SetTriangles(bucket.Triangles, 0, true);
                 mesh.RecalculateNormals();
                 mesh.RecalculateBounds();
-                generatedMeshes.Add(mesh);
+                suitMeshes[color] = mesh;
 
                 var cluster = new GameObject("GHILLIE_FOLIAGE_" + color);
                 cluster.transform.SetParent(suitRoot.transform, false);
                 cluster.AddComponent<MeshFilter>().sharedMesh = mesh;
                 cluster.AddComponent<MeshRenderer>().sharedMaterial =
                     GetSharedMaterial(suitId, color, palette[color]);
+            }
+            SharedSuitMeshes[suitId] = suitMeshes;
+        }
+
+        private void AttachCachedMeshes(Mesh[] meshes, Color[] palette)
+        {
+            for (int color = 0; color < meshes.Length; color++)
+            {
+                if (meshes[color] == null) continue;
+                var cluster = new GameObject("GHILLIE_FOLIAGE_" + color);
+                cluster.transform.SetParent(suitRoot.transform, false);
+                cluster.AddComponent<MeshFilter>().sharedMesh = meshes[color];
+                cluster.AddComponent<MeshRenderer>().sharedMaterial =
+                    GetSharedMaterial((byte)System.Array.IndexOf(Palettes, palette), color, palette[color]);
             }
         }
 
@@ -163,9 +184,7 @@ namespace NezlamnyiRubizh.Player
         {
             if (suitRoot != null) Destroy(suitRoot);
             suitRoot = null;
-            for (int i = 0; i < generatedMeshes.Count; i++)
-                if (generatedMeshes[i] != null) Destroy(generatedMeshes[i]);
-            generatedMeshes.Clear();
+            // Meshes are shared by every soldier and must outlive individual suit roots.
         }
 
         private void OnDestroy() => ClearSuit();

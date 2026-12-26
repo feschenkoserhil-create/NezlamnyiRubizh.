@@ -246,11 +246,24 @@ function gracefulShutdown(signal){
 process.on("SIGTERM",()=>gracefulShutdown("SIGTERM"));
 process.on("SIGINT",()=>gracefulShutdown("SIGINT"));
 function send(ws,data){if(ws?.readyState===1)ws.send(JSON.stringify(data))}
+
+// Keep mobile clients and reverse proxies from silently retaining dead sockets.
+// A missing pong removes the stale connection so it cannot occupy one of 100 slots.
+const heartbeat=setInterval(()=>{
+  for(const ws of wss.clients){
+    if(ws.readyState!==1)continue;
+    if(ws.isAlive===false){ws.terminate();continue;}
+    ws.isAlive=false;
+    try{ws.ping()}catch{ws.terminate();}
+  }
+},25000);
+heartbeat.unref();
+
 function broadcast(){const players=allPlayers().map(p=>({id:p.id,isBot:p.isBot===true,x:p.x,z:p.z,yaw:p.yaw,faction:p.faction,squad:p.squad,role:p.role,weapon:p.weapon,health:p.health,kills:p.kills,alive:p.alive,vehicleId:p.vehicleId}));const packet=JSON.stringify({type:"state",players,vehicles:vehicles.map(v=>({id:v.id,type:v.type,faction:v.faction,x:v.x,z:v.z,yaw:v.yaw,health:v.health,maxHealth:v.maxHealth,parts:v.parts??{engine:100,mobility:100,steering:100},occupant:v.occupant})),sectors,match:{phase:match.phase,remaining:match.remaining,tickets:{...match.tickets},winner:match.winner,restartClock:match.restartClock},world:{minute:world.minute,weather:world.weather}});for(const c of wss.clients)if(c.readyState===1) c.send(packet)}
 function nearestTarget(shooter){const spec=weapons[shooter.weapon]||weapons.ak74;let best=null,bestDist=spec.range;for(const p of allPlayers()){if(!p.alive||p.id===shooter.id||p.faction===shooter.faction||p.vehicleId)continue;const dx=p.x-shooter.x,dz=p.z-shooter.z,d=Math.hypot(dx,dz);if(d>bestDist||shotPathBlocked(shooter.x,shooter.z,p.x,p.z,.45))continue;const angle=Math.atan2(dx,dz),diff=Math.atan2(Math.sin(angle-shooter.yaw),Math.cos(angle-shooter.yaw));if(Math.abs(diff)>spec.cone)continue;if(d<bestDist){best=p;bestDist=d}}return best}
 function nearestVehicleTarget(shooter){const spec=weapons[shooter.weapon]||weapons.ak74;let best=null,bestDist=spec.range;for(const v of vehicles){if(v.health<=0||v.faction===shooter.faction)continue;const dx=v.x-shooter.x,dz=v.z-shooter.z,d=Math.hypot(dx,dz);if(d>bestDist||shotPathBlocked(shooter.x,shooter.z,v.x,v.z,.6,v.id))continue;const angle=Math.atan2(dx,dz),diff=Math.atan2(Math.sin(angle-shooter.yaw),Math.cos(angle-shooter.yaw));if(Math.abs(diff)>spec.cone*1.8)continue;if(d<bestDist){best=v;bestDist=d}}return best}
 
-wss.on("connection",ws=>{if(clients.size>=maxPlayers){send(ws,{type:"reject",reason:"Сервер заповнений"});ws.close(1013);return}
+wss.on("connection",ws=>{ws.isAlive=true;ws.on("pong",()=>{ws.isAlive=true});if(clients.size>=maxPlayers){send(ws,{type:"reject",reason:"Сервер заповнений"});ws.close(1013);return}
 const p={id:randomUUID(),x:0,z:0,yaw:0,faction:"zsu",squad:1,role:"rifleman",health:100,kills:0,ammo:30,reserveAmmo:90,ammoByWeapon:{ak74:30,dmr:10,shotgun:8},reserveByWeapon:{ak74:90,dmr:30,shotgun:24},weapon:"ak74",vehicleId:null,alive:true,joined:false,joinedAt:Date.now(),lastMessage:0,lastMove:Date.now(),moveBudget:.35,lastShot:0,lastReloadAt:0,lastHorn:0,lastHeal:0};
 clients.set(ws,p);
 const joinTimeout=setTimeout(()=>{if(!p.joined){send(ws,{type:"reject",reason:"Час очікування входу минув. Підключись повторно."});ws.close(1008,"join timeout");}},JOIN_TIMEOUT_MS);joinTimeout.unref();

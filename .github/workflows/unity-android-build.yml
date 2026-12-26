@@ -319,10 +319,12 @@ jobs:
                    https://ambientcg.com/view?id=Asphalt016
 
           HIGH-DETAIL WORLD MATERIALS
-          Eighteen verified 4K-JPG PBR material sets: Concrete049, Concrete004, Concrete011,
-          Concrete022, Bricks004, Bricks010, PavingStones102, PavingStones143, Ground107, Asphalt016,
-          Concrete023, Concrete040, Concrete047A, Road001, PavingStones146, Tiles001, Tiles140 and Tiles143.
-          All eighteen material sets are CC0 1.0 from ambientCG: https://ambientcg.com/
+          Thirty verified 4K-JPG PBR material sets: Concrete049, Concrete004, Concrete011, Concrete022,
+          Bricks004, Bricks010, PavingStones102, PavingStones143, Ground107, Asphalt016, Concrete023,
+          Concrete040, Concrete047A, Road001, PavingStones146, Tiles001, Tiles140, Tiles143, Bricks101,
+          Bricks106B, Bricks108A, Bricks031, Bricks105, Metal001, PavingStones010, Wood001, Wood075,
+          Wood092, Wood093 and Wood003. All thirty material sets are CC0 1.0 from ambientCG:
+          https://ambientcg.com/
           EOF
           mkdir -p release
           # Keep content modular so the complete Android game can grow toward 20 GB

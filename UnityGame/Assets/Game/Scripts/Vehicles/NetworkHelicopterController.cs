@@ -28,6 +28,7 @@ namespace NezlamnyiRubizh.Vehicles
         private float lift, pitch, yaw, roll, lastInputAt;
         private float nextInputAt;
         private float nextControlSyncAt;
+        private bool localPilotControlApplied;
         private const float InputRate = 15f;
 
         public bool IsOccupied => pilotId.Value != ulong.MaxValue;
@@ -54,6 +55,7 @@ namespace NezlamnyiRubizh.Vehicles
 
         public override void OnNetworkDespawn()
         {
+            RestoreLocalPlayerControl();
             pilotId.OnValueChanged -= OnPilotChanged;
             if (NetworkManager != null)
                 NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
@@ -199,8 +201,29 @@ namespace NezlamnyiRubizh.Vehicles
             if (NetworkManager == null || NetworkManager.LocalClient == null) return;
             NetworkObject localPlayer = NetworkManager.LocalClient.PlayerObject;
             if (localPlayer == null) return;
-            bool canWalk = pilotId.Value != NetworkManager.LocalClientId;
-            SetPlayerControl(localPlayer, canWalk);
+            bool isLocalPilot = pilotId.Value == NetworkManager.LocalClientId;
+            if (isLocalPilot)
+            {
+                SetPlayerControl(localPlayer, false);
+                localPilotControlApplied = true;
+            }
+            else
+            {
+                // Only the helicopter that disabled this local player's controls may restore them.
+                // Other unoccupied helicopters must never re-enable a pilot's movement.
+                RestoreLocalPlayerControl();
+            }
+        }
+
+        private void RestoreLocalPlayerControl()
+        {
+            if (!localPilotControlApplied) return;
+            if (NetworkManager != null && NetworkManager.LocalClient != null)
+            {
+                NetworkObject localPlayer = NetworkManager.LocalClient.PlayerObject;
+                if (localPlayer != null) SetPlayerControl(localPlayer, true);
+            }
+            localPilotControlApplied = false;
         }
 
         private void OnClientDisconnected(ulong clientId)

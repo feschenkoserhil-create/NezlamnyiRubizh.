@@ -311,10 +311,19 @@ namespace NezlamnyiRubizh.Combat
 
             Vector3 direction = delta / distance;
             if (Physics.Linecast(origin, targetPoint, out RaycastHit obstruction,
-                    hitMask, QueryTriggerInteraction.Ignore) &&
-                obstruction.collider.GetComponentInParent<FactionIdentity>() == null &&
-                obstruction.collider.GetComponentInParent<CombatHealth>() == null)
-                return false;
+                    hitMask, QueryTriggerInteraction.Ignore))
+            {
+                FactionIdentity blockingFaction =
+                    obstruction.collider.GetComponentInParent<FactionIdentity>();
+                CombatHealth blockingHealth =
+                    obstruction.collider.GetComponentInParent<CombatHealth>();
+                // Terrain and structures block fire. Friendly soldiers also block
+                // the shot instead of letting an NPC waste ammunition into its squad.
+                if ((blockingFaction == null && blockingHealth == null) ||
+                    (blockingFaction != null && faction != null &&
+                     blockingFaction.Faction == faction.Faction))
+                    return false;
+            }
 
             nextAllowedShot = Time.time + interval;
             magazine.Value--;

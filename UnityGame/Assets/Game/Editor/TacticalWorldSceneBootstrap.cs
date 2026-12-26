@@ -156,11 +156,8 @@ namespace NezlamnyiRubizh.EditorTools
 
             var networkRoot = new GameObject("NETWORK MANAGER");
             var manager = networkRoot.AddComponent<NetworkManager>();
-            var interestManager = networkRoot.AddComponent<NetworkPlayerInterestManager>();
-            var interestSettings = new SerializedObject(interestManager);
-            interestSettings.FindProperty("visibilityRadius").floatValue = 900f;
-            interestSettings.FindProperty("updateInterval").floatValue = 0.75f;
-            interestSettings.ApplyModifiedPropertiesWithoutUndo();
+            // Keep NGO's normal full replication for every connected player and spawned soldier.
+            // Do not distance-hide remote players: all clients receive their live network objects.
             var transport = networkRoot.AddComponent<UnityTransport>();
             manager.NetworkConfig.NetworkTransport = transport;
             manager.NetworkConfig.TickRate = 30;

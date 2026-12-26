@@ -132,8 +132,8 @@ jobs:
               raise SystemExit(f"Expected exactly 15 selected soldier animations; found {len(actual)}")
           print("PASS: retained exactly 15 relevant soldier animation clips")
           PY
-          # Eight additional 4K CC0 photogrammetry/procedural PBR sets for urban rubble, roads and pavements.
-          # ambientCG distributes these under CC0; retain both color and OpenGL normal maps.
+          # Thirty 4K CC0 PBR sets used by the actual settlement and road material builders.
+          # Keep this bundle aligned with unity-android-build.yml; retain color and OpenGL normal maps.
           download_ambientcg_texture() {
             local asset_id="$1"
             local destination="$HD_TEXTURES/$asset_id"
@@ -146,7 +146,7 @@ jobs:
             test -s "$destination/${asset_id}_4K-JPG_NormalGL.jpg"
             echo "Verified ambientCG CC0 4K PBR set: $asset_id"
           }
-          for texture_set in Concrete023 Concrete040 Concrete047A Road001 PavingStones146 Tiles001 Tiles140 Tiles143; do
+          for texture_set in Concrete049 Concrete004 Concrete011 Concrete022 Bricks004 Bricks010 PavingStones102 PavingStones143 Ground107 Asphalt016 Concrete023 Concrete040 Concrete047A Road001 PavingStones146 Tiles001 Tiles140 Tiles143 Bricks101 Bricks106B Bricks108A Bricks031 Bricks105 Metal001 PavingStones010 Wood001 Wood075 Wood092 Wood093 Wood003; do
             download_ambientcg_texture "$texture_set"
           done
 
@@ -188,8 +188,12 @@ jobs:
           CC0 1.0. Pinned LOD0/LOD2 GLB pairs from https://tevy.dev/models/
 
           HIGH-RESOLUTION PBR TEXTURES
-          Eight additional 4K JPG PBR texture sets (Concrete023, Concrete040, Concrete047A, Road001,
-          PavingStones146, Tiles001, Tiles140, Tiles143) from ambientCG, released under CC0 1.0.
+          Thirty 4K JPG PBR texture sets used by the world builders (Concrete049, Concrete004,
+          Concrete011, Concrete022, Bricks004, Bricks010, PavingStones102, PavingStones143,
+          Ground107, Asphalt016, Concrete023, Concrete040, Concrete047A, Road001, PavingStones146,
+          Tiles001, Tiles140, Tiles143, Bricks101, Bricks106B, Bricks108A, Bricks031, Bricks105,
+          Metal001, PavingStones010, Wood001, Wood075, Wood092, Wood093, Wood003) from ambientCG,
+          released under CC0 1.0. Source: https://ambientcg.com/
           Source: https://ambientcg.com/
 
           HUMANOID ANIMATIONS

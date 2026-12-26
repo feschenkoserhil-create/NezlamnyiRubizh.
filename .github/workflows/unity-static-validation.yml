@@ -168,6 +168,11 @@ jobs:
               "BuildWeaponPartMesh",
               "part.AddComponent<MeshFilter>().sharedMesh = BuildWeaponPartMesh();",
           ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
+              "LightHelicopter_LOD1.glb",
+              "distance-based LODGroup",
+              "optimized LOD1 levels",
+          ])
           require("UnityGame/Assets/Game/Editor/NetworkHelicopterPrefabBuilder.cs", [
               "LightHelicopter_LOD0.glb",
               "main_rotor_blades",

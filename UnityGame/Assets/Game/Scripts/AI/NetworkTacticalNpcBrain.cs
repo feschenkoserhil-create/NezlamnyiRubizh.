@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
@@ -81,6 +82,7 @@ namespace NezlamnyiRubizh.AI
             agent.avoidancePriority = Random.Range(35, 65);
             if (IsServer)
             {
+                if (!activeServerBrains.Contains(this)) activeServerBrains.Add(this);
                 squadAnchor = transform.position;
                 nextPatrol = Time.time + Random.Range(1f, 4f);
             }
@@ -88,6 +90,7 @@ namespace NezlamnyiRubizh.AI
 
         public override void OnNetworkDespawn()
         {
+            if (IsServer) activeServerBrains.Remove(this);
             replicatedMoveSpeed.OnValueChanged -= OnReplicatedMoveSpeedChanged;
             if (health != null) health.Died -= HandleNpcDeath;
         }
@@ -356,17 +359,28 @@ namespace NezlamnyiRubizh.AI
         }
 
         private static float nextGlobalNoiseBroadcast;
+        private static readonly List<NetworkTacticalNpcBrain> activeServerBrains =
+            new List<NetworkTacticalNpcBrain>(64);
+
+        public static IReadOnlyList<NetworkTacticalNpcBrain> ActiveServerBrains => activeServerBrains;
 
         /// <summary>Server broadcasts gunfire to nearby patrols so they investigate the source.</summary>
         public static void BroadcastNoise(Vector3 position, float loudness)
         {
             if (Time.time < nextGlobalNoiseBroadcast) return;
             nextGlobalNoiseBroadcast = Time.time + 0.18f;
-            NetworkTacticalNpcBrain[] listeners =
-                Object.FindObjectsByType<NetworkTacticalNpcBrain>(FindObjectsSortMode.None);
-            foreach (NetworkTacticalNpcBrain listener in listeners)
-                if (listener != null && listener.IsSpawned && listener.IsServer)
-                    listener.ReportNoise(position, loudness);
+            // Reuse the server's spawn registry instead of allocating a scene-wide
+            // FindObjectsByType array for every burst of gunfire.
+            for (int i = activeServerBrains.Count - 1; i >= 0; i--)
+            {
+                NetworkTacticalNpcBrain listener = activeServerBrains[i];
+                if (listener == null || !listener.IsSpawned)
+                {
+                    activeServerBrains.RemoveAt(i);
+                    continue;
+                }
+                listener.ReportNoise(position, loudness);
+            }
         }
 
         /// <summary>Called by server-side sound events to make nearby NPCs investigate.</summary>

@@ -40,7 +40,7 @@ namespace NezlamnyiRubizh.Networking
     {
         [SerializeField] private string address = "";
         [SerializeField] private ushort port = 7777;
-        [SerializeField, Range(2, 78)] private int maxPlayers = 60;
+        [SerializeField, Range(2, 100)] private int maxPlayers = 100;
 
         public bool StartHost()
         {
@@ -82,7 +82,7 @@ namespace NezlamnyiRubizh.Networking
             port = serverPort;
         }
 
-        public void SetMaxPlayers(int requestedMaxPlayers) => maxPlayers = Mathf.Clamp(requestedMaxPlayers, 2, 78);
+        public void SetMaxPlayers(int requestedMaxPlayers) => maxPlayers = Mathf.Clamp(requestedMaxPlayers, 2, 100);
         public int MaxPlayers => maxPlayers;
         public ushort ServerPort => port;
         public int ConnectedPlayerCount => NetworkManager.Singleton != null
@@ -90,6 +90,8 @@ namespace NezlamnyiRubizh.Networking
 
         private void ConfigureServer(NetworkManager manager)
         {
+            // Keep NGO's transport-level client ceiling in sync with server-side admission.
+            manager.NetworkConfig.MaxConnectedClients = maxPlayers;
             manager.NetworkConfig.ConnectionApproval = true;
             manager.ConnectionApprovalCallback -= ApproveConnection;
             manager.ConnectionApprovalCallback += ApproveConnection;

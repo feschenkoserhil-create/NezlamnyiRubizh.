@@ -1,4 +1,5 @@
 using Unity.Netcode;
+using NezlamnyiRubizh.Combat;
 using UnityEngine;
 using NezlamnyiRubizh.World;
 using NezlamnyiRubizh.Player;

@@ -150,6 +150,11 @@ jobs:
               "ЗАПОВНЕНИЙ / НЕДОСТУПНИЙ",
               'api.TrimEnd(\'/\') + "/servers"',
           ])
+          require(".github/workflows/unity-android-build.yml", [
+              '--max-clients=${2:-128}',
+              "Start: ./run-server.sh 7777 128",
+              "second is max clients (2-128, default 128).",
+          ])
           require("services/auth/server.mjs", [
               "maxPlayers > 128",
           ])

@@ -73,7 +73,7 @@ namespace NezlamnyiRubizh.Combat
             float phaseB = 0f;
             float frequencyA = lowFrequency;
             float frequencyB = lowFrequency * 2.73f;
-            uint noise = (uint)(clipName.GetHashCode() * 747796405 + 2891336453);
+            uint noise = unchecked((uint)clipName.GetHashCode() * 747796405u + 2891336453u);
             if (noise == 0) noise = 1;
 
             for (int i = 0; i < count; i++)

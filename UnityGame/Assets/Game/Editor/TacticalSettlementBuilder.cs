@@ -462,8 +462,54 @@ namespace NezlamnyiRubizh.EditorTools
                 window.GetComponent<Renderer>().sharedMaterial = glassMaterial;
                 UnityEngine.Object.DestroyImmediate(window.GetComponent<Collider>());
             }
+
+            // Every authored settlement building is enterable. The doorway trigger
+            // sits outside the front wall; the server moves the owner into this
+            // furnished interior and back outside through the same portal.
+            CreateInteriorBox(house.transform, "INTERIOR_FLOOR",
+                new Vector3(0f, 0.045f, 0f),
+                new Vector3(Mathf.Max(3f, width - 0.45f), 0.09f, Mathf.Max(3f, depth - 0.45f)),
+                roofMaterial, true);
+            CreateInteriorBox(house.transform, "INTERIOR_PARTITION",
+                new Vector3(width * 0.12f, wallH * 0.30f, depth * 0.12f),
+                new Vector3(0.12f, wallH * 0.60f, depth * 0.34f), wallMaterial, true);
+            CreateInteriorBox(house.transform, "INTERIOR_TABLE",
+                new Vector3(-width * 0.18f, 0.48f, depth * 0.12f),
+                new Vector3(Mathf.Min(1.8f, width * 0.28f), 0.12f, 0.85f), wallMaterial, true);
+            CreateInteriorBox(house.transform, "INTERIOR_STORAGE",
+                new Vector3(width * 0.30f, 0.55f, depth * 0.28f),
+                new Vector3(0.75f, 1.1f, 0.65f), roofMaterial, true);
+
+            var entry = house.AddComponent<BuildingEntryPoint>();
+            entry.Configure(
+                new Vector3(0f, 0.12f, 0f),
+                new Vector3(0f, 0f, -halfD - 2.8f),
+                new Vector3(0f, 1.05f, -halfD - 1.0f),
+                new Vector3(2.4f, 2.2f, 1.9f));
+            CreateInteriorBox(house.transform, "FRONT_DOOR",
+                new Vector3(0f, 1.02f, -halfD - 0.035f),
+                new Vector3(1.05f, 2.02f, 0.09f), roofMaterial, false);
         }
 
+
+
+        private static void CreateInteriorBox(Transform parent, string objectName,
+            Vector3 localPosition, Vector3 localScale, Material material, bool collider)
+        {
+            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = objectName;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localScale = localScale;
+            part.GetComponent<Renderer>().sharedMaterial = material;
+            if (!collider)
+            {
+                Collider shape = part.GetComponent<Collider>();
+                if (shape != null) UnityEngine.Object.DestroyImmediate(shape);
+            }
+            GameObjectUtility.SetStaticEditorFlags(part,
+                StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
+        }
 
         private static void EnsureFolder(string path)
         {

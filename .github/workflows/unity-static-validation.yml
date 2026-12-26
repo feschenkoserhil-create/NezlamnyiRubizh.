@@ -308,8 +308,12 @@ jobs:
               "int price = itemId == 1 ? 120 : 180",
               "supplies.AddCigarettesServer(5)",
               "supplies.AddEnergyDrinksServer(3)",
-              "+5 ЦИГАРОК  [120 ₴]",
-              "+3 ЕНЕРГЕТИКИ  [180 ₴]",
+              "credits.Value -= price;",
+              "rpcParams.Receive.SenderClientId != OwnerClientId",
+              "ІГРОВИЙ МАГАЗИН",
+              "КРЕДИТІВ",
+              "+5 ЦИГАРОК  [120 КРЕДИТІВ]",
+              "+3 ЕНЕРГЕТИКИ  [180 КРЕДИТІВ]",
           ])
           if "            BuildConsumablePickups(scene, terrain);" in Path("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs").read_text(encoding="utf-8"):
               raise SystemExit("Free consumable world loot is forbidden; use the in-game shop.")

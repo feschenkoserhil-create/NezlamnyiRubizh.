@@ -116,19 +116,35 @@ namespace NezlamnyiRubizh.AI
             FactionIdentity prefabFaction = prefab.GetComponent<FactionIdentity>();
             if (prefabFaction == null) return 0;
 
-            int alive = 0;
             NetworkTacticalNpcBrain[] existing =
                 Object.FindObjectsByType<NetworkTacticalNpcBrain>(FindObjectsSortMode.None);
+            var livingFactionBots = new System.Collections.Generic.List<NetworkTacticalNpcBrain>();
             foreach (NetworkTacticalNpcBrain brain in existing)
             {
                 if (brain == null || !brain.IsSpawned) continue;
                 FactionIdentity identity = brain.GetComponent<FactionIdentity>();
                 CombatHealth health = brain.GetComponent<CombatHealth>();
-                if (identity != null && identity.Faction == prefabFaction.Faction &&
-                    (health == null || !health.IsDead))
-                    alive++;
+                if (identity == null || identity.Faction != prefabFaction.Faction ||
+                    (health != null && health.IsDead))
+                    continue;
+                livingFactionBots.Add(brain);
             }
 
+            // Real players can join after the server has filled vacancies with bots.
+            // Remove surplus bots before reinforcing so humans + NPCs never exceed
+            // the configured battlefield population when the room fills up.
+            livingFactionBots.Sort((a, b) =>
+                a.NetworkObjectId.CompareTo(b.NetworkObjectId));
+            while (livingFactionBots.Count > targetCount)
+            {
+                NetworkTacticalNpcBrain surplus = livingFactionBots[livingFactionBots.Count - 1];
+                livingFactionBots.RemoveAt(livingFactionBots.Count - 1);
+                NetworkObject networkObject = surplus.GetComponent<NetworkObject>();
+                if (networkObject != null && networkObject.IsSpawned)
+                    networkObject.Despawn(true);
+            }
+
+            int alive = livingFactionBots.Count;
             int spawned = 0;
             int missing = Mathf.Max(0, targetCount - alive);
             for (int i = 0; i < missing; i++)

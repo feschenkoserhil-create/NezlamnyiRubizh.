@@ -142,6 +142,11 @@ jobs:
               "nextServerRefreshTime = Time.unscaledTime + 30f",
               "Array.Sort(availableServers",
               "server.players < server.maxPlayers",
+              "[SerializeField, Range(2, 128)] private int maxPlayers = 128",
+              'private string capacityText = "128";',
+              '"ГРАВЦІ 2–128"',
+              "requestedCapacity > 128",
+              "Кількість гравців має бути від 2 до 128.",
               "ЗАПОВНЕНИЙ / НЕДОСТУПНИЙ",
               'api.TrimEnd(\'/\') + "/servers"',
           ])

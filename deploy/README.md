@@ -26,7 +26,7 @@ After a successful Unity Android workflow, download the NezlamnyiRubizh-Linux-De
 Start all three:
 docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile game up -d --build game-server-1 game-server-2 game-server-3
 
-The three rooms provide up to 198 human player slots (60 + 60 + 78) in total. The 60/60/78 player limits are configured admission ceilings, not a measured performance guarantee. Load tests with 60 clients on servers 1 and 2 and 78 clients on server 3 are still required.
+The three rooms provide up to 198 human player slots (60 + 60 + 78) in total. Server 3 deliberately has 18 more places than either of the first two rooms. The 60/60/78 player limits are configured admission ceilings, not a measured performance guarantee. Load tests with 60 clients on servers 1 and 2 and 78 clients on server 3 are still required.
 
 ## Deployment boundary
 

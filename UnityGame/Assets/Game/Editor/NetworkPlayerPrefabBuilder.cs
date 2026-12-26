@@ -25,6 +25,7 @@ namespace NezlamnyiRubizh.EditorTools
 
         public static GameObject BuildOrUpdate()
         {
+            ConfigureCombatAudioImports();
             if (!AssetDatabase.IsValidFolder("Assets/Game"))
                 AssetDatabase.CreateFolder("Assets", "Game");
             if (!AssetDatabase.IsValidFolder(Folder))
@@ -68,6 +69,7 @@ namespace NezlamnyiRubizh.EditorTools
 
             ThirdPersonMotor motor = root.AddComponent<ThirdPersonMotor>();
             root.AddComponent<GroundImprintTrail>();
+            root.AddComponent<SoldierFootstepAudio>();
             var modelRoot = new GameObject("MODEL_ROOT");
             modelRoot.transform.SetParent(root.transform, false);
             modelRoot.transform.localPosition = Vector3.zero;
@@ -194,6 +196,52 @@ namespace NezlamnyiRubizh.EditorTools
             return prefab;
         }
 
+
+        private static void ConfigureCombatAudioImports()
+        {
+            const string folder = "Assets/Game/Audio/Resources/CombatAudio";
+            if (!AssetDatabase.IsValidFolder(folder)) return;
+
+            foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { folder }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                AudioImporter importer = AssetImporter.GetAtPath(path) as AudioImporter;
+                if (importer == null) continue;
+
+                AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+                bool changed = false;
+                if (settings.loadType != AudioClipLoadType.CompressedInMemory)
+                {
+                    settings.loadType = AudioClipLoadType.CompressedInMemory;
+                    changed = true;
+                }
+                if (settings.compressionFormat != AudioCompressionFormat.Vorbis)
+                {
+                    settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                    changed = true;
+                }
+                if (Mathf.Abs(settings.quality - 0.65f) > 0.001f)
+                {
+                    settings.quality = 0.65f;
+                    changed = true;
+                }
+                if (settings.sampleRateSetting != AudioSampleRateSetting.OptimizeSampleRate)
+                {
+                    settings.sampleRateSetting = AudioSampleRateSetting.OptimizeSampleRate;
+                    changed = true;
+                }
+                if (!importer.forceToMono)
+                {
+                    importer.forceToMono = true;
+                    changed = true;
+                }
+                if (changed)
+                {
+                    importer.defaultSampleSettings = settings;
+                    importer.SaveAndReimport();
+                }
+            }
+        }
 
         private static GameObject BuildMakarovPMModel()
         {

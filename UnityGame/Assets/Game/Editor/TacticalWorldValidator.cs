@@ -408,6 +408,24 @@ namespace NezlamnyiRubizh.EditorTools
             if (Object.FindFirstObjectByType<Canvas>() == null)
                 errors.Add("Android UI Canvas is missing.");
 
+            // A valid EventSystem/Canvas alone does not prove the mobile shooter
+            // controls were authored. Audit the actual touch components that make
+            // movement, camera, weapons, radio and vehicles usable on Android.
+            if (Object.FindFirstObjectByType<VirtualJoystick>() == null)
+                errors.Add("Android movement joystick is missing.");
+            if (Object.FindFirstObjectByType<CameraLookTouchArea>() == null)
+                errors.Add("Android right-side camera look area is missing.");
+            if (Object.FindFirstObjectByType<TouchActionButton>() == null)
+                errors.Add("Android soldier action buttons are missing.");
+            if (Object.FindFirstObjectByType<TouchWeaponButton>() == null)
+                errors.Add("Android fire/reload buttons are missing.");
+            if (Object.FindFirstObjectByType<TouchAimButton>() == null)
+                errors.Add("Android aim button is missing.");
+            if (Object.FindFirstObjectByType<TouchRadioButton>() == null)
+                errors.Add("Android tap-to-toggle radio button is missing.");
+            if (Object.FindFirstObjectByType<VehicleTouchButton>() == null)
+                errors.Add("Android vehicle driving controls are missing.");
+
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPath);
             if (prefab == null) errors.Add("NetworkSoldierPlayer prefab is missing.");
             else

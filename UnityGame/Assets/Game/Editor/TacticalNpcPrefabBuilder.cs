@@ -23,6 +23,10 @@ namespace NezlamnyiRubizh.EditorTools
                 "Assets/Game/Models/Soldiers/InfantrySoldier.glb");
             if (soldier == null)
                 throw new System.InvalidOperationException("Missing rigged InfantrySoldier.glb for tactical NPCs.");
+            GameObject rifle = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Game/Models/Weapons/AssaultRifle.glb");
+            if (rifle == null)
+                throw new System.InvalidOperationException("Missing AssaultRifle.glb for armed tactical NPCs.");
 
             RuntimeAnimatorController controller =
                 AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(
@@ -30,12 +34,12 @@ namespace NezlamnyiRubizh.EditorTools
 
             return new[]
             {
-                BuildOne(soldier, controller, CombatFaction.ZSU, "ZSU"),
-                BuildOne(soldier, controller, CombatFaction.Occupier, "OCCUPIER")
+                BuildOne(soldier, rifle, controller, CombatFaction.ZSU, "ZSU"),
+                BuildOne(soldier, rifle, controller, CombatFaction.Occupier, "OCCUPIER")
             };
         }
 
-        private static GameObject BuildOne(GameObject modelAsset,
+        private static GameObject BuildOne(GameObject modelAsset, GameObject rifleAsset,
             RuntimeAnimatorController controller, CombatFaction faction, string label)
         {
             string path = Folder + "/TacticalNPC_" + label + ".prefab";
@@ -73,6 +77,13 @@ namespace NezlamnyiRubizh.EditorTools
                 animator.runtimeAnimatorController = controller;
                 animator.applyRootMotion = false;
             }
+
+            GameObject rifleVisual = (GameObject)PrefabUtility.InstantiatePrefab(rifleAsset);
+            rifleVisual.name = "RIFLE_VISUAL";
+            rifleVisual.transform.SetParent(root.transform, false);
+            rifleVisual.transform.localPosition = new Vector3(0.24f, 1.18f, 0.16f);
+            rifleVisual.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            rifleVisual.transform.localScale = Vector3.one * 0.72f;
 
             var muzzle = new GameObject("SERVER_NPC_MUZZLE");
             muzzle.transform.SetParent(root.transform, false);

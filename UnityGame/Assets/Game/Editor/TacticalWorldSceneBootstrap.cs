@@ -624,14 +624,16 @@ namespace NezlamnyiRubizh.EditorTools
                 "Південний сектор окупантів"
             };
             Vector2[] coordinates = {
-                new Vector2(-520f, 420f), new Vector2(420f, -160f),
-                new Vector2(650f, 520f), new Vector2(260f, 120f),
-                new Vector2(-820f, 520f), new Vector2(540f, -390f),
-                new Vector2(820f, -690f), new Vector2(780f, 130f),
-                new Vector2(900f, 360f), new Vector2(-80f, 900f),
-                new Vector2(900f, 40f), new Vector2(-80f, -900f),
-                new Vector2(480f, 820f), new Vector2(850f, 650f),
-                new Vector2(900f, -420f), new Vector2(520f, -840f)
+                // Nine Ukrainian city hubs are spaced across the 4 km battlefield
+                // so their playable districts and imported landmarks do not overlap.
+                new Vector2(-500f, 1100f), new Vector2(550f, -500f),
+                new Vector2(1200f, 1050f), new Vector2(0f, 100f),
+                new Vector2(-1500f, 450f), new Vector2(950f, -950f),
+                new Vector2(1400f, -1450f), new Vector2(1500f, -100f),
+                new Vector2(1750f, 650f), new Vector2(-100f, 1850f),
+                new Vector2(1900f, 150f), new Vector2(-100f, -1850f),
+                new Vector2(1850f, 1600f), new Vector2(1850f, 150f),
+                new Vector2(1850f, -650f), new Vector2(1850f, -1750f)
             };
             bool[] ukrainianStart = {
                 true, true, true, true, true, true, true, false, false,

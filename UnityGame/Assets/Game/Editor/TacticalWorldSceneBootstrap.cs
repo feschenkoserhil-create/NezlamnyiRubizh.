@@ -134,6 +134,7 @@ namespace NezlamnyiRubizh.EditorTools
             session.AddComponent<OnlineSessionController>();
             session.AddComponent<NetworkSessionMenu>();
             session.AddComponent<DedicatedServerAutoStart>();
+            session.AddComponent<DedicatedServerRegistryHeartbeat>();
 
             var networkRoot = new GameObject("NETWORK MANAGER");
             var manager = networkRoot.AddComponent<NetworkManager>();

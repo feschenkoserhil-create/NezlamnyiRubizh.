@@ -43,6 +43,8 @@ namespace NezlamnyiRubizh.Player
         [SerializeField, Range(5f, 35f)] private float leanAngle = 22f;
         [SerializeField, Range(0f, 0.35f)] private float leanOffset = 0.16f;
         [SerializeField, Min(1f)] private float leanSmoothing = 12f;
+        [Header("Android field-kit rendering")]
+        [SerializeField] private bool castEquipmentShadows = false;
 
         private readonly NetworkVariable<byte> bodyType = new NetworkVariable<byte>(
             (byte)SoldierBodyType.Male, NetworkVariableReadPermission.Everyone,
@@ -743,8 +745,10 @@ namespace NezlamnyiRubizh.Player
                     meshObject.AddComponent<MeshFilter>().sharedMesh = combined;
                     MeshRenderer meshRenderer = meshObject.AddComponent<MeshRenderer>();
                     meshRenderer.sharedMaterial = materialGroup.Key;
-                    meshRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-                    meshRenderer.receiveShadows = true;
+                    meshRenderer.shadowCastingMode = castEquipmentShadows
+                        ? UnityEngine.Rendering.ShadowCastingMode.On
+                        : UnityEngine.Rendering.ShadowCastingMode.Off;
+                    meshRenderer.receiveShadows = castEquipmentShadows;
                     equipmentVisuals.Add(meshObject);
                 }
             }

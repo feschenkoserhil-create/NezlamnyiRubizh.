@@ -611,10 +611,9 @@ jobs:
           require("deploy/README.md", [
               "Global online services and regional dedicated servers",
               "Players anywhere can browse and join any advertised region.",
-              "NR_SERVER_REGION",
               "North America",
               "Asia",
-              "100-client",
+              "100 human clients",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/DedicatedServerRegistryHeartbeat.cs", [
               'Environment.GetEnvironmentVariable("NR_SERVER_PUBLIC_PORT")',

@@ -35,4 +35,4 @@ Open the configured UDP port (default 7777). The dedicated server checks every j
 
 ## Honest deployment status
 
-Source code and container definitions do not create a public cloud host. A reachable Linux host, HTTPS reverse proxy/DNS, Google/Facebook developer credentials, NR_AUTH_JWT_SECRET on the auth service and a successful Unity build artifact are required. The 100-player setting remains an admission cap, not a tested capacity guarantee.
+Source code and container definitions do not create a public cloud host. A reachable Linux host, HTTPS reverse proxy/DNS, Google/Facebook developer credentials, NR_AUTH_JWT_SECRET on the auth service and a successful Unity build artifact are required. The 128-player setting remains an admission cap, not a tested capacity guarantee.

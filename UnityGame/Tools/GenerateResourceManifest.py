@@ -17,6 +17,7 @@ PACKS = (
     ("models", "NezlamnyiRubizh-ModelsPack.tar.gz", Path("UnityGame/Assets/Game/Models")),
     ("textures", "NezlamnyiRubizh-TexturesPack.tar.gz", Path("UnityGame/Assets/Game/Textures")),
     ("animations", "NezlamnyiRubizh-AnimationsPack.tar.gz", Path("UnityGame/Assets/Game/Animations/CC0")),
+    ("audio", "NezlamnyiRubizh-AudioPack.tar.gz", Path("UnityGame/Assets/Game/Audio/Resources/CombatAudio")),
 )
 
 

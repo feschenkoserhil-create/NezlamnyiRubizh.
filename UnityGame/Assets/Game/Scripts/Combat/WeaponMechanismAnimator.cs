@@ -38,7 +38,7 @@ namespace NezlamnyiRubizh.Combat
             {
                 if (node == transform) continue;
                 string name = Normalize(node.name);
-                if (ContainsAny(name, "bolt", "charginghandle", "charginghandle"))
+                if (ContainsAny(name, "bolt", "charginghandle"))
                     AddPart(boltParts, node);
                 if (ContainsAny(name, "pump", "foreend", "forend"))
                     AddPart(pumpParts, node);

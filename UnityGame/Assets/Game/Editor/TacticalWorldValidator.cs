@@ -136,6 +136,27 @@ namespace NezlamnyiRubizh.EditorTools
                     } : new NetworkHelicopterController[0];
             if (helicopterPrefabs.Length != 2 || helicopterPrefabs[0] == null || helicopterPrefabs[1] == null)
                 errors.Add("Both faction helicopter network prefabs must be generated and saved.");
+            else
+            {
+                foreach (NetworkHelicopterController helicopterPrefab in helicopterPrefabs)
+                {
+                    LODGroup helicopterLod = helicopterPrefab.GetComponent<LODGroup>();
+                    if (helicopterLod == null)
+                    {
+                        errors.Add("Helicopter prefab is missing its distance-based LODGroup: " + helicopterPrefab.name);
+                        continue;
+                    }
+                    LOD[] levels = helicopterLod.GetLODs();
+                    if (levels.Length != 2 || levels[0].renderers == null || levels[0].renderers.Length == 0 ||
+                        levels[1].renderers == null || levels[1].renderers.Length == 0)
+                        errors.Add("Helicopter prefab must contain populated high-detail LOD0 and optimized LOD1 levels: " + helicopterPrefab.name);
+                }
+            }
+
+            GameObject optimizedHelicopter = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Game/Models/Vehicles/LightHelicopter_LOD1.glb");
+            if (!HasRenderable3DGeometry(optimizedHelicopter))
+                errors.Add("Optimized CC0 LightHelicopter_LOD1.glb must be imported with renderable 3D mesh geometry.");
 
             GameObject detailedHelicopter = AssetDatabase.LoadAssetAtPath<GameObject>(
                 "Assets/Game/Models/Vehicles/LightHelicopter_LOD0.glb");

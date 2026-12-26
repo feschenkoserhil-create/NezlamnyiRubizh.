@@ -155,6 +155,12 @@ jobs:
               "TacticalNpcPrefabBuilder.BuildAll();",
               "manager.AddNetworkPrefab(tacticalNpcAssets[i]);",
           ])
+          require("UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs", [
+              "manager.ConnectedClientsIds.Count == 0",
+              "NetworkTacticalNpcBrain[] patrols",
+              "patrol.IsSpawned",
+              "health.IsDead",
+          ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs", [
               "CreateCustomVisualPart",
               "BuildVisualRoundedMesh",

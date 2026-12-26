@@ -710,7 +710,7 @@ jobs:
           cat > "$SERVER_DIR/README-SERVER.txt" <<'EOF'
           NEZLAMNYI RUBIZH - DEDICATED LINUX SERVER
           Start: ./run-server.sh 7777 60
-          Arguments: first is UDP port (default 7777); second is max clients (2-60, default 60).
+          Arguments: first is UDP port (default 7777); second is max clients (2-78, default 60).
           Example test room: ./run-server.sh 7778 2
           Network: allow inbound UDP port 7777 in the host firewall and router/security group.
           Clients must enter the server's reachable public IP address and the same UDP port.

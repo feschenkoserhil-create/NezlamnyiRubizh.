@@ -379,11 +379,29 @@ namespace NezlamnyiRubizh.EditorTools
             volume.sharedProfile = profile;
         }
 
+        private static void CreateLootDetail(Transform parent, string partName, PrimitiveType shape,
+            Vector3 localPosition, Vector3 localScale, Material material)
+        {
+            GameObject part = GameObject.CreatePrimitive(shape);
+            part.name = partName;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localRotation = Quaternion.identity;
+            part.transform.localScale = localScale;
+            Renderer renderer = part.GetComponent<Renderer>();
+            if (renderer != null) renderer.sharedMaterial = material;
+            Collider collider = part.GetComponent<Collider>();
+            if (collider != null) Object.DestroyImmediate(collider);
+        }
+
         private static void BuildConsumablePickups(Scene scene, TacticalWorldGenerator terrain)
         {
             Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             Material cigaretteMaterial = new Material(shader) { name = "Loot_Cigarette_Paper", color = new Color(0.82f, 0.79f, 0.68f) };
-            Material drinkMaterial = new Material(shader) { name = "Loot_Energy_Drink_Blue", color = new Color(0.08f, 0.42f, 0.82f) };
+            Material drinkMaterial = new Material(shader) { name = "Loot_Energy_Drink_Blue", color = new Color(0.035f, 0.22f, 0.48f) };
+            Material lootMetal = new Material(shader) { name = "Loot_Brushed_Aluminium", color = new Color(0.68f, 0.72f, 0.75f) };
+            Material lootAccent = new Material(shader) { name = "Loot_Electric_Accent", color = new Color(0.92f, 0.16f, 0.035f) };
+            Material cigaretteBand = new Material(shader) { name = "Loot_Cigarette_Pack_Band", color = new Color(0.12f, 0.18f, 0.22f) };
             Vector2[] locations =
             {
                 new Vector2(-600f, -500f), new Vector2(-420f, -260f), new Vector2(-180f, 80f),
@@ -414,6 +432,28 @@ namespace NezlamnyiRubizh.EditorTools
                 Collider itemCollider = item.GetComponent<Collider>();
                 if (itemCollider != null) Object.DestroyImmediate(itemCollider);
                 item.GetComponent<Renderer>().sharedMaterial = drink ? drinkMaterial : cigaretteMaterial;
+                if (drink)
+                {
+                    CreateLootDetail(item.transform, "CAN_TOP_RIM", PrimitiveType.Cylinder,
+                        new Vector3(0f, 0.49f, 0f), new Vector3(0.27f, 0.035f, 0.27f), lootMetal);
+                    CreateLootDetail(item.transform, "CAN_BOTTOM_RIM", PrimitiveType.Cylinder,
+                        new Vector3(0f, -0.49f, 0f), new Vector3(0.27f, 0.025f, 0.27f), lootMetal);
+                    CreateLootDetail(item.transform, "CAN_PULL_TAB", PrimitiveType.Capsule,
+                        new Vector3(0f, 0.525f, -0.025f), new Vector3(0.075f, 0.012f, 0.035f), lootMetal);
+                    CreateLootDetail(item.transform, "CAN_BRAND_STRIPE", PrimitiveType.Cylinder,
+                        new Vector3(0f, 0.04f, 0f), new Vector3(1.015f, 0.11f, 1.015f), lootAccent);
+                    CreateLootDetail(item.transform, "CAN_FRONT_BADGE", PrimitiveType.Cube,
+                        new Vector3(0f, 0.06f, 0.145f), new Vector3(0.12f, 0.17f, 0.012f), lootMetal);
+                }
+                else
+                {
+                    CreateLootDetail(item.transform, "CIGARETTE_PACK_LID", PrimitiveType.Cube,
+                        new Vector3(0f, 0.43f, 0f), new Vector3(1.01f, 0.12f, 1.02f), cigaretteBand);
+                    CreateLootDetail(item.transform, "CIGARETTE_PACK_FRONT_BAND", PrimitiveType.Cube,
+                        new Vector3(0f, 0.02f, 0.505f), new Vector3(0.96f, 0.28f, 0.025f), cigaretteBand);
+                    CreateLootDetail(item.transform, "CIGARETTE_PACK_TAX_SEAL", PrimitiveType.Cube,
+                        new Vector3(0f, 0.49f, 0.515f), new Vector3(0.22f, 0.07f, 0.018f), lootAccent);
+                }
                 var labelObject = new GameObject("LOOT_LABEL");
                 labelObject.transform.SetParent(root.transform, false);
                 labelObject.transform.localPosition = new Vector3(0f, 0.75f, 0f);

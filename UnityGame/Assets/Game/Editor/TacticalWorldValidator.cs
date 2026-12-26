@@ -17,6 +17,7 @@ using NezlamnyiRubizh.Player;
 using NezlamnyiRubizh.World;
 using NezlamnyiRubizh.UI;
 using NezlamnyiRubizh.Vehicles;
+using NezlamnyiRubizh.Platform;
 
 namespace NezlamnyiRubizh.EditorTools
 {
@@ -43,6 +44,18 @@ namespace NezlamnyiRubizh.EditorTools
                 }
                 scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             }
+
+            if (PlayerSettings.defaultInterfaceOrientation != UIOrientation.LandscapeLeft ||
+                !PlayerSettings.allowedAutorotateToLandscapeLeft ||
+                !PlayerSettings.allowedAutorotateToLandscapeRight ||
+                PlayerSettings.allowedAutorotateToPortrait ||
+                PlayerSettings.allowedAutorotateToPortraitUpsideDown)
+                errors.Add("Android player settings must allow landscape only and prohibit portrait orientation.");
+
+            MobileLandscapeOrientationLock orientationLock =
+                Object.FindFirstObjectByType<MobileLandscapeOrientationLock>();
+            if (orientationLock == null)
+                errors.Add("Runtime Android landscape-only orientation lock is missing from the playable scene.");
 
             NetworkManager manager = Object.FindFirstObjectByType<NetworkManager>();
             if (manager == null) errors.Add("NetworkManager is missing.");

@@ -119,9 +119,17 @@ namespace NezlamnyiRubizh.Player
 
             conditionText.enabled = vehicle != null;
             repairTarget = vehicle;
-            if (repairButton != null) repairButton.gameObject.SetActive(vehicle != null &&
-                vehicle.GetComponent<NetworkVehicleHealth>() != null &&
-                vehicle.GetComponent<NetworkVehicleHealth>().CurrentHealth < vehicle.GetComponent<NetworkVehicleHealth>().MaximumHealth);
+            NetworkManager manager = NetworkManager.Singleton;
+            NetworkObject localPlayer = manager != null && manager.LocalClient != null
+                ? manager.LocalClient.PlayerObject : null;
+            NezlamnyiRubizh.Items.NetworkConsumableSystem supplies = localPlayer != null
+                ? localPlayer.GetComponent<NezlamnyiRubizh.Items.NetworkConsumableSystem>() : null;
+            NetworkVehicleHealth nearbyHealth = vehicle != null
+                ? vehicle.GetComponent<NetworkVehicleHealth>() : null;
+            bool canRepair = vehicle != null && !vehicle.IsOccupied && nearbyHealth != null &&
+                nearbyHealth.CurrentHealth < nearbyHealth.MaximumHealth &&
+                supplies != null && supplies.RepairKits > 0;
+            if (repairButton != null) repairButton.gameObject.SetActive(canRepair);
             if (vehicle == null) return;
 
             NetworkVehicleHealth health = vehicle.GetComponent<NetworkVehicleHealth>();

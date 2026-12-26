@@ -114,7 +114,7 @@ jobs:
           test -s "$TEXTURES/Asphalt016/Asphalt016_1K-JPG_Color.jpg"
           test -s "$TEXTURES/Asphalt016/Asphalt016_1K-JPG_NormalGL.jpg"
 
-          # Full high-detail world library: ten verified 4K CC0 PBR materials.
+          # Full high-detail world library: thirty verified 4K CC0 PBR materials.
           # All maps are source downloads from ambientCG, not generated filler.
           HD_TEXTURES="UnityGame/Assets/Game/Textures/HDWorld"
           mkdir -p "$HD_TEXTURES"
@@ -124,6 +124,9 @@ jobs:
             Ground107 Asphalt016
             Concrete023 Concrete040 Concrete047A Road001
             PavingStones146 Tiles001 Tiles140 Tiles143
+            Bricks101 Bricks106B Bricks108A Bricks031 Bricks105
+            Metal001 PavingStones010
+            Wood001 Wood075 Wood092 Wood093 Wood003
           )
           for material in "${HD_MATERIALS[@]}"; do
             archive="/tmp/${material}_4K-JPG.zip"
@@ -137,7 +140,7 @@ jobs:
           done
           HD_BYTES="$(du -sb "$HD_TEXTURES" | cut -f1)"
           echo "HD world materials unpacked: $HD_BYTES bytes"
-          test "$HD_BYTES" -ge 1000000000 || { echo "::error::HD world resource pack is below the required 1 GB: $HD_BYTES bytes"; exit 1; }
+          test "$HD_BYTES" -ge 1700000000 || { echo "::error::HD world resource pack is below the 1.7 GB high-detail library target: $HD_BYTES bytes"; exit 1; }
           test "$HD_BYTES" -le 7000000000 || { echo "::error::HD world resource pack exceeds the 7 GB mobile resource ceiling: $HD_BYTES bytes"; exit 1; }
 
           curl -fL --retry 3 "https://github.com/Kinemiq/free-game-animations/releases/download/v1.0/KinemIQ_Free_Animations_CC0_FBX.zip" -o /tmp/kinemiq-animations.zip

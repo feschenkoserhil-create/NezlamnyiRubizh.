@@ -1,5 +1,6 @@
 using System.Collections;
 using NezlamnyiRubizh.Combat;
+using NezlamnyiRubizh.Networking;
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;

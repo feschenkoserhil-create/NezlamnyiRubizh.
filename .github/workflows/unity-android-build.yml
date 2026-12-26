@@ -183,7 +183,7 @@ jobs:
 
           curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 300 "https://github.com/Kinemiq/free-game-animations/releases/download/v1.0/KinemIQ_Free_Animations_CC0_FBX.zip" -o /tmp/kinemiq-animations.zip
           echo "4ecea37e2117a762c8d2be10c7e0f06d9c7c9005af0f9caa64c8ce5d424efb0e  /tmp/kinemiq-animations.zip" | sha256sum -c -
-          unzip -q /tmp/kinemiq-animations.zip -d "$ANIMATIONS"
+          unzip -oq /tmp/kinemiq-animations.zip -d "$ANIMATIONS"
           # Keep the 15 gameplay-relevant soldier clips; discard the mannequin and unrelated zombie/sword/punch/dance/formal clips.
           python3 - "$ANIMATIONS/FBX" <<'PY'
           from pathlib import Path
@@ -622,13 +622,13 @@ jobs:
           #!/usr/bin/env bash
           set -euo pipefail
           cd "$(dirname "$0")"
-          exec ./NezlamnyiRubizhServer.x86_64 --server "--port=${1:-7777}" "--max-clients=${2:-100}"
+          exec ./NezlamnyiRubizhServer.x86_64 --server "--port=${1:-7777}" "--max-clients=${2:-128}"
           EOF
           chmod +x "$SERVER_DIR/run-server.sh"
           cat > "$SERVER_DIR/README-SERVER.txt" <<'EOF'
           NEZLAMNYI RUBIZH - DEDICATED LINUX SERVER
-          Start: ./run-server.sh 7777 100
-          Arguments: first is UDP port (default 7777); second is max clients (2-100, default 100).
+          Start: ./run-server.sh 7777 128
+          Arguments: first is UDP port (default 7777); second is max clients (2-128, default 128).
           Example test room: ./run-server.sh 7778 2
           Network: allow inbound UDP port 7777 in the host firewall and router/security group.
           Clients must enter the server's reachable public IP address and the same UDP port.

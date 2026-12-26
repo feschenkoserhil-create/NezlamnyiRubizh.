@@ -82,6 +82,7 @@ namespace NezlamnyiRubizh.EditorTools
             exit.transform.localPosition = new Vector3(2.5f, -0.7f, 0f);
 
             NetworkHelicopterController controller = root.AddComponent<NetworkHelicopterController>();
+            root.AddComponent<HelicopterInputBridge>();
             SerializedObject so = new SerializedObject(controller);
             so.FindProperty("pilotSeat").objectReferenceValue = seat.transform;
             so.FindProperty("exitPoint").objectReferenceValue = exit.transform;

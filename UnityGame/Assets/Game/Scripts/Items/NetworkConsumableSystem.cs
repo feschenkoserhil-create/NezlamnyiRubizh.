@@ -37,6 +37,8 @@ namespace NezlamnyiRubizh.Items
         [SerializeField, Min(1f)] private float energyCooldown = 30f;
         [Header("Visual attachment")]
         [SerializeField] private Transform visualRoot;
+        private NetworkAccountCosmetics account;
+        private bool profileInventoryRestored;
         private ThirdPersonMotor motor;
         private Animator soldierAnimator;
         private Transform hand;
@@ -66,6 +68,14 @@ namespace NezlamnyiRubizh.Items
             cigarettes.Value = Mathf.Clamp(cigaretteCount, 0, MaximumConsumables);
             energyDrinks.Value = Mathf.Clamp(energyDrinkCount, 0, MaximumConsumables);
             repairKits.Value = Mathf.Clamp(repairKitCount, 0, MaximumConsumables);
+        }
+
+        private void RestoreProfileInventory()
+        {
+            if (!IsServer || !IsSpawned || profileInventoryRestored || account == null ||
+                !account.IsProfileLoaded) return;
+            account.RestoreConsumableInventoryServer(this);
+            profileInventoryRestored = true;
         }
 
         private void PersistInventoryServer()
@@ -126,7 +136,21 @@ namespace NezlamnyiRubizh.Items
         public override void OnNetworkSpawn()
         {
             smoking.OnValueChanged += OnSmokingChanged;
-            if (IsServer) { cigarettes.Value = StartingCigarettes; energyDrinks.Value = StartingEnergyDrinks; repairKits.Value = StartingRepairKits; }
+            if (IsServer)
+            {
+                cigarettes.Value = StartingCigarettes;
+                energyDrinks.Value = StartingEnergyDrinks;
+                repairKits.Value = StartingRepairKits;
+                account = GetComponent<NetworkAccountCosmetics>();
+                profileInventoryRestored = false;
+                if (account != null)
+                {
+                    account.ConsumableInventoryLoaded += RestoreProfileInventory;
+                    // Account and inventory NetworkBehaviours may spawn in either
+                    // order. Restore immediately if the trusted profile already loaded.
+                    RestoreProfileInventory();
+                }
+            }
             ResolveVisuals();
             if (IsServer) ApplySprintBoost();
         }
@@ -134,6 +158,9 @@ namespace NezlamnyiRubizh.Items
         public override void OnNetworkDespawn()
         {
             smoking.OnValueChanged -= OnSmokingChanged;
+            if (account != null) account.ConsumableInventoryLoaded -= RestoreProfileInventory;
+            account = null;
+            profileInventoryRestored = false;
             if (smokeRoutine != null) StopCoroutine(smokeRoutine);
             if (drinkRoutine != null) StopCoroutine(drinkRoutine);
             if (cigaretteVisual != null) Destroy(cigaretteVisual);

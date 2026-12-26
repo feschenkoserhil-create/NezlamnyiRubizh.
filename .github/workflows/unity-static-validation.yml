@@ -113,7 +113,6 @@ jobs:
             UnityGame/Assets/Game/Scripts/Player/NetworkAccountCosmetics.cs \
             UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs \
             UnityGame/Assets/Game/Scripts/Networking/NetworkPlayerSpawnCoordinator.cs \
-            UnityGame/Assets/Game/Scripts/Networking/NetworkPlayerInterestManager.cs \
             UnityGame/Assets/Game/Scripts/Player/NetworkFactionSelection.cs \
             UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs \
             UnityGame/Assets/Game/Scripts/Platform/MobileLandscapeOrientationLock.cs \
@@ -388,8 +387,6 @@ jobs:
           ])
           bootstrap = Path("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs").read_text(encoding="utf-8")
           validator = Path("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs").read_text(encoding="utf-8")
-          if "AddComponent<NetworkPlayerInterestManager>()" in bootstrap:
-              raise SystemExit("Distance-based player hiding must not be attached to the live multiplayer scene")
           if "NetworkHide(" in bootstrap or "NetworkShow(" in bootstrap:
               raise SystemExit("Live scene bootstrap must preserve normal NGO player replication")
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
@@ -574,10 +571,12 @@ jobs:
               "networkObject.Despawn(true)",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
-              'FindProperty("targetBattlefieldPopulation").intValue = 60',
-              'FindProperty("maxBots").intValue = 32',
-              'FindProperty("fillEmptySlotsWithBots").boolValue = true',
-              'FindProperty("minimumPatrolPerFaction").intValue = 4',
+              "This is a real-player-only online battlefield.",
+              "Do not create AI soldiers to impersonate connected users",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
+              "AI player-slot population is disabled",
+              "AI-controlled soldiers must not be spawned as substitutes",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
               "Frontline bot population must adapt to a 60-player battlefield",

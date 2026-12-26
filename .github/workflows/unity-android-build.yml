@@ -33,10 +33,35 @@ jobs:
       - name: Checkout asset manifests
         uses: actions/checkout@v4
 
+      # Keep the verified multi-gigabyte CC0 library between Android builds.
+      # Bump the cache key only when the asset source set or layout changes.
+      - name: Restore verified 3D asset cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            UnityGame/Assets/Game/Models
+            UnityGame/Assets/Game/Textures
+            UnityGame/Assets/Game/Animations/CC0
+          key: nezlamnyi-free-game-assets-v1
+
       - name: Download and verify free licensed game assets
         shell: bash
         run: |
           set -euo pipefail
+          # Reuse files restored from the verified cache; only download missing files.
+          curl() {
+            local output=""
+            local args=("$@")
+            local i
+            for ((i=0; i<${#args[@]}-1; i++)); do
+              if [[ "${args[i]}" == "-o" ]]; then output="${args[i+1]}"; break; fi
+            done
+            if [[ -n "$output" && -s "$output" ]]; then
+              echo "Using cached asset: $output"
+              return 0
+            fi
+            command curl "$@"
+          }
           SOLDIERS="UnityGame/Assets/Game/Models/Soldiers"
           WEAPONS="UnityGame/Assets/Game/Models/Weapons"
           VEHICLES="UnityGame/Assets/Game/Models/Vehicles"
@@ -133,6 +158,10 @@ jobs:
             set -euo pipefail
             local material="$1"
             local archive="/tmp/${material}_4K-JPG.zip"
+            if [[ -n "$(find "$HD_TEXTURES/$material" -maxdepth 1 -type f -name '*.jpg' -print -quit 2>/dev/null)" ]]; then
+              echo "Using cached ambientCG 4K PBR set: ${material}"
+              return
+            fi
             echo "Downloading ambientCG 4K PBR set: ${material}"
             curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 300 "https://ambientcg.com/get?file=${material}_4K-JPG.zip" -o "$archive"
             unzip -tq "$archive"

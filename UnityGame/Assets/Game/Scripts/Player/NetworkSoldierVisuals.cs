@@ -257,30 +257,18 @@ namespace NezlamnyiRubizh.Player
             hair.color = new Color(0.12f, 0.085f, 0.055f);
             if (style == 1 || style == 2)
             {
-                GameObject beard = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                beard.name = style == 1 ? "SHORT_BEARD" : "FULL_BEARD";
-                beard.transform.SetParent(facialHairVisual.transform, false);
-                beard.transform.localPosition = new Vector3(0f, -0.105f, 0.072f);
-                beard.transform.localScale = style == 1
-                    ? new Vector3(0.15f, 0.075f, 0.075f)
-                    : new Vector3(0.18f, 0.12f, 0.09f);
-                Collider col = beard.GetComponent<Collider>();
-                if (col != null) Destroy(col);
-                beard.GetComponent<Renderer>().sharedMaterial = hair;
+                CreateCustomVisualPart(facialHairVisual.transform,
+                    style == 1 ? "SHORT_BEARD" : "FULL_BEARD",
+                    new Vector3(0f, -0.105f, 0.072f),
+                    style == 1 ? new Vector3(0.15f, 0.075f, 0.075f) :
+                        new Vector3(0.18f, 0.12f, 0.09f), hair);
             }
             else if (style == 3)
             {
                 for (int side = -1; side <= 1; side += 2)
-                {
-                    GameObject half = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    half.name = "MOUSTACHE_" + side;
-                    half.transform.SetParent(facialHairVisual.transform, false);
-                    half.transform.localPosition = new Vector3(side * 0.035f, -0.045f, 0.105f);
-                    half.transform.localScale = new Vector3(0.075f, 0.025f, 0.035f);
-                    Collider col = half.GetComponent<Collider>();
-                    if (col != null) Destroy(col);
-                    half.GetComponent<Renderer>().sharedMaterial = hair;
-                }
+                    CreateCustomVisualPart(facialHairVisual.transform, "MOUSTACHE_" + side,
+                        new Vector3(side * 0.035f, -0.045f, 0.105f),
+                        new Vector3(0.075f, 0.025f, 0.035f), hair);
             }
         }
 
@@ -800,19 +788,139 @@ namespace NezlamnyiRubizh.Player
         private void AddEquipmentPart(Transform bone, string partName, PrimitiveType shape,
             Vector3 localPosition, Vector3 localScale, Material material)
         {
-            GameObject part = GameObject.CreatePrimitive(shape);
-            part.name = partName;
-            part.transform.SetParent(bone, false);
+            GameObject part = CreateCustomVisualPart(bone, partName, localPosition,
+                localScale, material);
+            equipmentVisuals.Add(part);
+        }
+
+        private static GameObject CreateCustomVisualPart(Transform parent, string partName,
+            Vector3 localPosition, Vector3 localScale, Material material)
+        {
+            if (parent == null) return null;
+            GameObject part = new GameObject(partName);
+            part.transform.SetParent(parent, false);
             part.transform.localPosition = localPosition;
             part.transform.localRotation = Quaternion.identity;
             part.transform.localScale = localScale;
-            Collider collider = part.GetComponent<Collider>();
-            if (collider != null) Destroy(collider);
-            Renderer renderer = part.GetComponent<Renderer>();
+            Mesh mesh = partName.Contains("TAPE") ? BuildVisualBandMesh() :
+                partName.Contains("HELMET") ? BuildVisualHelmetMesh() : BuildVisualRoundedMesh();
+            mesh.name = partName + "_CUSTOM_MESH";
+            part.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = part.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             renderer.receiveShadows = true;
-            equipmentVisuals.Add(part);
+            return part;
+        }
+
+        private static Mesh BuildVisualRoundedMesh()
+        {
+            const int divisions = 5;
+            const float half = 0.5f;
+            const float bevel = 0.13f;
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+            AddFace(Vector3.right, Vector3.up, Vector3.forward);
+            AddFace(Vector3.left, Vector3.forward, Vector3.up);
+            AddFace(Vector3.up, Vector3.forward, Vector3.right);
+            AddFace(Vector3.down, Vector3.right, Vector3.forward);
+            AddFace(Vector3.forward, Vector3.right, Vector3.up);
+            AddFace(Vector3.back, Vector3.up, Vector3.right);
+            Mesh mesh = new Mesh();
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+
+            void AddFace(Vector3 normal, Vector3 axisU, Vector3 axisV)
+            {
+                int start = vertices.Count;
+                for (int y = 0; y <= divisions; y++)
+                for (int x = 0; x <= divisions; x++)
+                {
+                    Vector3 p = normal * half + axisU * (-half + x / (float)divisions) +
+                        axisV * (-half + y / (float)divisions);
+                    Vector3 inner = new Vector3(Mathf.Clamp(p.x, -half + bevel, half - bevel),
+                        Mathf.Clamp(p.y, -half + bevel, half - bevel),
+                        Mathf.Clamp(p.z, -half + bevel, half - bevel));
+                    Vector3 delta = p - inner;
+                    vertices.Add(inner + (delta.sqrMagnitude > 0.000001f ? delta.normalized * bevel : Vector3.zero));
+                }
+                for (int y = 0; y < divisions; y++)
+                for (int x = 0; x < divisions; x++)
+                {
+                    int a = start + y * (divisions + 1) + x;
+                    int b = a + 1, d = a + divisions + 1, e = d + 1;
+                    triangles.Add(a); triangles.Add(d); triangles.Add(b);
+                    triangles.Add(b); triangles.Add(d); triangles.Add(e);
+                }
+            }
+        }
+
+        private static Mesh BuildVisualHelmetMesh()
+        {
+            const int segments = 24, rings = 7;
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+            for (int ring = 0; ring <= rings; ring++)
+            {
+                float angle = ring / (float)rings * Mathf.PI * 0.5f;
+                float radius = Mathf.Cos(angle) * 0.5f;
+                float height = Mathf.Sin(angle) * 0.5f;
+                for (int i = 0; i <= segments; i++)
+                {
+                    float a = i / (float)segments * Mathf.PI * 2f;
+                    vertices.Add(new Vector3(Mathf.Cos(a) * radius, height, Mathf.Sin(a) * radius));
+                }
+            }
+            for (int ring = 0; ring < rings; ring++)
+            for (int i = 0; i < segments; i++)
+            {
+                int a = ring * (segments + 1) + i, b = a + 1;
+                int d = a + segments + 1, e = d + 1;
+                triangles.Add(a); triangles.Add(b); triangles.Add(d);
+                triangles.Add(b); triangles.Add(e); triangles.Add(d);
+            }
+            Mesh mesh = new Mesh();
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh BuildVisualBandMesh()
+        {
+            const int segments = 24;
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+            for (int ring = 0; ring < 4; ring++)
+            {
+                float radius = ring < 2 ? 0.5f : 0.43f;
+                float y = ring == 0 || ring == 3 ? 0.5f : -0.5f;
+                for (int i = 0; i <= segments; i++)
+                {
+                    float a = i / (float)segments * Mathf.PI * 2f;
+                    vertices.Add(new Vector3(Mathf.Cos(a) * radius, y, Mathf.Sin(a) * radius));
+                }
+            }
+            for (int i = 0; i < segments; i++)
+            {
+                int a = i, b = i + 1, c = segments + 1 + i, d = c + 1;
+                int e = 2 * (segments + 1) + i, f = e + 1;
+                int g = 3 * (segments + 1) + i, h = g + 1;
+                triangles.Add(a); triangles.Add(c); triangles.Add(b); triangles.Add(b); triangles.Add(c); triangles.Add(d);
+                triangles.Add(e); triangles.Add(g); triangles.Add(f); triangles.Add(f); triangles.Add(g); triangles.Add(h);
+                triangles.Add(a); triangles.Add(e); triangles.Add(b); triangles.Add(b); triangles.Add(e); triangles.Add(f);
+                triangles.Add(c); triangles.Add(d); triangles.Add(g); triangles.Add(d); triangles.Add(h); triangles.Add(g);
+            }
+            Mesh mesh = new Mesh();
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private static Material GetFactionFabricMaterial(bool zsu, bool webbing, bool multicam = false)
@@ -1119,18 +1227,10 @@ namespace NezlamnyiRubizh.Player
         private static void AddWeaponSightPart(Transform parent, string name, PrimitiveType shape,
             Vector3 localPosition, Vector3 localScale, Material material, Quaternion? rotation = null)
         {
-            GameObject part = GameObject.CreatePrimitive(shape);
-            part.name = name;
-            part.transform.SetParent(parent, false);
-            part.transform.localPosition = localPosition;
-            part.transform.localRotation = rotation ?? Quaternion.identity;
-            part.transform.localScale = localScale;
-            Collider collider = part.GetComponent<Collider>();
-            if (collider != null) Destroy(collider);
-            Renderer renderer = part.GetComponent<Renderer>();
-            renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = true;
+            GameObject part = CreateCustomVisualPart(parent, name, localPosition, localScale, material);
+            if (part != null && rotation.HasValue) part.transform.localRotation = rotation.Value;
+            MeshRenderer renderer = part != null ? part.GetComponent<MeshRenderer>() : null;
+            if (renderer != null) renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         private static Material GetWeaponDetailMaterial(Color color, float smoothness)
@@ -1221,16 +1321,10 @@ namespace NezlamnyiRubizh.Player
                         else bounds.Encapsulate(local);
                     }
                 }
-                muzzleFlashVisual = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                muzzleFlashVisual.name = "WEAPON_MUZZLE_FLASH";
-                muzzleFlashVisual.transform.SetParent(activeWeapon.transform, false);
-                muzzleFlashVisual.transform.localPosition = new Vector3(0f,
-                    hasBounds ? bounds.center.y : 0.04f,
-                    hasBounds ? bounds.max.z + 0.045f : 0.42f);
-                muzzleFlashVisual.transform.localRotation = Quaternion.identity;
-                muzzleFlashVisual.transform.localScale = new Vector3(0.055f, 0.055f, 0.14f);
-                Collider collider = muzzleFlashVisual.GetComponent<Collider>();
-                if (collider != null) Destroy(collider);
+                muzzleFlashVisual = CreateCustomVisualPart(activeWeapon.transform, "WEAPON_MUZZLE_FLASH",
+                    new Vector3(0f, hasBounds ? bounds.center.y : 0.04f,
+                        hasBounds ? bounds.max.z + 0.045f : 0.42f),
+                    new Vector3(0.055f, 0.055f, 0.14f), GetWeaponDetailMaterial(new Color(1f, 0.55f, 0.08f), 0.1f));
             }
             Renderer renderer = muzzleFlashVisual.GetComponent<Renderer>();
             if (muzzleFlashMaterial == null)

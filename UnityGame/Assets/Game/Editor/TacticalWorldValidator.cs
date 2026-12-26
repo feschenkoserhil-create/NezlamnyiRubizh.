@@ -137,6 +137,20 @@ namespace NezlamnyiRubizh.EditorTools
             if (helicopterPrefabs.Length != 2 || helicopterPrefabs[0] == null || helicopterPrefabs[1] == null)
                 errors.Add("Both faction helicopter network prefabs must be generated and saved.");
 
+            GameObject detailedHelicopter = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Game/Models/Vehicles/LightHelicopter_LOD0.glb");
+            if (!HasRenderable3DGeometry(detailedHelicopter))
+                errors.Add("Detailed CC0 LightHelicopter_LOD0.glb must be imported with renderable 3D mesh geometry.");
+            foreach (NetworkHelicopterController helicopter in helicopters)
+            {
+                if (helicopter == null) continue;
+                bool hasModelMesh = false;
+                foreach (MeshFilter filter in helicopter.GetComponentsInChildren<MeshFilter>(true))
+                    hasModelMesh |= filter.sharedMesh != null && filter.sharedMesh.vertexCount > 1000;
+                if (!hasModelMesh)
+                    errors.Add("Helicopter has no detailed imported 3D airframe mesh: " + helicopter.name);
+            }
+
             TacticalWorldGenerator[] terrainGenerators =
                 Object.FindObjectsByType<TacticalWorldGenerator>(FindObjectsSortMode.None);
             if (terrainGenerators.Length != 1)

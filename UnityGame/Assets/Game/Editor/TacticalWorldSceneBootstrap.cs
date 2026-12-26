@@ -166,50 +166,8 @@ namespace NezlamnyiRubizh.EditorTools
             manager.AddNetworkPrefab(zsuHelicopterPrefab);
             manager.AddNetworkPrefab(occupierHelicopterPrefab);
 
-            // Build and register opposing server-driven tactical patrols.
-            GameObject[] tacticalNpcAssets = TacticalNpcPrefabBuilder.BuildAll();
-            if (tacticalNpcAssets.Length != 2)
-                throw new System.InvalidOperationException("Both ZSU and occupier tactical NPC prefabs are required.");
-            for (int i = 0; i < tacticalNpcAssets.Length; i++)
-            {
-                if (tacticalNpcAssets[i] == null ||
-                    tacticalNpcAssets[i].GetComponent<NetworkObject>() == null)
-                    throw new System.InvalidOperationException("Tactical NPC prefab " + i + " has no NetworkObject.");
-                manager.AddNetworkPrefab(tacticalNpcAssets[i]);
-            }
-
-            var tacticalNpcPopulationObject = new GameObject("NETWORK FRONTLINE NPC PATROLS");
-            tacticalNpcPopulationObject.AddComponent<NetworkObject>();
-            var tacticalNpcDirector = tacticalNpcPopulationObject.AddComponent<NetworkTacticalNpcPopulationDirector>();
-            var tacticalNpcSettings = new SerializedObject(tacticalNpcDirector);
-            SerializedProperty tacticalNpcPrefabs = tacticalNpcSettings.FindProperty("factionPrefabs");
-            tacticalNpcPrefabs.arraySize = tacticalNpcAssets.Length;
-            for (int i = 0; i < tacticalNpcAssets.Length; i++)
-                tacticalNpcPrefabs.GetArrayElementAtIndex(i).objectReferenceValue =
-                    tacticalNpcAssets[i].GetComponent<NetworkObject>();
-            Transform[] zsuNpcPoints = new Transform[3];
-            Transform[] occupierNpcPoints = new Transform[3];
-            for (int i = 0; i < 3; i++)
-            {
-                zsuNpcPoints[i] = GameObject.Find("ZSU_SPAWN_0" + (i + 1)).transform;
-                occupierNpcPoints[i] = GameObject.Find("OCCUPIER_SPAWN_0" + (i + 1)).transform;
-            }
-            SerializedProperty zsuNpcSpawnArray = tacticalNpcSettings.FindProperty("zsuSpawnPoints");
-            zsuNpcSpawnArray.arraySize = zsuNpcPoints.Length;
-            SerializedProperty occupierNpcSpawnArray = tacticalNpcSettings.FindProperty("occupierSpawnPoints");
-            occupierNpcSpawnArray.arraySize = occupierNpcPoints.Length;
-            for (int i = 0; i < 3; i++)
-            {
-                zsuNpcSpawnArray.GetArrayElementAtIndex(i).objectReferenceValue = zsuNpcPoints[i];
-                occupierNpcSpawnArray.GetArrayElementAtIndex(i).objectReferenceValue = occupierNpcPoints[i];
-            }
-            tacticalNpcSettings.FindProperty("targetBattlefieldPopulation").intValue = 60;
-            tacticalNpcSettings.FindProperty("maxBots").intValue = 32;
-            tacticalNpcSettings.FindProperty("fillEmptySlotsWithBots").boolValue = true;
-            tacticalNpcSettings.FindProperty("minimumPatrolPerFaction").intValue = 4;
-            tacticalNpcSettings.ApplyModifiedPropertiesWithoutUndo();
-
-            // Civilian NPCs are excluded from this combat-only frontline build.
+            // This is a real-player-only online battlefield.
+            // Do not create AI soldiers to impersonate connected users or fill player slots.
 
             var spawnCoordinator = networkRoot.AddComponent<NetworkPlayerSpawnCoordinator>();
             var so = new SerializedObject(spawnCoordinator);

@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: nezlamnyi-rubizh-android-manual
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   verify-and-build:

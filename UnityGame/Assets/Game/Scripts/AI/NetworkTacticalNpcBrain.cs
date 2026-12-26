@@ -1,3 +1,4 @@
+using System.Collections;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
@@ -31,6 +32,7 @@ namespace NezlamnyiRubizh.AI
         [SerializeField, Min(1f)] private float coverSearchRadius = 18f;
         [SerializeField, Min(0.2f)] private float decisionInterval = 0.8f;
         [SerializeField, Min(1f)] private float regroupDistance = 32f;
+        [SerializeField, Min(0f)] private float deadBodyLifetime = 8f;
         [SerializeField, Min(1f)] private float retreatHealthFraction = 0.22f;
 
         private readonly NetworkVariable<byte> replicatedState = new NetworkVariable<byte>(
@@ -66,6 +68,7 @@ namespace NezlamnyiRubizh.AI
                 agent.enabled = IsServer; // Navigation is simulated only by the authoritative server.
             faction = GetComponent<FactionIdentity>();
             health = GetComponent<CombatHealth>();
+            if (IsServer && health != null) health.Died += HandleNpcDeath;
             weapon = GetComponentInChildren<NetworkInfantryWeapon>(true);
             animator = GetComponentInChildren<Animator>(true);
             replicatedMoveSpeed.OnValueChanged += OnReplicatedMoveSpeedChanged;
@@ -86,6 +89,23 @@ namespace NezlamnyiRubizh.AI
         public override void OnNetworkDespawn()
         {
             replicatedMoveSpeed.OnValueChanged -= OnReplicatedMoveSpeedChanged;
+            if (health != null) health.Died -= HandleNpcDeath;
+        }
+
+        private void HandleNpcDeath()
+        {
+            if (!IsServer || !IsSpawned) return;
+            StartCoroutine(DespawnAfterDeath());
+        }
+
+        private IEnumerator DespawnAfterDeath()
+        {
+            if (deadBodyLifetime > 0f)
+                yield return new WaitForSeconds(deadBodyLifetime);
+            if (!IsServer || !IsSpawned) yield break;
+            NetworkObject networkObject = GetComponent<NetworkObject>();
+            if (networkObject != null && networkObject.IsSpawned)
+                networkObject.Despawn(true);
         }
 
         private void Update()

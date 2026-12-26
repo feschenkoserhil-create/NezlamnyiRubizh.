@@ -103,6 +103,11 @@ namespace NezlamnyiRubizh.World
             lightningFlash.color = new Color(0.72f, 0.82f, 1f);
             lightningFlash.intensity = 0f;
             lightningFlash.shadows = LightShadows.None;
+
+            // The environment controller owns the local ambience component so
+            // every client follows the same weather/day-night soundscape.
+            if (GetComponent<WorldAmbienceAudio>() == null)
+                gameObject.AddComponent<WorldAmbienceAudio>();
         }
 
         private void Update()

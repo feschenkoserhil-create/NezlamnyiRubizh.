@@ -181,8 +181,18 @@ namespace NezlamnyiRubizh.World
 
         private static Mark AcquireMark()
         {
-            for (int i = 0; i < Marks.Count; i++)
-                if (!Marks[i].Active) return Marks[i];
+            for (int i = Marks.Count - 1; i >= 0; i--)
+            {
+                Mark candidate = Marks[i];
+                // Scene changes destroy cosmetic objects but static pooling survives.
+                // Prune Unity's destroyed-object references before reusing the pool.
+                if (candidate == null || candidate.Object == null)
+                {
+                    Marks.RemoveAt(i);
+                    continue;
+                }
+                if (!candidate.Active) return candidate;
+            }
 
             if (Marks.Count >= globalBudget)
             {
@@ -211,9 +221,15 @@ namespace NezlamnyiRubizh.World
         {
             if (lastPoolUpdateFrame == Time.frameCount) return;
             lastPoolUpdateFrame = Time.frameCount;
-            for (int i = 0; i < Marks.Count; i++)
+            for (int i = Marks.Count - 1; i >= 0; i--)
             {
                 Mark mark = Marks[i];
+                // Prevent stale pooled references from throwing after a scene unload.
+                if (mark == null || mark.Object == null)
+                {
+                    Marks.RemoveAt(i);
+                    continue;
+                }
                 if (!mark.Active) continue;
                 float age = Time.time - mark.Born;
                 if (age >= mark.Lifetime)

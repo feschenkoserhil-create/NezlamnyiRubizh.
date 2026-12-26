@@ -141,6 +141,12 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   for(let n=0;n<3;n++){await new Promise(resolve=>setTimeout(resolve,12));blue.ws.send(JSON.stringify({type:"rtc_signal",to:blue2.data.id,signal:{candidate:{candidate:"candidate-"+n}}}));}
   await candidateBurst;
   assert.deepEqual(candidatePackets.map(candidate=>candidate.candidate),["candidate-0","candidate-1","candidate-2"]);
+  // A normal WebRTC ICE burst must survive without the old fixed 10 ms packet drop.
+  const burstCandidates=[];
+  const burstDone=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("ICE burst was throttled")),2000);const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="rtc_signal"&&packet.signal?.candidate?.candidate?.startsWith("burst-")){burstCandidates.push(packet.signal.candidate.candidate);if(burstCandidates.length===12){clearTimeout(timer);blue2.ws.off("message",handler);resolve();}}};blue2.ws.on("message",handler);});
+  for(let n=0;n<12;n++)blue.ws.send(JSON.stringify({type:"rtc_signal",to:blue2.data.id,signal:{candidate:{candidate:"burst-"+n}}}));
+  await burstDone;
+  assert.equal(burstCandidates.length,12);
   await new Promise(resolve=>setTimeout(resolve,40));
   let crossFactionSignal=false;
   const crossFactionHandler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="rtc_signal")crossFactionSignal=true;};

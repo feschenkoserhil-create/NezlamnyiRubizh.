@@ -317,7 +317,10 @@ jobs:
               '"ASSAULT_BACKPACK"',
               '"RADIO_HOUSING"',
               '"ZSU_BLUE_TAPE"',
+              '"ZSU_YELLOW_TAPE"',
+              '"ZSU_GREEN_TAPE"',
               '"OCCUPIER_RED_TAPE"',
+              '"OCCUPIER_WHITE_TAPE"',
               "AssetDatabase.CreateAsset(material, assetPath);",
               "AssetDatabase.SaveAssets();",
           ])
@@ -327,6 +330,8 @@ jobs:
               "Tactical \" + factionLabel + \" NPC is missing 3D helmet, plate carrier, backpack, radio or faction identification tape.",
               "hasFactionUniform",
               "NPC has no applied faction-specific textile material.",
+              "hasZsuBlueTape && hasZsuYellowTape && hasZsuGreenTape",
+              "hasOccupierRedTape && hasOccupierWhiteTape",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/SoldierCombatAnimationEvents.cs", [
               "health.Damaged += OnDamaged;",

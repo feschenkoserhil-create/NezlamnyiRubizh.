@@ -19,6 +19,16 @@ namespace NezlamnyiRubizh.EditorTools
             PlayerSettings.SetApplicationIdentifier(
                 NamedBuildTarget.Android, "ua.nezlamnyi.rubizh");
 
+            // Ship a modern 64-bit Android player with the IL2CPP runtime.
+            // The app uses online accounts, live sessions and downloadable world resources.
+            PlayerSettings.SetScriptingBackend(
+                NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+            PlayerSettings.Android.forceInternetPermission = true;
+            PlayerSettings.Android.forceSDCardPermission = false;
+
             // The game is designed for landscape mobile controls only.
             // Disable portrait autorotation in Unity as well as the Android activity manifest.
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;

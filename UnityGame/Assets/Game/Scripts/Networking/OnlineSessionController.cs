@@ -58,6 +58,7 @@ namespace NezlamnyiRubizh.Networking
 
         public void SetMaxPlayers(int requestedMaxPlayers) => maxPlayers = Mathf.Clamp(requestedMaxPlayers, 2, 100);
         public int MaxPlayers => maxPlayers;
+        public ushort ServerPort => port;
         public int ConnectedPlayerCount => NetworkManager.Singleton != null
             ? NetworkManager.Singleton.ConnectedClientsIds.Count : 0;
 

@@ -229,7 +229,7 @@ jobs:
               "rejectedOversizeRoom.status !== 400",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
-              "[SerializeField, Range(2, 128)] private int maxPlayers = 128",
+              "[SerializeField, Range(2, 60)] private int maxPlayers = 60",
               "Mathf.Clamp(requestedMaxPlayers, 2, 60)",
               "manager.PendingClients.ContainsKey(clientNetworkId)",
               "request.ClientNetworkId",
@@ -237,7 +237,7 @@ jobs:
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/DedicatedServerAutoStart.cs", [
               "requestedMaxPlayers = 60",
-              "Mathf.Clamp(parsedMax, 2, 128)",
+              "Mathf.Clamp(parsedMax, 2, 60)",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs", [
               "sectorsForMajority = 9",
@@ -257,7 +257,7 @@ jobs:
               "weapon.ReserveAmmo > 0",
           ])
           require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcPopulationDirector.cs", [
-              "targetBattlefieldPopulation = 128",
+              "targetBattlefieldPopulation = 60",
               "maxBots = 32",
               "fillEmptySlotsWithBots = true",
               "minimumPatrolPerFaction = 4",
@@ -585,7 +585,7 @@ jobs:
               "a19b7458a593598211c95ec46ef4eb4b6d1f94d7",
               "CC0 public domain",
           ])
-          print("PASS: ZSU default, 128-player admission target, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–27 GB resource-pack ceiling are guarded.")
+          print("PASS: ZSU default, 60-player admission target, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–27 GB resource-pack ceiling are guarded.")
           PY
 
       - name: State build boundary

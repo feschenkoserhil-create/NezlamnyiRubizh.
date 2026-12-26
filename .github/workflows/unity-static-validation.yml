@@ -345,7 +345,7 @@ jobs:
               "Mathf.Clamp(parsedMax, 2, 78)",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs", [
-              "sectorsForMajority = 9",
+              "sectorsForMajority = 13",
           ])
           require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcBrain.cs", [
               "public TacticalNpcState State => (TacticalNpcState)replicatedState.Value;",

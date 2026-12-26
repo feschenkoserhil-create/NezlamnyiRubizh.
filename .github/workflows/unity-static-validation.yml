@@ -192,6 +192,11 @@ jobs:
               "TryBuyOrEquipCamouflageSuitServer",
               "ownedCamouflageSuits.Value",
               "equippedCamouflageSuit.Value",
+              "TryPurchaseSupplyServer(byte itemId, int price)",
+              "SaveConsumableInventoryServer",
+              "storedCigarettes",
+              "storedEnergyDrinks",
+              "storedRepairKits",
               "public void AwardCreditsServer(int amount)",
               "SaveProfileServer();",
           ])
@@ -203,17 +208,18 @@ jobs:
           ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkCamouflageShop.cs", [
               "account.IsProfileLoaded",
-              "account.TrySpendCreditsServer(price)",
-              "account.Credits < price",
+              "account.TryPurchaseSupplyServer(itemId, price)",
               "account.TryBuyOrEquipCamouflageSuitServer",
           ])
           require("services/auth/server.mjs", [
               "ownedCamouflageSuits: 1",
+              "cigarettes: 0, energyDrinks: 0, repairKits: 0",
               "function normalizeProfile(value)",
               "Older game clients may omit the newer camouflage fields",
           ])
           require("services/auth/smoke-test.mjs", [
               "ownedCamouflageSuits: 5",
+              "cigarettes: 4, energyDrinks: 3, repairKits: 2",
               "Legacy profile save erased persistent camouflage inventory",
           ])
           require("UnityGame/Assets/Game/Scripts/World/NetworkWeatherController.cs", [
@@ -938,6 +944,9 @@ jobs:
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
               "Check<NetworkRadioVoiceTransport>(prefab, errors);",
+              "Check<NetworkConsumableSystem>(prefab, errors);",
+              "Player spawn protection must remain at least five seconds.",
+              "FactionChoiceRequest.Sbu",
           ])
           require("UnityGame/Assets/Game/Scripts/Items/NetworkConsumableSystem.cs", [
               "Cigarette_Paper_OffWhite",
@@ -946,6 +955,9 @@ jobs:
               "CreateCigaretteSegment",
           ])
           require("UnityGame/Assets/Game/Scripts/Items/NetworkConsumableSystem.cs", [
+              "LoadInventoryServer(int cigaretteCount, int energyDrinkCount, int repairKitCount)",
+              "PersistInventoryServer();",
+              "account.SaveConsumableInventoryServer",
               "private const int StartingCigarettes = 0;",
               "private const int StartingEnergyDrinks = 0;",
               "cigarettes.Value = StartingCigarettes",
@@ -957,7 +969,7 @@ jobs:
               "private bool shopOpen;",
               "shopOpen ? \"ЗАКРИТИ МАГАЗИН\" : \"МАГАЗИН\"",
               "if (!shopOpen) return;",
-              "account.TrySpendCreditsServer(price)",
+              "account.TryPurchaseSupplyServer(itemId, price)",
               "rpcParams.Receive.SenderClientId != OwnerClientId",
               "+5 ЦИГАРОК  [120 КРЕДИТІВ]",
               "+3 ЕНЕРГЕТИКИ  [180 КРЕДИТІВ]",
@@ -965,11 +977,9 @@ jobs:
           ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkCamouflageShop.cs", [
               "public void BuySupply(byte itemId)",
+              "account.TryPurchaseSupplyServer(itemId, price)",
               "int price = itemId == 1 ? 120 : itemId == 2 ? 180 : 250",
-              "supplies.AddCigarettesServer(5)",
-              "supplies.AddEnergyDrinksServer(3)",
-              "supplies.AddRepairKitsServer(1)",
-              "account.TrySpendCreditsServer(price)",
+              "account.TryPurchaseSupplyServer(itemId, price)",
               "rpcParams.Receive.SenderClientId != OwnerClientId",
               "ІГРОВИЙ МАГАЗИН",
               "КРЕДИТІВ",

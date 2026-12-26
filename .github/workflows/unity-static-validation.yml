@@ -220,12 +220,12 @@ jobs:
               "second is max clients (2-60, default 60).",
           ])
           require("services/auth/server.mjs", [
-              "maxPlayers > 128",
+              "maxPlayers > 60",
           ])
           require("services/auth/smoke-test.mjs", [
-              "maxPlayers: 128",
-              "listing.servers[0].maxPlayers !== 128",
-              "maxPlayers: 129",
+              "maxPlayers: 60",
+              "listing.servers[0].maxPlayers !== 60",
+              "maxPlayers: 61",
               "rejectedOversizeRoom.status !== 400",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [

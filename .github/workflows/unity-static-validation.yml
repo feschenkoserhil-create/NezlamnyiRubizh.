@@ -385,7 +385,7 @@ jobs:
               "activeServerBrains.Add(this)",
               "activeServerBrains.Remove(this)",
               "activeServerBrains.RemoveAt(i)",
-              "Re-use the server's spawn registry",
+              "Reuse the server's spawn registry",
           ])
           require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcPopulationDirector.cs", [
               "NetworkTacticalNpcBrain.ActiveServerBrains",

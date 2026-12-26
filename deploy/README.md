@@ -1,6 +1,6 @@
 # Global online services and regional dedicated servers
 
-The game is designed for players worldwide. The Android client discovers rooms through one shared HTTPS account/server-registry API; it does not restrict matchmaking to the player's nearby area or local network.
+The game is designed for players worldwide. The Android client discovers rooms through one shared HTTPS account/server-registry API; it does not restrict matchmaking to the player's nearby area or local network. A player in any country may join any region that is online and has an available slot. Region choice must never be used as an access-control rule.
 
 ## Global architecture
 

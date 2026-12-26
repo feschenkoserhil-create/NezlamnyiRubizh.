@@ -62,6 +62,40 @@ namespace NezlamnyiRubizh.EditorTools
             else if (onlineSession.MaxPlayers != 128)
                 errors.Add("OnlineSessionController must be configured for the target 128-player room.");
 
+            // Joining a room is not enough: every authenticated player must be
+            // placed at a faction-safe location by the authoritative server.
+            NetworkPlayerSpawnCoordinator spawnCoordinator =
+                Object.FindFirstObjectByType<NetworkPlayerSpawnCoordinator>();
+            if (spawnCoordinator == null)
+                errors.Add("NetworkPlayerSpawnCoordinator is missing from the playable scene.");
+            else
+            {
+                SerializedObject spawnSettings = new SerializedObject(spawnCoordinator);
+                SerializedProperty zsuSpawns = spawnSettings.FindProperty("zsuSpawnPoints");
+                SerializedProperty occupierSpawns = spawnSettings.FindProperty("occupierSpawnPoints");
+                SerializedProperty fallbackSpawn = spawnSettings.FindProperty("fallbackSpawn");
+                if (zsuSpawns == null || zsuSpawns.arraySize != 3 ||
+                    occupierSpawns == null || occupierSpawns.arraySize != 3)
+                    errors.Add("Both factions must have exactly three authored player spawn points.");
+                else
+                {
+                    for (int i = 0; i < 3; i++)
+                    {
+                        if (zsuSpawns.GetArrayElementAtIndex(i).objectReferenceValue == null)
+                            errors.Add("ZSU player spawn point " + i + " is not assigned.");
+                        if (occupierSpawns.GetArrayElementAtIndex(i).objectReferenceValue == null)
+                            errors.Add("Occupier player spawn point " + i + " is not assigned.");
+                    }
+                }
+                if (fallbackSpawn == null || fallbackSpawn.objectReferenceValue == null)
+                    errors.Add("A fallback player spawn point is not assigned.");
+            }
+
+            if (Object.FindFirstObjectByType<MobileGraphicsQualityController>() == null)
+                errors.Add("Device-aware Android 3D graphics quality controller is missing.");
+            if (Object.FindFirstObjectByType<NetworkVehicleTouchHud>() == null)
+                errors.Add("Android vehicle-control visibility controller is missing.");
+
             TacticalWorldGenerator[] terrainGenerators =
                 Object.FindObjectsByType<TacticalWorldGenerator>(FindObjectsSortMode.None);
             if (terrainGenerators.Length != 1)

@@ -279,7 +279,7 @@ namespace NezlamnyiRubizh.Combat
             {
                 shotEnd = ApplyServerRay(origin, direction, shotRange, GetDamage(weaponClass));
             }
-            PresentShotRpc(origin, shotEnd);
+            PresentShotRpc(origin, shotEnd, (byte)weaponClass);
             NetworkTacticalNpcBrain.BroadcastNoise(origin, weaponClass == InfantryWeaponClass.Shotgun ? 1.8f : 1f);
         }
 
@@ -449,9 +449,9 @@ namespace NezlamnyiRubizh.Combat
         }
 
         [Rpc(SendTo.ClientsAndHost)]
-        private void PresentShotRpc(Vector3 start, Vector3 end)
+        private void PresentShotRpc(Vector3 start, Vector3 end, byte firedWeaponType)
         {
-            if (!IsClient) return;
+            if (!IsClient || firedWeaponType > (byte)InfantryWeaponClass.MakarovPM) return;
 
             // A reliable per-shot RPC preserves every muzzle flash and tracer in
             // automatic fire. A replicated "latest shot" NetworkVariable could
@@ -459,7 +459,7 @@ namespace NezlamnyiRubizh.Combat
             ShowTracer(start, end);
             SpatialCombatAudio spatialAudio = GetComponent<SpatialCombatAudio>();
             if (spatialAudio == null) spatialAudio = gameObject.AddComponent<SpatialCombatAudio>();
-            spatialAudio.PlayWeaponReport(selectedClass.Value);
+            spatialAudio.PlayWeaponReport(firedWeaponType);
             NetworkSoldierVisuals visuals = GetComponent<NetworkSoldierVisuals>();
             if (visuals != null)
             {
@@ -469,7 +469,7 @@ namespace NezlamnyiRubizh.Combat
             if (IsOwner && Camera.main != null)
             {
                 ThirdPersonCameraRig cameraRig = Camera.main.GetComponent<ThirdPersonCameraRig>();
-                if (cameraRig != null) cameraRig.AddWeaponRecoil(SelectedWeapon);
+                if (cameraRig != null) cameraRig.AddWeaponRecoil((InfantryWeaponClass)firedWeaponType);
             }
         }
 

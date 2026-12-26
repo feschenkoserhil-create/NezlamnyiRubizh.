@@ -76,8 +76,11 @@ namespace NezlamnyiRubizh.EditorTools
             GameObject quadBikePrefab = NetworkLightVehiclePrefabBuilder.BuildQuadBike();
             GameObject duneBuggyPrefab = NetworkLightVehiclePrefabBuilder.BuildDuneBuggy();
             GameObject motorcyclePrefab = NetworkLightVehiclePrefabBuilder.BuildMotorcycleWithSidecar();
-            if (vehiclePrefab == null || quadBikePrefab == null || duneBuggyPrefab == null || motorcyclePrefab == null)
-                throw new System.InvalidOperationException("Free CC0 4x4, quad-bike, dune-buggy and motorcycle models are required; refusing to create a world without working vehicle prefabs.");
+            GameObject zsuHelicopterPrefab = NetworkHelicopterPrefabBuilder.Build("ZSU");
+            GameObject occupierHelicopterPrefab = NetworkHelicopterPrefabBuilder.Build("OCCUPIER");
+            if (vehiclePrefab == null || quadBikePrefab == null || duneBuggyPrefab == null || motorcyclePrefab == null ||
+                zsuHelicopterPrefab == null || occupierHelicopterPrefab == null)
+                throw new System.InvalidOperationException("Required ground-vehicle and faction helicopter prefabs could not be built.");
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var graphicsQuality = new GameObject("MOBILE 3D GRAPHICS QUALITY");
@@ -133,6 +136,15 @@ namespace NezlamnyiRubizh.EditorTools
             PlaceVehicle(duneBuggyPrefab, scene, "OCCUPIER_DUNE_BUGGY", new Vector2(560f, 700f), 205f, terrain);
             PlaceVehicle(motorcyclePrefab, scene, "OCCUPIER_MOTORCYCLE_SIDECAR", new Vector2(720f, 540f), 205f, terrain);
             PlaceVehicle(motorcyclePrefab, scene, "CENTRAL_MOTORCYCLE_SIDECAR", new Vector2(380f, -300f), 145f, terrain);
+            // Eight networked rotorcraft: four assigned to each opposing faction.
+            PlaceHelicopter(zsuHelicopterPrefab, scene, "ZSU_HELICOPTER_01", new Vector2(-650f, -500f), 25f, terrain);
+            PlaceHelicopter(zsuHelicopterPrefab, scene, "ZSU_HELICOPTER_02", new Vector2(-600f, -480f), 15f, terrain);
+            PlaceHelicopter(zsuHelicopterPrefab, scene, "ZSU_HELICOPTER_03", new Vector2(-700f, -450f), 35f, terrain);
+            PlaceHelicopter(zsuHelicopterPrefab, scene, "ZSU_HELICOPTER_04", new Vector2(-550f, -530f), 5f, terrain);
+            PlaceHelicopter(occupierHelicopterPrefab, scene, "OCCUPIER_HELICOPTER_01", new Vector2(650f, 500f), 205f, terrain);
+            PlaceHelicopter(occupierHelicopterPrefab, scene, "OCCUPIER_HELICOPTER_02", new Vector2(700f, 540f), 195f, terrain);
+            PlaceHelicopter(occupierHelicopterPrefab, scene, "OCCUPIER_HELICOPTER_03", new Vector2(750f, 460f), 215f, terrain);
+            PlaceHelicopter(occupierHelicopterPrefab, scene, "OCCUPIER_HELICOPTER_04", new Vector2(600f, 580f), 185f, terrain);
             MobileHudBuilder.Build();
 
             var session = new GameObject("ONLINE SESSION");
@@ -149,6 +161,8 @@ namespace NezlamnyiRubizh.EditorTools
             manager.NetworkConfig.TickRate = 30;
             manager.NetworkConfig.ConnectionApproval = true;
             manager.NetworkConfig.PlayerPrefab = playerPrefab;
+            manager.AddNetworkPrefab(zsuHelicopterPrefab);
+            manager.AddNetworkPrefab(occupierHelicopterPrefab);
 
             // Build and register opposing server-driven tactical patrols.
             GameObject[] tacticalNpcAssets = TacticalNpcPrefabBuilder.BuildAll();
@@ -606,6 +620,16 @@ namespace NezlamnyiRubizh.EditorTools
                 label.color = Color.white;
             }
             AssetDatabase.SaveAssets();
+        }
+
+        private static void PlaceHelicopter(GameObject prefab, Scene scene, string objectName,
+            Vector2 position, float yaw, TacticalWorldGenerator terrain)
+        {
+            GameObject helicopter = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+            helicopter.name = objectName;
+            helicopter.transform.position = new Vector3(position.x,
+                terrain.SampleHeight(position.x, position.y) + 1.7f, position.y);
+            helicopter.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
         }
 
         private static void PlaceVehicle(GameObject prefab, Scene scene, string objectName,

@@ -136,12 +136,13 @@ jobs:
           download_ambientcg_texture() {
             local asset_id="$1"
             local destination="$HD_TEXTURES/$asset_id"
-            local archive="/tmp/\${asset_id}_4K-JPG.zip"
+            local archive="/tmp/${asset_id}_4K-JPG.zip"
             mkdir -p "$destination"
-            curl -fL --retry 3 "https://ambientcg.com/get?file=\${asset_id}_4K-JPG.zip" -o "$archive"
+            echo "Downloading ambientCG 4K PBR set: $asset_id"
+            curl -fL --retry 3 "https://ambientcg.com/get?file=${asset_id}_4K-JPG.zip" -o "$archive"
             unzip -q "$archive" -d "$destination"
-            test -s "$destination/\${asset_id}_4K-JPG_Color.jpg"
-            test -s "$destination/\${asset_id}_4K-JPG_NormalGL.jpg"
+            test -s "$destination/${asset_id}_4K-JPG_Color.jpg"
+            test -s "$destination/${asset_id}_4K-JPG_NormalGL.jpg"
             echo "Verified ambientCG CC0 4K PBR set: $asset_id"
           }
           for texture_set in Concrete023 Concrete040 Concrete047A Road001 PavingStones146 Tiles001 Tiles140 Tiles143; do

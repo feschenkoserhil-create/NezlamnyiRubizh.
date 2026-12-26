@@ -46,7 +46,9 @@ namespace NezlamnyiRubizh.EditorTools
             Material roof = MakeMaterial("Building_Roof", Roof);
             Material roofAlt = MakeMaterial("Building_Roof_Weathered", Roof * 0.82f);
             Material glass = MakeMaterial("Window_Glass", Glass);
-            // Bind every downloaded 4K CC0 PBR set to actual road/building materials.
+
+            // Thirty distinct 4K CC0 PBR sets are bound to visible world surfaces:
+            // two road/shoulder materials, eighteen wall finishes and ten roof finishes.
             ApplyHDWorldPbr(road, "Asphalt016", new Vector2(12f, 133f));
             ApplyHDWorldPbr(edge, "Ground107", new Vector2(11f, 101f));
             ApplyHDWorldPbr(concrete, "Concrete049", new Vector2(2.4f, 2.4f));
@@ -57,8 +59,59 @@ namespace NezlamnyiRubizh.EditorTools
             ApplyHDWorldPbr(brickAlt, "Bricks010", new Vector2(2.1f, 2.1f));
             ApplyHDWorldPbr(roof, "PavingStones102", new Vector2(2.2f, 2.2f));
             ApplyHDWorldPbr(roofAlt, "PavingStones143", new Vector2(2.2f, 2.2f));
-            Material[] wallVariants = { concrete, concreteAlt1, concreteAlt2, concreteAlt3, brick, brickAlt };
-            Material[] roofVariants = { roof, roofAlt };
+
+            Material concreteRibbed = MakeMaterial("Building_Concrete_Ribbed", Concrete);
+            Material concretePanel = MakeMaterial("Building_Concrete_Panel", Concrete * 0.96f);
+            Material concreteExposed = MakeMaterial("Building_Concrete_Exposed", Concrete * 0.88f);
+            Material brickRed = MakeMaterial("Building_Brick_Red", Brick);
+            Material brickPale = MakeMaterial("Building_Brick_Pale", Brick * 1.08f);
+            Material brickDark = MakeMaterial("Building_Brick_Dark", Brick * 0.78f);
+            Material brickIndustrial = MakeMaterial("Building_Brick_Industrial", Brick * 0.9f);
+            Material brickWeathered = MakeMaterial("Building_Brick_Weathered", Brick * 0.82f);
+            Material metalCladding = MakeMaterial("Building_Metal_Cladding", new Color(0.38f, 0.42f, 0.40f));
+            Material timberCladding = MakeMaterial("Building_Timber_Cladding", new Color(0.38f, 0.29f, 0.19f));
+            Material timberWeathered = MakeMaterial("Building_Timber_Weathered", new Color(0.31f, 0.27f, 0.20f));
+            Material timberDark = MakeMaterial("Building_Timber_Dark", new Color(0.24f, 0.20f, 0.15f));
+            ApplyHDWorldPbr(concreteRibbed, "Concrete023", new Vector2(2.4f, 2.4f));
+            ApplyHDWorldPbr(concretePanel, "Concrete040", new Vector2(2.4f, 2.4f));
+            ApplyHDWorldPbr(concreteExposed, "Concrete047A", new Vector2(2.4f, 2.4f));
+            ApplyHDWorldPbr(brickRed, "Bricks101", new Vector2(2.1f, 2.1f));
+            ApplyHDWorldPbr(brickPale, "Bricks106B", new Vector2(2.1f, 2.1f));
+            ApplyHDWorldPbr(brickDark, "Bricks108A", new Vector2(2.1f, 2.1f));
+            ApplyHDWorldPbr(brickIndustrial, "Bricks031", new Vector2(2.1f, 2.1f));
+            ApplyHDWorldPbr(brickWeathered, "Bricks105", new Vector2(2.1f, 2.1f));
+            ApplyHDWorldPbr(metalCladding, "Metal001", new Vector2(2.4f, 2.4f));
+            ApplyHDWorldPbr(timberCladding, "Wood001", new Vector2(2.1f, 2.1f));
+            ApplyHDWorldPbr(timberWeathered, "Wood075", new Vector2(2.1f, 2.1f));
+            ApplyHDWorldPbr(timberDark, "Wood092", new Vector2(2.1f, 2.1f));
+
+            Material tileRoof = MakeMaterial("Building_Roof_Tile", Roof);
+            Material tileRoofDark = MakeMaterial("Building_Roof_Tile_Dark", Roof * 0.82f);
+            Material tileRoofPale = MakeMaterial("Building_Roof_Tile_Pale", Roof * 1.06f);
+            Material roofPaving = MakeMaterial("Building_Roof_Paving", Roof * 0.94f);
+            Material roofSlate = MakeMaterial("Building_Roof_Slate", Roof * 0.72f);
+            Material roofTimber = MakeMaterial("Building_Roof_Timber", new Color(0.30f, 0.25f, 0.18f));
+            Material roofTimberWeathered = MakeMaterial("Building_Roof_Timber_Weathered", new Color(0.35f, 0.30f, 0.23f));
+            Material roofTimberDark = MakeMaterial("Building_Roof_Timber_Dark", new Color(0.22f, 0.19f, 0.15f));
+            ApplyHDWorldPbr(tileRoof, "Road001", new Vector2(2.2f, 2.2f));
+            ApplyHDWorldPbr(tileRoofDark, "PavingStones146", new Vector2(2.2f, 2.2f));
+            ApplyHDWorldPbr(tileRoofPale, "Tiles001", new Vector2(2.2f, 2.2f));
+            ApplyHDWorldPbr(roofPaving, "Tiles140", new Vector2(2.2f, 2.2f));
+            ApplyHDWorldPbr(roofSlate, "Tiles143", new Vector2(2.2f, 2.2f));
+            ApplyHDWorldPbr(roofTimber, "PavingStones010", new Vector2(2.2f, 2.2f));
+            ApplyHDWorldPbr(roofTimberWeathered, "Wood093", new Vector2(2.2f, 2.2f));
+            ApplyHDWorldPbr(roofTimberDark, "Wood003", new Vector2(2.2f, 2.2f));
+
+            Material[] wallVariants = {
+                concrete, concreteAlt1, concreteAlt2, concreteAlt3, brick, brickAlt,
+                concreteRibbed, concretePanel, concreteExposed, brickRed, brickPale,
+                brickDark, brickIndustrial, brickWeathered, metalCladding,
+                timberCladding, timberWeathered, timberDark
+            };
+            Material[] roofVariants = {
+                roof, roofAlt, tileRoof, tileRoofDark, tileRoofPale,
+                roofPaving, roofSlate, roofTimber, roofTimberWeathered, roofTimberDark
+            };
 
             // Main arterial roads connect the map's major strategic regions.
             AddRoad(root.transform, terrain, road, edge, new Vector2(-930, -720), new Vector2(920, 700), 15f);

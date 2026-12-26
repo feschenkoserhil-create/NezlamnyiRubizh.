@@ -869,6 +869,12 @@ jobs:
               "mouthPosition",
               "Quaternion.Slerp",
           ])
+          require("UnityGame/Assets/Game/Scripts/Combat/NetworkInfantryWeapon.cs", [
+              "PresentShotRpc(origin, shotEnd, (byte)weaponClass);",
+              "private void PresentShotRpc(Vector3 start, Vector3 end, byte firedWeaponType)",
+              "spatialAudio.PlayWeaponReport(firedWeaponType);",
+              "cameraRig.AddWeaponRecoil((InfantryWeaponClass)firedWeaponType);",
+          ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs", [
               "FACTION_CLOTH_TAPE_",
               "WrappedClothFactionTape",

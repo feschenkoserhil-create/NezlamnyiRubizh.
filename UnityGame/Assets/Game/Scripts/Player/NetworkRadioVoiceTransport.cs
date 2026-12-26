@@ -53,19 +53,9 @@ namespace NezlamnyiRubizh.Player
             if (IsOwner) localFaction = faction;
             squadRoster = FindFirstObjectByType<NetworkSquadRoster>();
             health = GetComponent<CombatHealth>();
-            voiceSource = GetComponent<AudioSource>();
-            if (voiceSource == null) voiceSource = gameObject.AddComponent<AudioSource>();
-            voiceSource.playOnAwake = false;
-            voiceSource.loop = true;
-            voiceSource.spatialBlend = 1f;
-            voiceSource.minDistance = 2.5f;
-            voiceSource.maxDistance = 28f;
-            voiceSource.rolloffMode = AudioRolloffMode.Linear;
-
-            streamingClip = AudioClip.Create("SquadRadioVoiceStream", PlaybackBufferSamples,
-                1, SampleRate, true, ReadPlaybackSamples);
-            voiceSource.clip = streamingClip;
-            voiceSource.Play();
+            // Do not allocate a three-second audio ring for every spawned soldier.
+            // A dedicated receiver is created only after this client receives a
+            // valid packet from that soldier's own squad.
         }
 
         public override void OnNetworkDespawn()
@@ -76,6 +66,11 @@ namespace NezlamnyiRubizh.Player
             {
                 Destroy(streamingClip);
                 streamingClip = null;
+            }
+            if (voiceSource != null)
+            {
+                Destroy(voiceSource.gameObject);
+                voiceSource = null;
             }
         }
 
@@ -243,6 +238,7 @@ namespace NezlamnyiRubizh.Player
                 localFactionCode != senderFaction || localSquad != senderSquad)
                 return;
 
+            EnsurePlaybackSource();
             lock (playbackLock)
             {
                 // Drop oldest samples rather than delay live squad communication.
@@ -291,6 +287,22 @@ namespace NezlamnyiRubizh.Player
                 if (identity != null && identity.IsSpawned && identity.IsOwner)
                     return identity;
             return null;
+        }
+
+        private void EnsurePlaybackSource()
+        {
+            if (voiceSource != null) return;
+            var audioObject = new GameObject("SQUAD_RADIO_VOICE_AUDIO");
+            audioObject.transform.SetParent(transform, false);
+            voiceSource = audioObject.AddComponent<AudioSource>();
+            voiceSource.playOnAwake = false;
+            voiceSource.loop = true;
+            voiceSource.spatialBlend = 0f;
+            voiceSource.volume = 0.9f;
+            streamingClip = AudioClip.Create("SquadRadioVoiceStream", PlaybackBufferSamples,
+                1, SampleRate, true, ReadPlaybackSamples);
+            voiceSource.clip = streamingClip;
+            voiceSource.Play();
         }
 
         private void ReadPlaybackSamples(float[] data)

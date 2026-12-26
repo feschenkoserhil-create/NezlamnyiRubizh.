@@ -60,6 +60,10 @@ namespace NezlamnyiRubizh.EditorTools
             // Set the Android player default before the first frame/splash screen;
             // the runtime bootstrap also locks orientation once the app starts.
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
 
             if (!AssetDatabase.IsValidFolder("Assets/Game"))
                 AssetDatabase.CreateFolder("Assets", "Game");
@@ -78,6 +82,9 @@ namespace NezlamnyiRubizh.EditorTools
 
             var graphicsQuality = new GameObject("MOBILE 3D GRAPHICS QUALITY");
             graphicsQuality.AddComponent<MobileGraphicsQualityController>();
+
+            var orientationLock = new GameObject("ANDROID LANDSCAPE ORIENTATION LOCK");
+            orientationLock.AddComponent<MobileLandscapeOrientationLock>();
 
             var world = new GameObject("TACTICAL WORLD - 2 KM");
             var terrain = world.AddComponent<TacticalWorldGenerator>();

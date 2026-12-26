@@ -551,6 +551,7 @@ namespace NezlamnyiRubizh.EditorTools
                 int treeCount = 0;
                 int brushCount = 0;
                 int rockCount = 0;
+                int agriculturalFieldCount = 0;
                 for (int i = 0; i < environmentRoot.transform.childCount; i++)
                 {
                     string childName = environmentRoot.transform.GetChild(i).name;
@@ -560,6 +561,8 @@ namespace NezlamnyiRubizh.EditorTools
                         brushCount++;
                     else if (childName.StartsWith("ROCK_OUTCROP_"))
                         rockCount++;
+                    else if (childName.StartsWith("AGRICULTURAL_FIELD_"))
+                        agriculturalFieldCount++;
                 }
                 if (treeCount < 800)
                     errors.Add("Expanded 4 km battlefield requires at least 800 forest trees; found " + treeCount + ".");
@@ -567,6 +570,8 @@ namespace NezlamnyiRubizh.EditorTools
                     errors.Add("Expanded battlefield requires at least 500 field brush clusters; found " + brushCount + ".");
                 if (rockCount < 90)
                     errors.Add("Expanded battlefield requires at least 90 rock outcrops; found " + rockCount + ".");
+                if (agriculturalFieldCount < 8)
+                    errors.Add("Expanded battlefield requires eight batched agricultural fields; found " + agriculturalFieldCount + ".");
             }
 
             if (Object.FindFirstObjectByType<NetworkSquadRoster>() == null)

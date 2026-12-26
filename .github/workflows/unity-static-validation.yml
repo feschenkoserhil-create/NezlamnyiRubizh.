@@ -277,6 +277,13 @@ jobs:
               "Expected exactly 16 networked sector capture points.",
               "drivableVehicleCount != 22",
               "onlineSession.MaxPlayers != 128",
+              "Android movement joystick is missing.",
+              "Android right-side camera look area is missing.",
+              "Android soldier action buttons are missing.",
+              "Android fire/reload buttons are missing.",
+              "Android aim button is missing.",
+              "Android tap-to-toggle radio button is missing.",
+              "Android vehicle driving controls are missing.",
           ])
           require(".github/workflows/unity-android-build.yml", [
               "actions/cache@v4",

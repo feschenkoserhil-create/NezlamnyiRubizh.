@@ -886,7 +886,7 @@ jobs:
           ])
           require("UnityGame/Assets/Game/Scripts/Combat/NetworkInfantryWeapon.cs", [
               "PresentShotRpc(origin, shotEnd, (byte)weaponClass);",
-              "private bool ServerFireAt(Vector3 targetPoint)",
+              "public bool ServerFireAt(Vector3 targetPoint)",
               "private void PresentShotRpc(Vector3 start, Vector3 end, byte firedWeaponType)",
               "spatialAudio.PlayWeaponReport(firedWeaponType);",
               "cameraRig.AddWeaponRecoil((InfantryWeaponClass)firedWeaponType);",

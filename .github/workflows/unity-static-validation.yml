@@ -161,6 +161,16 @@ jobs:
               "patrol.IsSpawned",
               "health.IsDead",
           ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkAccountCosmetics.cs", [
+              "public bool IsProfileLoaded => profileLoaded.Value;",
+              "public bool TrySpendCreditsServer(int amount)",
+              "credits.Value -= amount;",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkCamouflageShop.cs", [
+              "account.IsProfileLoaded",
+              "account.TrySpendCreditsServer(price)",
+              "account.Credits < price",
+          ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs", [
               "CreateCustomVisualPart",
               "BuildVisualRoundedMesh",

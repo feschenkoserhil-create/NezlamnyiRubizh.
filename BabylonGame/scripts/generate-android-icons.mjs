@@ -8,9 +8,17 @@ await fs.mkdir(path.dirname(source),{recursive:true});
 try {
   await fs.access(source);
 } catch {
-  // Original project artwork concept: Ukrainian defender from behind, flag and city.
-  // Generate a clean square launcher illustration rather than failing the APK build.
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  // Reuse the approved launcher artwork created for the previous build before
+  // falling back to generated artwork. This keeps the Android shortcut consistent.
+  const previousApproved=path.resolve("../UnityGame/Assets/Editor/AndroidLauncherIcon.jpg");
+  try {
+    await fs.access(previousApproved);
+    await sharp(previousApproved).resize(1024,1024,{fit:"cover",position:"centre"}).png().toFile(source);
+    console.log("Restored the previously approved Nezlamnyi Rubizh launcher artwork.");
+  } catch {
+    // Original project artwork concept: Ukrainian defender from behind, flag and city.
+    // Generate a clean square launcher illustration only when no approved artwork exists.
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
     <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#182b35"/><stop offset="1" stop-color="#090f15"/></linearGradient>
     <linearGradient id="flag" x2="0" y2="1"><stop stop-color="#2878d0"/><stop offset=".5" stop-color="#2878d0"/><stop offset=".5" stop-color="#f4d34e"/><stop offset="1" stop-color="#f4d34e"/></linearGradient>
@@ -30,8 +38,9 @@ try {
   <text x="512" y="958" text-anchor="middle" font-family="Arial,sans-serif" font-size="64" font-weight="900" letter-spacing="3" fill="#f3f1df">НЕЗЛАМНИЙ РУБІЖ</text>
   <path d="M80 80h160M80 80v160M944 80H784M944 80v160" fill="none" stroke="#e6c94d" stroke-width="12" opacity=".85"/>
   </svg>`;
-  await sharp(Buffer.from(svg)).png().toFile(source);
-  console.log("Generated original square launcher artwork from the approved project concept.");
+    await sharp(Buffer.from(svg)).png().toFile(source);
+    console.log("Generated original square launcher artwork from the approved project concept.");
+  }
 }
 
 const meta=await sharp(source).metadata();

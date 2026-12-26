@@ -296,8 +296,11 @@ namespace NezlamnyiRubizh.Combat
             if (Time.time < nextAllowedShot || !IsFinite(targetPoint))
                 return false;
 
-            Transform originTransform = serverMuzzle != null ? serverMuzzle : transform;
-            Vector3 origin = originTransform.position + Vector3.up * 1.15f;
+            // The authored muzzle socket is already positioned at barrel height;
+            // add an eye-height fallback only when no socket is assigned.
+            Vector3 origin = serverMuzzle != null
+                ? serverMuzzle.position
+                : transform.position + Vector3.up * 1.4f;
             Vector3 delta = targetPoint - origin;
             float distance = delta.magnitude;
             float shotRange = GetRange(weaponClass);

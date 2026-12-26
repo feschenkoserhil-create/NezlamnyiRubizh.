@@ -850,6 +850,8 @@ namespace NezlamnyiRubizh.EditorTools
                 CheckVehicle<Rigidbody>(vehiclePrefab, errors);
                 CheckVehicle<VehicleDriveController>(vehiclePrefab, errors);
                 CheckVehicle<NetworkVehicleController>(vehiclePrefab, errors);
+                CheckVehicle<NetworkVehicleHealth>(vehiclePrefab, errors);
+                CheckVehicle<NetworkVehicleTireDamage>(vehiclePrefab, errors);
                 CheckVehicle<NetworkVehicleWheelVisualSync>(vehiclePrefab, errors);
                 CheckVehicle<GroundImprintTrail>(vehiclePrefab, errors);
                 if (!HasRenderable3DGeometry(vehiclePrefab))

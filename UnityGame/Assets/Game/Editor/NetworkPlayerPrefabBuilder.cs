@@ -326,8 +326,8 @@ namespace NezlamnyiRubizh.EditorTools
                 {
                     int a = start + y * (divisions + 1) + x;
                     int b = a + 1, d = a + divisions + 1, e = d + 1;
-                    triangles.Add(a); triangles.Add(d); triangles.Add(b);
-                    triangles.Add(b); triangles.Add(d); triangles.Add(e);
+                    triangles.Add(a); triangles.Add(b); triangles.Add(d);
+                    triangles.Add(b); triangles.Add(e); triangles.Add(d);
                 }
             }
         }

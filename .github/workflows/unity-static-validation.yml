@@ -206,18 +206,18 @@ jobs:
               "nextServerRefreshTime = Time.unscaledTime + 30f",
               "Array.Sort(availableServers",
               "server.players < server.maxPlayers",
-              "[SerializeField, Range(2, 128)] private int maxPlayers = 128",
-              'private string capacityText = "128";',
-              '"ГРАВЦІ 2–128"',
-              "requestedCapacity > 128",
-              "Кількість гравців має бути від 2 до 128.",
+              "[SerializeField, Range(2, 60)] private int maxPlayers = 60",
+              'private string capacityText = "60";',
+              '"ГРАВЦІ 2–60"',
+              "requestedCapacity > 60",
+              "Кількість гравців має бути від 2 до 60.",
               "ЗАПОВНЕНИЙ / НЕДОСТУПНИЙ",
               'api.TrimEnd(\'/\') + "/servers"',
           ])
           require(".github/workflows/unity-android-build.yml", [
-              '--max-clients=${2:-128}',
-              "Start: ./run-server.sh 7777 128",
-              "second is max clients (2-128, default 128).",
+              '--max-clients=${2:-60}',
+              "Start: ./run-server.sh 7777 60",
+              "second is max clients (2-60, default 60).",
           ])
           require("services/auth/server.mjs", [
               "maxPlayers > 128",
@@ -230,13 +230,13 @@ jobs:
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
               "[SerializeField, Range(2, 128)] private int maxPlayers = 128",
-              "Mathf.Clamp(requestedMaxPlayers, 2, 128)",
+              "Mathf.Clamp(requestedMaxPlayers, 2, 60)",
               "manager.PendingClients.ContainsKey(clientNetworkId)",
               "request.ClientNetworkId",
               "capacityAvailable = connected + pendingIncludingRequest <= maxPlayers",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/DedicatedServerAutoStart.cs", [
-              "requestedMaxPlayers = 128",
+              "requestedMaxPlayers = 60",
               "Mathf.Clamp(parsedMax, 2, 128)",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs", [
@@ -409,13 +409,13 @@ jobs:
               "networkObject.Despawn(true)",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
-              'FindProperty("targetBattlefieldPopulation").intValue = 128',
+              'FindProperty("targetBattlefieldPopulation").intValue = 60',
               'FindProperty("maxBots").intValue = 32',
               'FindProperty("fillEmptySlotsWithBots").boolValue = true',
               'FindProperty("minimumPatrolPerFaction").intValue = 4',
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
-              "Frontline bot population must adapt to a 128-player battlefield",
+              "Frontline bot population must adapt to a 60-player battlefield",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
               "terrain.worldSize = 2048;",
@@ -430,18 +430,38 @@ jobs:
               "terrainCollider.sharedMesh != terrainFilter.sharedMesh",
           ])
           require("deploy/docker-compose.yml", [
-              '${GAME_SERVER_MAX_CLIENTS:-128}',
+              "game-server-1:",
+              "game-server-2:",
+              "game-server-3:",
+              '"7777:7777/udp"',
+              '"7778:7777/udp"',
+              '"7779:7777/udp"',
+              'command: ["7777", "60"]',
+              'command: ["7777", "60"]',
           ])
           require("deploy/.env.example", [
-              "GAME_SERVER_MAX_CLIENTS=128",
+              "NR_SERVER_PUBLIC_ADDRESS=",
+              "NR_SERVER_REGISTRATION_KEY=",
           ])
           require("deploy/README.md", [
-              "The 128-player room value is an admission ceiling",
+              "three independent rooms, each capped at 60 human connections",
+              "up to 180 human player slots",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Platform/MobileLandscapeOrientationLock.cs", [
+              "Screen.autorotateToPortrait = false;",
+              "Screen.autorotateToPortraitUpsideDown = false;",
+              "Screen.orientation = ScreenOrientation.AutoRotation;",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
+              "PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;",
+              "PlayerSettings.allowedAutorotateToPortrait = false;",
+              "PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;",
+              "orientationLock.AddComponent<MobileLandscapeOrientationLock>();",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
               "Expected exactly 16 networked sector capture points.",
               "drivableVehicleCount != 22",
-              "onlineSession.MaxPlayers != 128",
+              "onlineSession.MaxPlayers != 60",
               "Android movement joystick is missing.",
               "Android right-side camera look area is missing.",
               "Android soldier action buttons are missing.",

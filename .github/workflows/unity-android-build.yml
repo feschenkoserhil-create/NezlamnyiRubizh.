@@ -391,6 +391,7 @@ jobs:
             release/NezlamnyiRubizh-FreeAssets.tar.gz
             release/RESOURCE_PACK_MANIFEST.txt
           if-no-files-found: error
+          compression-level: 0
           retention-days: 30
 
   build-android:

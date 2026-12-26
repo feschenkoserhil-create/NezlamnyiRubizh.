@@ -14,7 +14,7 @@ namespace NezlamnyiRubizh.Networking
     {
         [SerializeField] private string address = "";
         [SerializeField] private ushort port = 7777;
-        [SerializeField, Range(2, 128)] private int maxPlayers = 128;
+        [SerializeField, Range(2, 60)] private int maxPlayers = 60;
 
         public bool StartHost()
         {
@@ -56,7 +56,7 @@ namespace NezlamnyiRubizh.Networking
             port = serverPort;
         }
 
-        public void SetMaxPlayers(int requestedMaxPlayers) => maxPlayers = Mathf.Clamp(requestedMaxPlayers, 2, 128);
+        public void SetMaxPlayers(int requestedMaxPlayers) => maxPlayers = Mathf.Clamp(requestedMaxPlayers, 2, 60);
         public int MaxPlayers => maxPlayers;
         public ushort ServerPort => port;
         public int ConnectedPlayerCount => NetworkManager.Singleton != null

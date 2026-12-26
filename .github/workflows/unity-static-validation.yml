@@ -160,6 +160,10 @@ jobs:
               "NetworkTacticalNpcBrain[] patrols",
               "patrol.IsSpawned",
               "health.IsDead",
+              "AwardSectorCaptureIfChanged",
+              "AwardFactionCredits(CombatFaction.ZSU, 25)",
+              "AwardFactionCredits(CombatFaction.Occupier, 25)",
+              "AwardFactionCredits(CombatFaction.ZSU, 250)",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkAccountCosmetics.cs", [
               "public bool IsProfileLoaded => profileLoaded.Value;",
@@ -168,6 +172,8 @@ jobs:
               "TryBuyOrEquipCamouflageSuitServer",
               "ownedCamouflageSuits.Value",
               "equippedCamouflageSuit.Value",
+              "public void AwardCreditsServer(int amount)",
+              "SaveProfileServer();",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkCamouflageShop.cs", [
               "account.IsProfileLoaded",

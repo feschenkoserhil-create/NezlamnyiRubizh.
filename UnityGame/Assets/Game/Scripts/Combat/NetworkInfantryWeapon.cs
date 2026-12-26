@@ -339,6 +339,7 @@ namespace NezlamnyiRubizh.Combat
             }
 
             PresentShotRpc(origin, shotEnd);
+            NetworkTacticalNpcBrain.BroadcastNoise(origin, weaponClass == InfantryWeaponClass.Shotgun ? 1.8f : 1f);
             return true;
         }
 

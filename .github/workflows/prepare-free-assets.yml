@@ -8,6 +8,10 @@ on:
     paths:
       - ".github/workflows/prepare-free-assets.yml"
 
+concurrency:
+  group: nezlamnyi-android-assets-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

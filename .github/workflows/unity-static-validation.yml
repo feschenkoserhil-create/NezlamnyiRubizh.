@@ -7,6 +7,8 @@ on:
       - unity-3d-foundation
     paths:
       - 'UnityGame/**'
+      - 'services/auth/**'
+      - 'deploy/**'
       - '.github/workflows/unity-static-validation.yml'
 
 permissions:
@@ -48,6 +50,17 @@ jobs:
           test -d UnityGame/Assets/Game/Scripts
           test -d UnityGame/Assets/Editor
 
+      - name: Validate account API JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check services/auth/server.mjs
+          test -s services/auth/Dockerfile
+          test -s deploy/docker-compose.yml
+          test -s deploy/.env.example
+          test -s deploy/server/Dockerfile
+          echo "PASS: auth API syntax and dedicated-server deployment files are present"
+
       - name: Parse all C# source files
         shell: bash
         run: |
@@ -82,6 +95,7 @@ jobs:
           set -euo pipefail
           for file in \
             UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs \
+            UnityGame/Assets/Game/Scripts/Accounts/AccountAuthController.cs \
             UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs \
             UnityGame/Assets/Game/Scripts/Networking/NetworkPlayerSpawnCoordinator.cs \
             UnityGame/Assets/Game/Scripts/Player/NetworkFactionSelection.cs \

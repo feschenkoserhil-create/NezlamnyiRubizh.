@@ -2,6 +2,7 @@
 using UnityEditor;
 using UnityEngine;
 using Unity.Netcode;
+using UnityEngine.Rendering;
 using Unity.Netcode.Components;
 using UnityEngine.AI;
 using NezlamnyiRubizh.AI;
@@ -85,6 +86,10 @@ namespace NezlamnyiRubizh.EditorTools
                 animator.applyRootMotion = false;
             }
 
+            Material[] factionUniforms = FactionUniformMaterialBuilder.BuildAll();
+            ApplyFactionUniform(model, faction, factionUniforms);
+            BuildFactionEquipment(model.transform, animator, faction);
+
             Transform rightHand = animator.isHuman
                 ? animator.GetBoneTransform(HumanBodyBones.RightHand)
                 : FindNamedBone(model.transform, "hand_r", "righthand", "hand.r", "mixamorig:righthand");
@@ -123,6 +128,189 @@ namespace NezlamnyiRubizh.EditorTools
             if (saved == null)
                 throw new System.InvalidOperationException("Failed to save tactical NPC prefab: " + path);
             return saved;
+        }
+
+        private static void ApplyFactionUniform(GameObject model, CombatFaction faction,
+            Material[] factionUniforms)
+        {
+            if (model == null || factionUniforms == null || factionUniforms.Length < 4) return;
+            Material selected = faction == CombatFaction.ZSU ? factionUniforms[0] : factionUniforms[2];
+            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
+            {
+                Material[] materials = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    Material original = materials[i];
+                    if (original == null) continue;
+                    string name = original.name.ToLowerInvariant();
+                    bool uniformSlot = name.Contains("camo") || name.Contains("uniform") ||
+                        name.Contains("shirt") || name.Contains("jacket") ||
+                        name.Contains("pants") || name.Contains("trousers") ||
+                        name.Contains("field") || name.Contains("cloth") ||
+                        name.Contains("dress_olive") || name.Contains("shirt_khaki");
+                    if (!uniformSlot) continue;
+                    materials[i] = selected;
+                    changed = true;
+                }
+                if (changed) renderer.sharedMaterials = materials;
+            }
+        }
+
+        private static void BuildFactionEquipment(Transform model, Animator animator, CombatFaction faction)
+        {
+            if (model == null || animator == null) return;
+            Transform head = GetHumanoidBone(model, animator, HumanBodyBones.Head,
+                "head", "mixamorig:head");
+            Transform chest = GetHumanoidBone(model, animator, HumanBodyBones.Chest,
+                "chest", "spine2", "mixamorig:spine2");
+            if (chest == null)
+                chest = GetHumanoidBone(model, animator, HumanBodyBones.Spine,
+                    "spine", "mixamorig:spine");
+            Transform spine = GetHumanoidBone(model, animator, HumanBodyBones.Spine,
+                "spine", "mixamorig:spine");
+            Transform leftArm = GetHumanoidBone(model, animator, HumanBodyBones.LeftUpperArm,
+                "upperarm_l", "leftarm", "mixamorig:leftarm");
+            Transform rightArm = GetHumanoidBone(model, animator, HumanBodyBones.RightUpperArm,
+                "upperarm_r", "rightarm", "mixamorig:rightarm");
+            Transform leftHand = GetHumanoidBone(model, animator, HumanBodyBones.LeftHand,
+                "hand_l", "lefthand", "mixamorig:lefthand");
+            Transform rightHand = GetHumanoidBone(model, animator, HumanBodyBones.RightHand,
+                "hand_r", "righthand", "mixamorig:righthand");
+            Transform leftLeg = GetHumanoidBone(model, animator, HumanBodyBones.LeftLowerLeg,
+                "calf_l", "lowerleg_l", "leftleg");
+            Transform rightLeg = GetHumanoidBone(model, animator, HumanBodyBones.RightLowerLeg,
+                "calf_r", "lowerleg_r", "rightleg");
+            Transform leftFoot = GetHumanoidBone(model, animator, HumanBodyBones.LeftFoot,
+                "foot_l", "leftfoot");
+            Transform rightFoot = GetHumanoidBone(model, animator, HumanBodyBones.RightFoot,
+                "foot_r", "rightfoot");
+
+            Material helmet = EquipmentMaterial("NPC_Helmet_Matte_Olive", new Color(0.105f, 0.135f, 0.105f), 0.12f, 0.32f);
+            Material carrier = EquipmentMaterial("NPC_PlateCarrier_RangerGreen", new Color(0.16f, 0.19f, 0.14f), 0.04f, 0.3f);
+            Material pouch = EquipmentMaterial("NPC_MagPouch_OliveDrab", new Color(0.22f, 0.24f, 0.17f), 0.02f, 0.27f);
+            Material webbing = EquipmentMaterial("NPC_Webbing_DarkOlive", new Color(0.085f, 0.105f, 0.075f), 0.02f, 0.24f);
+            Material boot = EquipmentMaterial("NPC_Boot_RubberLeather", new Color(0.045f, 0.052f, 0.044f), 0.08f, 0.28f);
+            Material radio = EquipmentMaterial("NPC_Radio_Housing", new Color(0.035f, 0.045f, 0.038f), 0.18f, 0.34f);
+            Material patch = EquipmentMaterial("NPC_UnitPatch", faction == CombatFaction.ZSU
+                ? new Color(0.07f, 0.19f, 0.13f) : new Color(0.16f, 0.045f, 0.04f), 0.02f, 0.3f);
+
+            AddEquipmentPart(head, "BALLISTIC_HELMET_SHELL", PrimitiveType.Sphere,
+                new Vector3(0f, 0.055f, 0f), Vector3.zero, new Vector3(0.235f, 0.16f, 0.26f), helmet);
+            AddEquipmentPart(head, "HELMET_FRONT_BRIM", PrimitiveType.Capsule,
+                new Vector3(0f, -0.005f, 0.12f), new Vector3(90f, 0f, 0f),
+                new Vector3(0.19f, 0.035f, 0.07f), webbing);
+            AddEquipmentPart(head, "HELMET_LEFT_EARCUP", PrimitiveType.Sphere,
+                new Vector3(-0.205f, -0.01f, 0f), Vector3.zero, new Vector3(0.055f, 0.09f, 0.08f), radio);
+            AddEquipmentPart(head, "HELMET_RIGHT_EARCUP", PrimitiveType.Sphere,
+                new Vector3(0.205f, -0.01f, 0f), Vector3.zero, new Vector3(0.055f, 0.09f, 0.08f), radio);
+
+            AddEquipmentPart(chest, "PLATE_CARRIER_FRONT", PrimitiveType.Capsule,
+                new Vector3(0f, -0.005f, 0.075f), Vector3.zero,
+                new Vector3(0.30f, 0.34f, 0.18f), carrier);
+            AddEquipmentPart(spine, "ASSAULT_BACKPACK", PrimitiveType.Capsule,
+                new Vector3(0f, 0.02f, -0.17f), Vector3.zero,
+                new Vector3(0.25f, 0.34f, 0.17f), webbing);
+            for (int i = 0; i < 3; i++)
+                AddEquipmentPart(chest, "RIFLE_MAG_POUCH_" + (i + 1), PrimitiveType.Capsule,
+                    new Vector3(-0.12f + i * 0.12f, -0.055f, 0.17f), Vector3.zero,
+                    new Vector3(0.065f, 0.115f, 0.06f), pouch);
+            AddEquipmentPart(chest, "RADIO_HOUSING", PrimitiveType.Cube,
+                new Vector3(-0.19f, 0.14f, 0.09f), Vector3.zero,
+                new Vector3(0.075f, 0.14f, 0.065f), radio);
+            AddEquipmentPart(chest, "RADIO_ANTENNA", PrimitiveType.Cylinder,
+                new Vector3(-0.2f, 0.25f, 0.09f), new Vector3(0f, 0f, -8f),
+                new Vector3(0.008f, 0.095f, 0.008f), webbing);
+
+            AddEquipmentPart(leftArm, "SHOULDER_UNIT_PATCH", PrimitiveType.Cube,
+                new Vector3(0f, 0.095f, 0.07f), new Vector3(0f, 0f, -8f),
+                new Vector3(0.12f, 0.075f, 0.025f), patch);
+            AddEquipmentPart(rightArm, "SHOULDER_PROTECTOR_R", PrimitiveType.Sphere,
+                new Vector3(0f, 0.07f, 0f), Vector3.zero,
+                new Vector3(0.13f, 0.16f, 0.12f), carrier);
+            AddEquipmentPart(leftArm, "SHOULDER_PROTECTOR_L", PrimitiveType.Sphere,
+                new Vector3(0f, 0.07f, 0f), Vector3.zero,
+                new Vector3(0.13f, 0.16f, 0.12f), carrier);
+
+            if (faction == CombatFaction.ZSU)
+            {
+                AddFactionBand(leftArm, "ZSU_BLUE_TAPE", new Color(0.035f, 0.18f, 0.62f), 0.015f);
+                AddFactionBand(leftArm, "ZSU_YELLOW_TAPE", new Color(0.94f, 0.72f, 0.08f), -0.02f);
+                AddFactionBand(leftArm, "ZSU_GREEN_TAPE", new Color(0.12f, 0.36f, 0.18f), -0.055f);
+            }
+            else
+            {
+                AddFactionBand(leftArm, "OCCUPIER_RED_TAPE", new Color(0.62f, 0.035f, 0.025f), 0.015f);
+                AddFactionBand(leftArm, "OCCUPIER_WHITE_TAPE", new Color(0.82f, 0.82f, 0.76f), -0.025f);
+            }
+
+            AddEquipmentPart(leftHand, "TACTICAL_GLOVE_L", PrimitiveType.Capsule,
+                Vector3.zero, new Vector3(0f, 0f, 90f), new Vector3(0.055f, 0.105f, 0.055f), webbing);
+            AddEquipmentPart(rightHand, "TACTICAL_GLOVE_R", PrimitiveType.Capsule,
+                Vector3.zero, new Vector3(0f, 0f, 90f), new Vector3(0.055f, 0.105f, 0.055f), webbing);
+            AddEquipmentPart(leftLeg, "KNEE_PAD_L", PrimitiveType.Sphere,
+                new Vector3(0f, -0.04f, 0.055f), Vector3.zero, new Vector3(0.13f, 0.15f, 0.075f), carrier);
+            AddEquipmentPart(rightLeg, "KNEE_PAD_R", PrimitiveType.Sphere,
+                new Vector3(0f, -0.04f, 0.055f), Vector3.zero, new Vector3(0.13f, 0.15f, 0.075f), carrier);
+            AddEquipmentPart(leftFoot, "COMBAT_BOOT_L", PrimitiveType.Capsule,
+                new Vector3(0f, -0.015f, 0.05f), new Vector3(90f, 0f, 0f),
+                new Vector3(0.095f, 0.16f, 0.095f), boot);
+            AddEquipmentPart(rightFoot, "COMBAT_BOOT_R", PrimitiveType.Capsule,
+                new Vector3(0f, -0.015f, 0.05f), new Vector3(90f, 0f, 0f),
+                new Vector3(0.095f, 0.16f, 0.095f), boot);
+        }
+
+        private static Transform GetHumanoidBone(Transform root, Animator animator,
+            HumanBodyBones humanoidBone, params string[] fallbackNames)
+        {
+            if (animator != null && animator.isHuman)
+            {
+                Transform bone = animator.GetBoneTransform(humanoidBone);
+                if (bone != null) return bone;
+            }
+            return FindNamedBone(root, fallbackNames);
+        }
+
+        private static Material EquipmentMaterial(string name, Color color, float metallic, float smoothness)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            Material material = new Material(shader) { name = name };
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+            if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
+            return material;
+        }
+
+        private static GameObject AddEquipmentPart(Transform parent, string name, PrimitiveType shape,
+            Vector3 localPosition, Vector3 localEuler, Vector3 localScale, Material material)
+        {
+            if (parent == null) return null;
+            GameObject part = GameObject.CreatePrimitive(shape);
+            part.name = name;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localRotation = Quaternion.Euler(localEuler);
+            part.transform.localScale = localScale;
+            Collider collider = part.GetComponent<Collider>();
+            if (collider != null) Object.DestroyImmediate(collider);
+            Renderer renderer = part.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                renderer.sharedMaterial = material;
+                renderer.shadowCastingMode = ShadowCastingMode.On;
+                renderer.receiveShadows = true;
+            }
+            return part;
+        }
+
+        private static void AddFactionBand(Transform arm, string name, Color color, float localY)
+        {
+            Material band = EquipmentMaterial(name + "_MATERIAL", color, 0.02f, 0.24f);
+            AddEquipmentPart(arm, name, PrimitiveType.Cylinder,
+                new Vector3(0f, localY, 0f), Vector3.zero,
+                new Vector3(0.092f, 0.018f, 0.092f), band);
         }
 
         private static Transform FindNamedBone(Transform root, params string[] acceptedNames)

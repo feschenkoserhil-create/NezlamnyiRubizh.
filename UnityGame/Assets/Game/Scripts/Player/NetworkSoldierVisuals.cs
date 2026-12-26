@@ -163,7 +163,12 @@ namespace NezlamnyiRubizh.Player
             }
             if (camouflageShop == null) camouflageShop = GetComponent<NetworkCamouflageShop>();
             if (camouflageShop != null) camouflageShop.EquippedSuitChanged += OnCamouflageSuitChanged;
-            if (accountCosmetics != null) accountCosmetics.EquippedHairChanged += OnFacialHairChanged;
+            if (accountCosmetics == null) accountCosmetics = GetComponent<NetworkAccountCosmetics>();
+            if (accountCosmetics != null)
+            {
+                accountCosmetics.EquippedHairChanged += OnFacialHairChanged;
+                accountCosmetics.EquippedCamouflageSuitChanged += OnAccountCamouflageSuitChanged;
+            }
             replicatedMoveSpeed.OnValueChanged += OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged += OnReplicatedGroundedChanged;
             replicatedStance.OnValueChanged += OnReplicatedStanceChanged;
@@ -183,7 +188,11 @@ namespace NezlamnyiRubizh.Player
                 health.Revived -= OnSoldierRevived;
             }
             if (camouflageShop != null) camouflageShop.EquippedSuitChanged -= OnCamouflageSuitChanged;
-            if (accountCosmetics != null) accountCosmetics.EquippedHairChanged -= OnFacialHairChanged;
+            if (accountCosmetics != null)
+            {
+                accountCosmetics.EquippedHairChanged -= OnFacialHairChanged;
+                accountCosmetics.EquippedCamouflageSuitChanged -= OnAccountCamouflageSuitChanged;
+            }
             replicatedMoveSpeed.OnValueChanged -= OnReplicatedAnimationChanged;
             replicatedGrounded.OnValueChanged -= OnReplicatedGroundedChanged;
             replicatedStance.OnValueChanged -= OnReplicatedStanceChanged;
@@ -237,6 +246,10 @@ namespace NezlamnyiRubizh.Player
         }
         private void OnFacialHairChanged(byte selected) => ApplyFacialHair(selected);
         private void OnCamouflageSuitChanged(byte selected)
+        {
+            if (camouflageVisual != null) camouflageVisual.SetSuit(selected);
+        }
+        private void OnAccountCamouflageSuitChanged(byte selected)
         {
             if (camouflageVisual != null) camouflageVisual.SetSuit(selected);
         }
@@ -1506,7 +1519,10 @@ namespace NezlamnyiRubizh.Player
             activeVisual.name = "SoldierVisual_" + factionIdentity.Faction + "_" + BodyType;
             camouflageVisual = activeVisual.GetComponent<CamouflageSuitVisual>();
             if (camouflageVisual == null) camouflageVisual = activeVisual.AddComponent<CamouflageSuitVisual>();
-            if (camouflageShop != null) camouflageVisual.SetSuit((byte)camouflageShop.EquippedSuit);
+            if (accountCosmetics != null && accountCosmetics.IsProfileLoaded)
+                camouflageVisual.SetSuit(accountCosmetics.EquippedCamouflageSuit);
+            else if (camouflageShop != null)
+                camouflageVisual.SetSuit((byte)camouflageShop.EquippedSuit);
             activeVisual.transform.localPosition = localPosition;
             activeVisual.transform.localRotation = Quaternion.Euler(localEulerAngles);
             displayedLean = 0f;

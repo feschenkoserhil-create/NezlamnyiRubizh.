@@ -115,6 +115,8 @@ jobs:
             UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs \
             UnityGame/Assets/Game/Scripts/Combat/NetworkInfantryWeapon.cs \
             UnityGame/Assets/Game/Scripts/Vehicles/NetworkVehicleController.cs \
+            UnityGame/Assets/Game/Scripts/Player/SoldierFootstepAudio.cs \
+            UnityGame/Assets/Game/Scripts/Combat/SpatialCombatAudio.cs \
             UnityGame/Assets/Game/Scripts/World/TacticalWorldGenerator.cs \
             UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs \
             UnityGame/Assets/Game/Editor/TacticalTerrainSurfaceBuilder.cs; do
@@ -245,6 +247,33 @@ jobs:
               "replicatedBrakeLamp.OnValueChanged -= OnReplicatedLampChanged;",
               "replicatedReverseLamp.OnValueChanged -= OnReplicatedLampChanged;",
               "vehicleAudio.SetEngineRunning(false);",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/SoldierFootstepAudio.cs", [
+              "Resources.LoadAll<AudioClip>(\"CombatAudio/Footsteps/Sand\")",
+              "Resources.LoadAll<AudioClip>(\"CombatAudio/Footsteps/Stone\")",
+              "visuals.ReplicatedMoveSpeed",
+              "visuals.ReplicatedGrounded",
+              "AudioSource",
+              "spatialBlend = 1f",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Combat/SpatialCombatAudio.cs", [
+              "Resources.LoadAll<AudioClip>(\"CombatAudio/AK47\")",
+              "Resources.LoadAll<AudioClip>(\"CombatAudio/DMR\")",
+              "Resources.LoadAll<AudioClip>(\"CombatAudio/Shotgun\")",
+              "Resources.LoadAll<AudioClip>(\"CombatAudio/Pistol\")",
+              "PlayWeaponReport",
+              "source.spatialBlend = 1f;",
+          ])
+          require("UnityGame/Assets/Game/Editor/NetworkPlayerPrefabBuilder.cs", [
+              "root.AddComponent<SoldierFootstepAudio>();",
+              "AudioClipLoadType.CompressedInMemory",
+              "AudioCompressionFormat.Vorbis",
+              "AudioSampleRateSetting.OptimizeSampleRate",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
+              "Check<SoldierFootstepAudio>(prefab, errors);",
+              "Recorded CC0 weapon audio is incomplete",
+              "Recorded CC0 soldier footstep audio is incomplete",
           ])
           require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcBrain.cs", [
               "private float deadBodyLifetime = 8f",
@@ -399,9 +428,14 @@ jobs:
               "NezlamnyiRubizh-ModelsPack.tar.gz",
               "NezlamnyiRubizh-TexturesPack.tar.gz",
               "NezlamnyiRubizh-AnimationsPack.tar.gz",
+              "NezlamnyiRubizh-AudioPack.tar.gz",
               "NezlamnyiRubizh-Models-Pack",
               "NezlamnyiRubizh-Textures-Pack",
               "NezlamnyiRubizh-Animations-Pack",
+              "NezlamnyiRubizh-Audio-Pack",
+              "fps-asset-kit",
+              "a19b7458a593598211c95ec46ef4eb4b6d1f94d7",
+              "CC0 public domain",
           ])
           print("PASS: ZSU default, 128-player admission target, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–27 GB resource-pack ceiling are guarded.")
           PY

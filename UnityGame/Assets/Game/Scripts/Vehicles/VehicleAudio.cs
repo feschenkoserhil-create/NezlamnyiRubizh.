@@ -18,7 +18,22 @@ namespace NezlamnyiRubizh.Vehicles
             if (engine != null)
             {
                 engine.playOnAwake = false;
+                engine.spatialBlend = 1f;
+                engine.spatialize = true;
+                engine.dopplerLevel = 0.2f;
+                engine.minDistance = 8f;
+                engine.maxDistance = 650f;
+                engine.rolloffMode = AudioRolloffMode.Logarithmic;
                 engine.Stop();
+            }
+            if (horn != null)
+            {
+                horn.playOnAwake = false;
+                horn.spatialBlend = 1f;
+                horn.spatialize = true;
+                horn.minDistance = 12f;
+                horn.maxDistance = 900f;
+                horn.rolloffMode = AudioRolloffMode.Logarithmic;
             }
         }
 

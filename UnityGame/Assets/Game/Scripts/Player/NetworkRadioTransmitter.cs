@@ -7,8 +7,8 @@ namespace NezlamnyiRubizh.Player
 {
     /// <summary>
     /// Networked push-to-talk state. Tap to request transmit, tap again to stop.
-    /// This synchronizes radio state only; it does not encode or transport voice audio.
-    /// Connect onTransmitStarted/onTransmitStopped to a separately configured voice service.
+    /// NetworkRadioVoiceTransport reads this authoritative state and carries live
+    /// faction-only microphone audio while transmission is active.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public sealed class NetworkRadioTransmitter : NetworkBehaviour

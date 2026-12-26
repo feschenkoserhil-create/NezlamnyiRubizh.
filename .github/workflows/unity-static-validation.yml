@@ -133,6 +133,23 @@ jobs:
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
               "Mathf.Clamp(requestedMaxPlayers, 2, 100)",
           ])
+          require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcPopulationDirector.cs", [
+              "targetBattlefieldPopulation = 100",
+              "maxBots = 32",
+              "fillEmptySlotsWithBots = true",
+              "minimumPatrolPerFaction = 4",
+              "CalculateBotTargets",
+              "manager.ConnectedClientsIds.Count == 0",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
+              'FindProperty("targetBattlefieldPopulation").intValue = 100',
+              'FindProperty("maxBots").intValue = 32',
+              'FindProperty("fillEmptySlotsWithBots").boolValue = true',
+              'FindProperty("minimumPatrolPerFaction").intValue = 4',
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
+              "Frontline bot population must adapt to a 100-player battlefield",
+          ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
               "terrain.worldSize = 2048;",
               "terrain.resolution = 256;",

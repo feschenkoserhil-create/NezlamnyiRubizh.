@@ -170,13 +170,33 @@ namespace NezlamnyiRubizh.Items
             if (hand == null) hand = visualRoot;
             if (cigaretteVisual == null)
             {
-                cigaretteVisual = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                cigaretteVisual.name = "CIGARETTE_VISUAL";
+                // Build a recognisable three-part cigarette instead of a featureless
+                // grey cylinder: white paper, tan filter and a small glowing ember.
+                cigaretteVisual = new GameObject("CIGARETTE_VISUAL");
                 cigaretteVisual.transform.SetParent(hand, false);
                 cigaretteVisual.transform.localPosition = new Vector3(0.035f, 0.015f, 0.07f);
                 cigaretteVisual.transform.localRotation = Quaternion.Euler(90f, 0f, 18f);
-                cigaretteVisual.transform.localScale = new Vector3(0.006f, 0.045f, 0.006f);
-                RemoveCollider(cigaretteVisual);
+                cigaretteVisual.transform.localScale = Vector3.one;
+
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                Material paper = new Material(shader) { name = "Cigarette_Paper_OffWhite" };
+                paper.color = new Color(0.88f, 0.86f, 0.79f);
+                Material filter = new Material(shader) { name = "Cigarette_Filter_Tan" };
+                filter.color = new Color(0.55f, 0.31f, 0.13f);
+                Material ember = new Material(shader) { name = "Cigarette_Ember" };
+                ember.color = new Color(1f, 0.19f, 0.035f);
+                if (ember.HasProperty("_EmissionColor"))
+                {
+                    ember.EnableKeyword("_EMISSION");
+                    ember.SetColor("_EmissionColor", new Color(1f, 0.055f, 0.008f) * 1.8f);
+                }
+
+                CreateCigaretteSegment(cigaretteVisual.transform, "PAPER", paper,
+                    new Vector3(0f, 0f, 0.038f), new Vector3(0.0028f, 0.030f, 0.0028f));
+                CreateCigaretteSegment(cigaretteVisual.transform, "FILTER", filter,
+                    new Vector3(0f, 0f, 0.008f), new Vector3(0.0030f, 0.009f, 0.0030f));
+                CreateCigaretteSegment(cigaretteVisual.transform, "EMBER", ember,
+                    new Vector3(0f, 0f, 0.069f), new Vector3(0.0027f, 0.0022f, 0.0027f));
                 cigaretteVisual.SetActive(false);
             }
             if (drinkVisual == null)
@@ -197,6 +217,20 @@ namespace NezlamnyiRubizh.Items
                 RemoveCollider(drinkVisual);
                 drinkVisual.SetActive(false);
             }
+        }
+
+        private static void CreateCigaretteSegment(Transform parent, string segmentName,
+            Material material, Vector3 localPosition, Vector3 localScale)
+        {
+            GameObject segment = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            segment.name = segmentName;
+            segment.transform.SetParent(parent, false);
+            segment.transform.localPosition = localPosition;
+            segment.transform.localRotation = Quaternion.identity;
+            segment.transform.localScale = localScale;
+            Renderer renderer = segment.GetComponent<Renderer>();
+            if (renderer != null) renderer.sharedMaterial = material;
+            RemoveCollider(segment);
         }
 
         private static void RemoveCollider(GameObject go)

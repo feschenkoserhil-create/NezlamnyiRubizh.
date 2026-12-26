@@ -16,6 +16,7 @@ on:
       - 'UnityGame/Assets/Game/Textures/**'
       - 'UnityGame/Assets/Game/Animations/**'
       - 'UnityGame/Assets/Game/Scripts/**'
+      - 'UnityGame/Tools/**'
       - 'UnityGame/Assets/Plugins/Android/**'
 
 concurrency:
@@ -462,6 +463,7 @@ jobs:
           path: |
             release/NezlamnyiRubizh-AnimationsPack.tar.gz
             release/RESOURCE_PACK_MANIFEST.txt
+            release/RESOURCE_PACK_MANIFEST.json
           if-no-files-found: error
           compression-level: 0
           retention-days: 90

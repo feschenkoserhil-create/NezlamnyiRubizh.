@@ -7,6 +7,32 @@ using System.Collections;
 using UnityEngine.Networking;
 using NezlamnyiRubizh.Accounts;
 
+namespace NezlamnyiRubizh.Accounts
+{
+    /// <summary>Temporary server-only mapping from NGO connection IDs to verified JWTs.</summary>
+    public static class AccountSessionTokenRegistry
+    {
+        private static readonly System.Collections.Generic.Dictionary<ulong, string> Tokens =
+            new System.Collections.Generic.Dictionary<ulong, string>();
+        private static readonly object Sync = new object();
+
+        public static void Set(ulong clientId, string token)
+        {
+            lock (Sync) Tokens[clientId] = token ?? "";
+        }
+
+        public static bool TryGet(ulong clientId, out string token)
+        {
+            lock (Sync) return Tokens.TryGetValue(clientId, out token);
+        }
+
+        public static void Remove(ulong clientId)
+        {
+            lock (Sync) Tokens.Remove(clientId);
+        }
+    }
+}
+
 namespace NezlamnyiRubizh.Networking
 {
     /// <summary>Online-only session entry point for listen-host, dedicated server and remote client.</summary>
@@ -67,6 +93,8 @@ namespace NezlamnyiRubizh.Networking
             manager.NetworkConfig.ConnectionApproval = true;
             manager.ConnectionApprovalCallback -= ApproveConnection;
             manager.ConnectionApprovalCallback += ApproveConnection;
+            manager.OnClientDisconnectCallback -= HandleClientDisconnected;
+            manager.OnClientDisconnectCallback += HandleClientDisconnected;
         }
 
         private void ApproveConnection(NetworkManager.ConnectionApprovalRequest request,
@@ -132,8 +160,16 @@ namespace NezlamnyiRubizh.Networking
                 else if (!capacityAvailable)
                     response.Reason = "Сервер заповнений. Спробуйте іншу кімнату.";
                 else
+                {
+                    AccountSessionTokenRegistry.Set(clientNetworkId, token);
                     Debug.Log("[OnlineAuth] Authenticated online player: " + result.userId);
+                }
             }
+        }
+
+        private void HandleClientDisconnected(ulong clientId)
+        {
+            AccountSessionTokenRegistry.Remove(clientId);
         }
 
         private static void Reject(NetworkManager.ConnectionApprovalResponse response, string reason)
@@ -173,7 +209,11 @@ namespace NezlamnyiRubizh.Networking
         private void OnDestroy()
         {
             NetworkManager manager = NetworkManager.Singleton;
-            if (manager != null) manager.ConnectionApprovalCallback -= ApproveConnection;
+            if (manager != null)
+            {
+                manager.ConnectionApprovalCallback -= ApproveConnection;
+                manager.OnClientDisconnectCallback -= HandleClientDisconnected;
+            }
         }
     }
 }

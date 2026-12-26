@@ -106,7 +106,8 @@ jobs:
             UnityGame/Assets/Game/Scripts/Combat/NetworkInfantryWeapon.cs \
             UnityGame/Assets/Game/Scripts/Vehicles/NetworkVehicleController.cs \
             UnityGame/Assets/Game/Scripts/World/TacticalWorldGenerator.cs \
-            UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs \\\n            UnityGame/Assets/Game/Editor/TacticalTerrainSurfaceBuilder.cs; do
+            UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs \
+            UnityGame/Assets/Game/Editor/TacticalTerrainSurfaceBuilder.cs; do
             test -s "$file" || { echo "::error::Missing core game system: $file"; exit 1; }
           done
           echo "PASS: multiplayer, faction, soldier, combat, vehicle and tactical-world source files exist"

@@ -13,6 +13,7 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private WeaponTouchAction action;
         [SerializeField] private WeaponInputBridge weaponInput;
         private bool pressed;
+        private int activePointerId = int.MinValue;
 
         private void Awake() => ResolveWeaponInput();
 
@@ -33,20 +34,29 @@ namespace NezlamnyiRubizh.Player
 
         public void OnPointerDown(PointerEventData eventData)
         {
+            if (pressed) return;
             ResolveWeaponInput();
             if (action != WeaponTouchAction.Fire || weaponInput == null) return;
             pressed = true;
+            activePointerId = eventData.pointerId;
             weaponInput.SetFire(true);
         }
 
-        public void OnPointerUp(PointerEventData eventData) => ReleaseFire();
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            if (eventData.pointerId == activePointerId) ReleaseFire();
+        }
 
-        public void OnPointerExit(PointerEventData eventData) => ReleaseFire();
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            if (eventData.pointerId == activePointerId) ReleaseFire();
+        }
 
         private void ReleaseFire()
         {
             if (!pressed) return;
             pressed = false;
+            activePointerId = int.MinValue;
             if (weaponInput != null) weaponInput.SetFire(false);
         }
 

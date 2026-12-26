@@ -141,7 +141,7 @@ function tickBots(now){
    if(now>=bot.respawnAt){bot.health=100;bot.alive=true;const spawn=findSpawnPosition(bot.faction,bot.id);bot.x=spawn.x;bot.z=spawn.z;const magazine=weapons[bot.weapon]?.magazine??30;bot.ammo=magazine;bot.reserveAmmo=magazine*3;bot.ammoByWeapon[bot.weapon]=bot.ammo;bot.reserveByWeapon[bot.weapon]=bot.reserveAmmo;bot.lastSupport=0;bot.lastReloadAt=0;bot.pathSide=undefined;bot.stuckTicks=0;}
    continue;
   }
-  const deltaSeconds=Math.min(.5,Math.max(.1,(now-(bot.lastThinkAt||now-1000))/1000));bot.lastThinkAt=now;
+  const deltaSeconds=Math.min(.5,Math.max(.1,(now-(bot.lastThinkAt||now-1000))/1000));bot.lastThinkAt=now;bot.aiTicks=(bot.aiTicks||0)+1;
   let supportTarget=null;
   if(bot.role==="medic"){
    const wounded=allPlayers().filter(p=>p.alive&&p.faction===bot.faction&&p.id!==bot.id&&!assignedMedicTargets.has(p.id)&&p.health<=75&&now-(p.lastBotHeal||0)>=12000).sort((a,b)=>(a.health-b.health)||(Math.hypot(a.x-bot.x,a.z-bot.z)-Math.hypot(b.x-bot.x,b.z-bot.z)))[0];
@@ -185,7 +185,7 @@ function tickBots(now){
    if(!bot.coverUntil||now>=bot.coverUntil||!bot.coverTarget){bot.coverTarget=findCoverPosition(bot,bot.lastAttackerX,bot.lastAttackerZ);bot.coverUntil=now+2200;}
    if(bot.coverTarget){targetX=bot.coverTarget.x;targetZ=bot.coverTarget.z;}
   }else{bot.coverTarget=null;bot.coverUntil=0;}
-  const dx=targetX-bot.x,dz=targetZ-bot.z,distance=Math.hypot(dx,dz);
+  const dx=targetX-bot.x,dz=targetZ-bot.z,distance=Math.hypot(dx,dz);bot.aiTargetX=targetX;bot.aiTargetZ=targetZ;bot.aiDistance=distance;
   if(distance>18)moveBotToward(bot,targetX,targetZ,distance,deltaSeconds);
   else if(distance>.1)bot.yaw=Math.atan2(dx,dz);
   if(enemy&&distance<38){

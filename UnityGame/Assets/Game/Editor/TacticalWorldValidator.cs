@@ -103,6 +103,55 @@ namespace NezlamnyiRubizh.EditorTools
                     errors.Add("Cinematic vignette override is missing or inactive.");
             }
 
+            // The two combat factions must have real rigged, armed, networked NPC prefabs.
+            NezlamnyiRubizh.AI.NetworkTacticalNpcPopulationDirector npcDirector =
+                Object.FindFirstObjectByType<NezlamnyiRubizh.AI.NetworkTacticalNpcPopulationDirector>();
+            if (npcDirector == null)
+                errors.Add("Server tactical NPC population director is missing from the playable scene.");
+            else
+            {
+                SerializedObject npcSettings = new SerializedObject(npcDirector);
+                SerializedProperty npcPrefabs = npcSettings.FindProperty("factionPrefabs");
+                if (npcPrefabs == null || npcPrefabs.arraySize != 2)
+                    errors.Add("Exactly two tactical NPC prefabs (ZSU and occupier) must be registered.");
+                else
+                {
+                    for (int i = 0; i < npcPrefabs.arraySize; i++)
+                    {
+                        NetworkObject npcPrefab = npcPrefabs.GetArrayElementAtIndex(i).objectReferenceValue as NetworkObject;
+                        string factionLabel = i == 0 ? "ZSU" : "occupier";
+                        if (npcPrefab == null)
+                        {
+                            errors.Add("Tactical " + factionLabel + " NPC prefab reference is missing.");
+                            continue;
+                        }
+                        if (npcPrefab.GetComponent<FactionIdentity>() == null ||
+                            npcPrefab.GetComponent<CombatHealth>() == null ||
+                            npcPrefab.GetComponent<NetworkInfantryWeapon>() == null ||
+                            npcPrefab.GetComponent<NezlamnyiRubizh.AI.NetworkTacticalNpcBrain>() == null ||
+                            npcPrefab.GetComponent<UnityEngine.AI.NavMeshAgent>() == null)
+                            errors.Add("Tactical " + factionLabel + " NPC is missing a required network/combat/AI component.");
+                        FactionIdentity npcFaction = npcPrefab.GetComponent<FactionIdentity>();
+                        if (npcFaction != null && npcFaction.Faction !=
+                            (i == 0 ? CombatFaction.ZSU : CombatFaction.Occupier))
+                            errors.Add("Tactical NPC prefab faction assignment is incorrect for " + factionLabel + ".");
+                        Animator npcAnimator = npcPrefab.GetComponentInChildren<Animator>(true);
+                        if (npcAnimator == null || npcAnimator.runtimeAnimatorController == null)
+                            errors.Add("Tactical " + factionLabel + " NPC has no locomotion Animator Controller.");
+                        if (npcPrefab.GetComponentInChildren<Renderer>(true) == null)
+                            errors.Add("Tactical " + factionLabel + " NPC has no visible 3D soldier model.");
+                        Transform rifle = npcPrefab.transform.Find("RIGGED_SOLDIER_VISUAL");
+                        if (rifle == null || rifle.Find("RIFLE_VISUAL") == null)
+                            errors.Add("Tactical " + factionLabel + " NPC has no attached 3D rifle visual.");
+                    }
+                }
+                SerializedProperty zsuPoints = npcSettings.FindProperty("zsuSpawnPoints");
+                SerializedProperty occupierPoints = npcSettings.FindProperty("occupierSpawnPoints");
+                if (zsuPoints == null || zsuPoints.arraySize != 3 ||
+                    occupierPoints == null || occupierPoints.arraySize != 3)
+                    errors.Add("Tactical NPCs need three authored spawn points per faction.");
+            }
+
             // Civilian NPCs are explicitly excluded from this combat-only game. Keep a
             // scene-level guard so a future scene-builder change cannot silently re-enable them.
             if (Object.FindObjectsByType<NezlamnyiRubizh.AI.NetworkCivilianPopulationDirector>(FindObjectsSortMode.None).Length != 0)
@@ -178,6 +227,36 @@ namespace NezlamnyiRubizh.EditorTools
             {
                 if (AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath) == null)
                     errors.Add("Required CC0 PBR ground texture is missing or failed to import: " + texturePath);
+            }
+
+            // Confirm the downloaded 4K PBR source maps are imported and actually
+            // assigned to the materials used by the playable city and road meshes.
+            foreach (string hdSet in new[] { "Concrete049", "Bricks004", "PavingStones102", "Asphalt016", "Ground107" })
+            {
+                string folder = "Assets/Game/Textures/HDWorld/" + hdSet + "/";
+                string[] colorFiles = System.IO.Directory.Exists(folder)
+                    ? System.IO.Directory.GetFiles(folder, "*_4K-JPG_Color.jpg") : System.Array.Empty<string>();
+                string[] normalFiles = System.IO.Directory.Exists(folder)
+                    ? System.IO.Directory.GetFiles(folder, "*_4K-JPG_NormalGL.jpg") : System.Array.Empty<string>();
+                if (colorFiles.Length == 0 || normalFiles.Length == 0)
+                    errors.Add("Required 4K CC0 PBR color/normal maps are missing for " + hdSet + ".");
+                else if (AssetDatabase.LoadAssetAtPath<Texture2D>(colorFiles[0].Replace("\\", "/")) == null ||
+                    AssetDatabase.LoadAssetAtPath<Texture2D>(normalFiles[0].Replace("\\", "/")) == null)
+                    errors.Add("4K CC0 PBR maps failed Unity import for " + hdSet + ".");
+            }
+            foreach (string materialPath in new[]
+            {
+                "Assets/Game/GeneratedMaterials/Building_Concrete.mat",
+                "Assets/Game/GeneratedMaterials/Building_Brick.mat",
+                "Assets/Game/GeneratedMaterials/Building_Roof.mat",
+                "Assets/Game/GeneratedMaterials/Road_Asphalt.mat",
+                "Assets/Game/GeneratedMaterials/Road_GravelShoulder.mat"
+            })
+            {
+                Material worldMaterial = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+                if (worldMaterial == null || worldMaterial.GetTexture("_BaseMap") == null ||
+                    worldMaterial.GetTexture("_BumpMap") == null)
+                    errors.Add("A 4K PBR world material is not fully configured: " + materialPath);
             }
 
             foreach (string materialPath in new[]

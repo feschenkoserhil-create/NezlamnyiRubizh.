@@ -19,6 +19,14 @@ namespace NezlamnyiRubizh.EditorTools
             PlayerSettings.SetApplicationIdentifier(
                 NamedBuildTarget.Android, "ua.nezlamnyi.rubizh");
 
+            // The game is designed for landscape mobile controls only.
+            // Disable portrait autorotation in Unity as well as the Android activity manifest.
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+
             if (report.summary.platform != BuildTarget.Android)
                 return;
 

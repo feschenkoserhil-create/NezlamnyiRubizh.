@@ -62,6 +62,7 @@ jobs:
           curl -fL --retry 3 "https://tevy.dev/models/towed-howitzer/v1/lod1.glb" -o "$VEHICLES/TowedHowitzer_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/armoured-scrap-truck/v1/lod1.glb" -o "$VEHICLES/ArmouredScrapTruck_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/military-transport/v1/lod1.glb" -o "$VEHICLES/MilitaryTransportPlane_LOD1.glb"
+          curl -fL --retry 3 "https://tevy.dev/models/light-helicopter/v1/lod0.glb" -o "$VEHICLES/LightHelicopter_LOD0.glb"
           curl -fL --retry 3 "https://tevy.dev/models/light-helicopter/v1/lod1.glb" -o "$VEHICLES/LightHelicopter_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/quad-rotor-recon-drone/v1/lod1.glb" -o "$VEHICLES/ReconDrone_LOD1.glb"
           curl -fL --retry 3 "https://tevy.dev/models/military-guard-tower/v1/lod1.glb" -o "$BUILDINGS/MilitaryGuardTower_LOD1.glb"

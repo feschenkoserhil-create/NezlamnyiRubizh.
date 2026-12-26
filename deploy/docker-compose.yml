@@ -29,7 +29,7 @@ services:
       NR_SERVER_REGION: ${NR_SERVER_REGION:-EU}
     ports:
       - "${GAME_SERVER_PORT:-7777}:${GAME_SERVER_PORT:-7777}/udp"
-    command: ["${GAME_SERVER_PORT:-7777}", "${GAME_SERVER_MAX_CLIENTS:-100}"]
+    command: ["${GAME_SERVER_PORT:-7777}", "${GAME_SERVER_MAX_CLIENTS:-128}"]
 
 volumes:
   auth-data:

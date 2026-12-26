@@ -205,6 +205,9 @@ jobs:
               "GetOrCreateTapeMesh",
               "tapeMeshes",
               "filter.sharedMesh = GetOrCreateTapeMesh(armRadius, tapeHalfWidth, 32);",
+              "castEquipmentShadows = false",
+              "ShadowCastingMode.Off",
+              "meshRenderer.receiveShadows = castEquipmentShadows;",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalNpcPrefabBuilder.cs", [
               "BuildRoundedEquipmentMesh",

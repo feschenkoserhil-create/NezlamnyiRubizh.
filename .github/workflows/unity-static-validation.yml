@@ -300,6 +300,18 @@ jobs:
                   "standing walk clip",
               ])
 
+          require("UnityGame/Assets/Game/Editor/TacticalSettlementBuilder.cs", [
+              'GetPlatformTextureSettings("Android")',
+              "TextureImporterFormat.ASTC_6x6",
+              "androidSettings.maxTextureSize = 2048",
+              "androidSettings.compressionQuality = 50",
+              "importer.SetPlatformTextureSettings(androidSettings)",
+          ])
+          # Preserve 4K source textures while requiring a real Android-specific
+          # ASTC override so the mobile APK does not ship full-resolution RGBA maps.
+          settlement_textures = Path("UnityGame/Assets/Game/Editor/TacticalSettlementBuilder.cs").read_text(encoding="utf-8")
+          if "importer.maxTextureSize = 4096" not in settlement_textures:
+              raise SystemExit("Desktop/source PBR texture resolution must remain 4K")
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
               "BuildLootCanMesh",
               "BuildRoundedLootMesh",

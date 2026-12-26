@@ -95,25 +95,35 @@ namespace NezlamnyiRubizh.World
                 return;
             }
 
-            float moved = Vector3.Distance(position, lastFootPosition);
-            if (moved < footstepSpacing) return;
             Vector3 forward = position - lastFootPosition;
             forward.y = 0f;
+            float moved = forward.magnitude;
+            if (moved < footstepSpacing) return;
             if (forward.sqrMagnitude < 0.001f) return;
             forward.Normalize();
 
             Vector3 side = Vector3.Cross(Vector3.up, forward).normalized;
-            Vector3 foot = position + side * (footSide == 0 ? -0.105f : 0.105f);
-            footSide ^= 1;
-            if (TryGetMud(foot + Vector3.up * rayHeight, out RaycastHit hit))
+            float consumed = 0f;
+            int emitted = 0;
+            // Preserve every crossed footstep interval, but cap catch-up work after a hitch.
+            while (moved - consumed >= footstepSpacing && emitted < 8)
             {
-                Quaternion rotation = Quaternion.LookRotation(forward, hit.normal);
-                rotation *= Quaternion.Euler(0f, footSide == 0 ? -5f : 5f, 0f);
-                Stamp(hit.point + hit.normal * 0.012f, rotation, footprintWidth,
-                    footprintLength, false, markLifetime, GetInstanceID(), localTrailBudget);
+                consumed += footstepSpacing;
+                Vector3 stepPosition = lastFootPosition + forward * consumed;
+                Vector3 foot = stepPosition + side * (footSide == 0 ? -0.105f : 0.105f);
+                footSide ^= 1;
+                if (TryGetMud(foot + Vector3.up * rayHeight, out RaycastHit hit))
+                {
+                    Quaternion rotation = Quaternion.LookRotation(forward, hit.normal);
+                    rotation *= Quaternion.Euler(0f, footSide == 0 ? -5f : 5f, 0f);
+                    Stamp(hit.point + hit.normal * 0.012f, rotation, footprintWidth,
+                        footprintLength, false, markLifetime, GetInstanceID(), localTrailBudget);
+                }
+                emitted++;
             }
 
-            lastFootPosition = position;
+            lastFootPosition = emitted == 8 && moved - consumed >= footstepSpacing
+                ? position : lastFootPosition + forward * consumed;
         }
 
         private void UpdateWheelTracks()

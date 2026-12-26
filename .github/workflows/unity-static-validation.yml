@@ -321,6 +321,7 @@ jobs:
               "npcPrefab.GetComponent<SoldierFootstepAudio>() == null",
               "npcPrefab.GetComponent<SoldierCombatAnimationEvents>() == null",
               "Tactical \" + factionLabel + \" NPC is missing 3D helmet, plate carrier, backpack, radio or faction identification tape.",
+              "Tactical \\" + factionLabel + \\" NPC has no applied faction-specific textile material.",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/SoldierCombatAnimationEvents.cs", [
               "health.Damaged += OnDamaged;",

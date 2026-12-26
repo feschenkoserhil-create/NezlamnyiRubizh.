@@ -17,6 +17,7 @@ namespace NezlamnyiRubizh.Networking
         private string registrationKey;
         private string serverName;
         private string region;
+        private bool heartbeatStarted;
 
         private void Awake()
         {
@@ -29,11 +30,12 @@ namespace NezlamnyiRubizh.Networking
             region = Environment.GetEnvironmentVariable("NR_SERVER_REGION") ?? "EU";
         }
 
-        private void Start()
+        private void Update()
         {
             NetworkManager manager = NetworkManager.Singleton;
-            if (manager != null && manager.IsServer)
-                StartCoroutine(PublishHeartbeatLoop());
+            if (heartbeatStarted || manager == null || !manager.IsServer) return;
+            heartbeatStarted = true;
+            StartCoroutine(PublishHeartbeatLoop());
         }
 
         private IEnumerator PublishHeartbeatLoop()

@@ -15,7 +15,7 @@ namespace NezlamnyiRubizh.AI
         [SerializeField] private Transform[] zsuSpawnPoints = new Transform[3];
         [SerializeField] private Transform[] occupierSpawnPoints = new Transform[3];
         [Header("Population balancing")]
-        [SerializeField, Range(0, 100)] private int targetBattlefieldPopulation = 100;
+        [SerializeField, Range(0, 128)] private int targetBattlefieldPopulation = 128;
         [SerializeField, Range(0, 64)] private int maxBots = 32;
         [SerializeField] private bool fillEmptySlotsWithBots = true;
         [SerializeField, Range(0, 12)] private int minimumPatrolPerFaction = 4;

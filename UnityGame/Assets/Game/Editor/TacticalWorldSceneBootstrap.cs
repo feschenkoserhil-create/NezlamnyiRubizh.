@@ -156,6 +156,11 @@ namespace NezlamnyiRubizh.EditorTools
 
             var networkRoot = new GameObject("NETWORK MANAGER");
             var manager = networkRoot.AddComponent<NetworkManager>();
+            var interestManager = networkRoot.AddComponent<NetworkPlayerInterestManager>();
+            var interestSettings = new SerializedObject(interestManager);
+            interestSettings.FindProperty("visibilityRadius").floatValue = 900f;
+            interestSettings.FindProperty("updateInterval").floatValue = 0.75f;
+            interestSettings.ApplyModifiedPropertiesWithoutUndo();
             var transport = networkRoot.AddComponent<UnityTransport>();
             manager.NetworkConfig.NetworkTransport = transport;
             manager.NetworkConfig.TickRate = 30;

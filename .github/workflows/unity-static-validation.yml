@@ -597,6 +597,9 @@ jobs:
           ])
           if "            BuildConsumablePickups(scene, terrain);" in Path("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs").read_text(encoding="utf-8"):
               raise SystemExit("Free consumable world loot is forbidden; use the in-game shop.")
+          pickup_source = Path("UnityGame/Assets/Game/Scripts/Items/NetworkConsumablePickup.cs").read_text(encoding="utf-8")
+          if "intentionally grants nothing" not in pickup_source or "AddCigarettesServer(" in pickup_source or "AddEnergyDrinksServer(" in pickup_source:
+              raise SystemExit("Consumable pickups must remain disabled; cigarettes and energy drinks are store-only.")
           require("UnityGame/Assets/Game/Scripts/Items/NetworkConsumableSystem.cs", [
               "EnergyCan_Anodised_Blue",
               "EnergyCan_Brushed_Aluminium",

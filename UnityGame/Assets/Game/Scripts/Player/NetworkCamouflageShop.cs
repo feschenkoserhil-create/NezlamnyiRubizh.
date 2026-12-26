@@ -10,25 +10,21 @@ namespace NezlamnyiRubizh.Player
     public sealed class NetworkCamouflageShop : NetworkBehaviour
     {
         public enum CamouflageSuit : byte { None = 0, Woodland = 1, Autumn = 2, Snow = 3 }
-        private readonly NetworkVariable<byte> ownedSuits = new NetworkVariable<byte>(1,
-            NetworkVariableReadPermission.Owner, NetworkVariableWritePermission.Server);
-        private readonly NetworkVariable<byte> equippedSuit = new NetworkVariable<byte>(0,
-            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-
         public event Action<byte> EquippedSuitChanged;
         private NetworkAccountCosmetics account;
         public int Credits => account != null ? account.Credits : 0;
-        public CamouflageSuit EquippedSuit => (CamouflageSuit)equippedSuit.Value;
-        public bool Owns(CamouflageSuit suit) => (ownedSuits.Value & (1 << (int)suit)) != 0;
+        public CamouflageSuit EquippedSuit => account != null
+            ? (CamouflageSuit)account.EquippedCamouflageSuit : CamouflageSuit.None;
+        public bool Owns(CamouflageSuit suit) => account != null && account.OwnsCamouflageSuit((byte)suit);
 
         public override void OnNetworkSpawn()
         {
             account = GetComponent<NetworkAccountCosmetics>();
-            equippedSuit.OnValueChanged += OnEquippedChanged;
+            if (account != null) account.EquippedCamouflageSuitChanged += OnEquippedChanged;
         }
         public override void OnNetworkDespawn()
         {
-            equippedSuit.OnValueChanged -= OnEquippedChanged;
+            if (account != null) account.EquippedCamouflageSuitChanged -= OnEquippedChanged;
             account = null;
         }
         private void OnEquippedChanged(byte previous, byte current) => EquippedSuitChanged?.Invoke(current);
@@ -45,14 +41,7 @@ namespace NezlamnyiRubizh.Player
             if (!IsServer || rpcParams.Receive.SenderClientId != OwnerClientId ||
                 suitId < 1 || suitId > 3 || account == null || !account.IsProfileLoaded)
                 return;
-            byte bit = (byte)(1 << suitId);
-            if ((ownedSuits.Value & bit) == 0)
-            {
-                int price = Price(suitId);
-                if (!account.TrySpendCreditsServer(price)) return;
-                ownedSuits.Value = (byte)(ownedSuits.Value | bit);
-            }
-            equippedSuit.Value = suitId;
+            if (!account.TryBuyOrEquipCamouflageSuitServer(suitId, Price(suitId))) return;
         }
 
         private static int Price(byte suitId) => suitId == 1 ? 350 : suitId == 2 ? 500 : 650;
@@ -122,7 +111,7 @@ namespace NezlamnyiRubizh.Player
         private void DrawSuitButton(float x, float y, float w, float h, int id, string title, int price)
         {
             bool owned = Owns((CamouflageSuit)id);
-            string suffix = equippedSuit.Value == id ? "  [ОДЯГНЕНО]" : owned ? "  [ОДЯГНУТИ]" : "  [" + price + "]";
+            string suffix = (byte)EquippedSuit == id ? "  [ОДЯГНЕНО]" : owned ? "  [ОДЯГНУТИ]" : "  [" + price + "]";
             if (GUI.Button(new Rect(x, y, w, h), title + suffix))
                 BuyOrEquip(id);
         }

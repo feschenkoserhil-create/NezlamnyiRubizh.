@@ -19,7 +19,7 @@ on:
       - 'UnityGame/Assets/Plugins/Android/**'
 
 concurrency:
-  group: nezlamnyi-android-assets-${{ github.ref }}
+  group: nezlamnyi-android-build-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:

@@ -109,7 +109,9 @@ namespace NezlamnyiRubizh.World
             WorldWeather target = WeatherForWindow(window);
             if (target != currentWeather)
             {
-                previousWeather = currentWeather;
+                // Derive the actual preceding global weather window. A client joining
+                // mid-window must not invent a clear-weather starting state.
+                previousWeather = WeatherForWindow(window - 1);
                 currentWeather = target;
 
                 // Anchor the transition to the shared weather-window boundary, not
@@ -126,7 +128,7 @@ namespace NezlamnyiRubizh.World
                 ? 1f
                 : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(((float)sharedTime - transitionStartedAt) / transitionSeconds));
             ApplyWeather(target, blend);
-            weatherLightingMultiplier = GetWeatherLightingMultiplier(target, blend);
+            weatherLightingMultiplier = GetWeatherLightingMultiplier(previousWeather, target, blend);
             UpdateLightning(sharedTime, window);
             FollowCamera();
         }
@@ -206,9 +208,14 @@ namespace NezlamnyiRubizh.World
             }
         }
 
-        private static float GetWeatherLightingMultiplier(WorldWeather weather, float blend)
+        private static float GetWeatherLightingMultiplier(WorldWeather from, WorldWeather to, float blend)
         {
-            float target = weather switch
+            return Mathf.Lerp(GetWeatherLightingTarget(from), GetWeatherLightingTarget(to), blend);
+        }
+
+        private static float GetWeatherLightingTarget(WorldWeather weather)
+        {
+            return weather switch
             {
                 WorldWeather.Overcast => 0.82f,
                 WorldWeather.Rain => 0.68f,
@@ -217,7 +224,6 @@ namespace NezlamnyiRubizh.World
                 WorldWeather.Snow => 0.88f,
                 _ => 1f
             };
-            return Mathf.Lerp(1f, target, blend);
         }
 
         private void LateUpdate()

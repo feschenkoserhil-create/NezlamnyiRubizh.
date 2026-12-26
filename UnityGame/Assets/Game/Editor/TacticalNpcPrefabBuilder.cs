@@ -40,7 +40,6 @@ namespace NezlamnyiRubizh.EditorTools
                 BuildOne(soldier, rifle, controller, CombatFaction.Occupier, "OCCUPIER")
             };
             AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
             return prefabs;
         }
 

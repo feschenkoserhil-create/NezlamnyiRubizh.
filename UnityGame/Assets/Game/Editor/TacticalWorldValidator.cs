@@ -38,8 +38,17 @@ namespace NezlamnyiRubizh.EditorTools
             {
                 if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath))
                 {
-                    EditorUtility.DisplayDialog("Validation failed",
-                        "TacticalWorld scene does not exist. Run Build Tactical World Scene first.", "OK");
+                    const string missingSceneMessage =
+                        "TacticalWorld scene does not exist. Run Build Tactical World Scene first.";
+                    if (Application.isBatchMode)
+                    {
+                        Debug.LogError("[Nezlamnyi Rubizh] " + missingSceneMessage);
+                        EditorApplication.Exit(1);
+                    }
+                    else
+                    {
+                        EditorUtility.DisplayDialog("Validation failed", missingSceneMessage, "OK");
+                    }
                     return;
                 }
                 scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);

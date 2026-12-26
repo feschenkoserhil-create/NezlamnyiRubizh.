@@ -168,6 +168,21 @@ jobs:
               "BuildWeaponPartMesh",
               "part.AddComponent<MeshFilter>().sharedMesh = BuildWeaponPartMesh();",
           ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
+              "BuildLootCanMesh",
+              "BuildRoundedLootMesh",
+              "BuildSectorMarkerMesh",
+              'new GameObject("3D_ITEM_MESH")',
+              'new GameObject("SECTOR_" + region.Sector + "_" + region.DisplayName)',
+          ])
+          for visual_file in (
+              "UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs",
+              "UnityGame/Assets/Game/Editor/TacticalNpcPrefabBuilder.cs",
+              "UnityGame/Assets/Game/Editor/NetworkPlayerPrefabBuilder.cs",
+              "UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs",
+          ):
+              if "GameObject.CreatePrimitive" in Path(visual_file).read_text(encoding="utf-8"):
+                  raise SystemExit(f"{visual_file}: primitive visual geometry is forbidden")
           for visual_file in (
               "UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs",
               "UnityGame/Assets/Game/Editor/TacticalNpcPrefabBuilder.cs",

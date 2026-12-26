@@ -437,11 +437,17 @@ jobs:
               '"7778:7777/udp"',
               '"7779:7777/udp"',
               'command: ["7777", "60"]',
-              'command: ["7777", "60"]',
+              'NR_SERVER_PUBLIC_PORT: "7777"',
+              'NR_SERVER_PUBLIC_PORT: "7778"',
+              'NR_SERVER_PUBLIC_PORT: "7779"',
           ])
           require("deploy/.env.example", [
               "NR_SERVER_PUBLIC_ADDRESS=",
               "NR_SERVER_REGISTRATION_KEY=",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Networking/DedicatedServerRegistryHeartbeat.cs", [
+              'Environment.GetEnvironmentVariable("NR_SERVER_PUBLIC_PORT")',
+              "port = publicPort,",
           ])
           require("deploy/README.md", [
               "three independent rooms, each capped at 60 human connections",

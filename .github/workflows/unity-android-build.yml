@@ -518,8 +518,27 @@ jobs:
           compression-level: 0
           retention-days: 90
 
+  verify-unity-license:
+    name: Preflight Unity Personal license
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify project and required Unity license secret
+        shell: bash
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          set -euo pipefail
+          test -f UnityGame/ProjectSettings/ProjectVersion.txt
+          test -f UnityGame/Packages/manifest.json
+          if [ -z "${UNITY_LICENSE:-}" ]; then
+            echo "::error::Required GitHub Actions secret UNITY_LICENSE is missing. Add a Unity Personal .ulf license file as the UNITY_LICENSE secret."
+            echo "::error::Do not put credentials in repository files or chat."
+            exit 1
+          fi
+          echo "PASS: pre-activated Unity Personal license file is present."
+
   build-android:
-    needs: prepare-free-assets
+    needs: [prepare-free-assets, verify-unity-license]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -527,24 +546,6 @@ jobs:
         uses: actions/checkout@v4
         with:
           lfs: true
-
-      - name: Verify project and required Unity license secret
-        shell: bash
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          test -f UnityGame/ProjectSettings/ProjectVersion.txt
-          test -f UnityGame/Packages/manifest.json
-          if [ -z "${UNITY_LICENSE:-}" ]; then
-            echo "::error::Required GitHub Actions secret UNITY_LICENSE is missing. Add a Unity Personal .ulf license file as the UNITY_LICENSE secret."
-            echo "::error::UNITY_EMAIL and UNITY_PASSWORD are optional when using a pre-activated .ulf license file."
-            echo "::error::Android build stopped before Unity starts; no APK was generated. Do not put credentials in repository files or chat."
-            exit 1
-          fi
-          echo "PASS: pre-activated Unity license file is present. Email/password are optional for this license-file activation path."
 
       - name: Download 3D model pack
         uses: actions/download-artifact@v4

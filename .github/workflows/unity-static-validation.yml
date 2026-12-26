@@ -495,6 +495,41 @@ jobs:
               "Device-aware Android 3D graphics quality controller is missing.",
               "Android vehicle-control visibility controller is missing.",
           ])
+          require("UnityGame/Assets/Game/Scripts/Vehicles/NetworkHelicopterController.cs", [
+              "SetFlightInput(float liftInput, float pitchInput, float yawInput, float rollInput)",
+              "SubmitFlightInputRpc(lift, pitch, yaw, roll)",
+              "pilotId.OnValueChanged += OnPilotChanged",
+              "RequestPilotSeat()",
+              "RequestLeavePilotSeat()",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Vehicles/HelicopterInputBridge.cs", [
+              "SetLift(float value)",
+              "SetPitch(float value)",
+              "SetYaw(float value)",
+              "SetRoll(float value)",
+              "EnterOrExit()",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/HelicopterTouchButton.cs", [
+              "HelicopterTouchAction.Climb",
+              "HelicopterTouchAction.Descend",
+              "HelicopterTouchAction.Forward",
+              "HelicopterTouchAction.BankRight",
+              "IPointerDownHandler",
+              "IPointerUpHandler",
+          ])
+          require("UnityGame/Assets/Game/Editor/MobileHudBuilder.cs", [
+              "HELICOPTER_CONTROLS",
+              "НАБІР ВИСОТИ",
+              "ЗНИЖЕННЯ",
+              "ПОВОРОТ ЛІВО",
+              "ПОВОРОТ ПРАВО",
+              "СІСТИ / ВИЙТИ",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkVehicleTouchHud.cs", [
+              "helicopterControls",
+              "showHelicopter",
+              "helicopter.IsLocalPilot",
+          ])
           require(".github/workflows/unity-android-build.yml", [
               "actions/cache@v4",
               "key: nezlamnyi-free-game-assets-v2",
@@ -605,7 +640,7 @@ jobs:
               "a19b7458a593598211c95ec46ef4eb4b6d1f94d7",
               "CC0 public domain",
           ])
-          print("PASS: ZSU default, 60/60/78-player server fleet, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–27 GB resource-pack ceiling are guarded.")
+          print("PASS: ZSU default, 60/60/78-player server fleet, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, Android helicopter touch flight controls, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–27 GB resource-pack ceiling are guarded.")
           PY
 
       - name: State build boundary

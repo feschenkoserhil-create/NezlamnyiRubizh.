@@ -370,6 +370,15 @@ jobs:
           Animation package SHA-256:
           4ecea37e2117a762c8d2be10c7e0f06d9c7c9005af0f9caa64c8ce5d424efb0e
 
+          COMBAT AND SOLDIER AUDIO
+          Selected real firearm field recordings (AK-47, Tikka, Model 12 shotgun, 1911)
+          from The Free Firearm Sound Library and Fantozzi sand/stone footsteps.
+          CC0 public domain, sourced from FPS Asset Kit at pinned commit
+          a19b7458a593598211c95ec46ef4eb4b6d1f94d7:
+          https://github.com/petroulacl/fps-asset-kit
+          These are recorded weapon reports and footsteps; they do not include
+          reload/bolt handling, vehicle engine or radio voice recordings.
+
           WEAPON VARIANTS
           Designated Marksman Rifle (3DAssets.dev) and Pump Shotgun (tevy.dev), CC0 1.0.
           DMR source: https://3dassets.dev/assets/fps-weapon-set-and-firing-range-dmr-1075e574

@@ -180,7 +180,7 @@ namespace NezlamnyiRubizh.EditorTools
                     botLimit == null || botLimit.intValue != 32 ||
                     botFillEnabled == null || !botFillEnabled.boolValue ||
                     minimumPatrol == null || minimumPatrol.intValue != 4)
-                    errors.Add("Frontline bot population must adapt to a 128-player battlefield, fill vacant slots only, cap at 32 bots, and retain four patrol soldiers per faction.");
+                    errors.Add("Frontline bot population must adapt to a 60-player battlefield, fill vacant slots only, cap at 32 bots, and retain four patrol soldiers per faction.");
                 SerializedProperty npcPrefabs = npcSettings.FindProperty("factionPrefabs");
                 if (npcPrefabs == null || npcPrefabs.arraySize != 2)
                     errors.Add("Exactly two tactical NPC prefabs (ZSU and occupier) must be registered.");

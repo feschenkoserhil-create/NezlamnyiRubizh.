@@ -13,6 +13,7 @@ namespace NezlamnyiRubizh.Player
         [SerializeField, Min(0.1f)] private float serverInputTimeout = 0.45f;
         private float nextSendAt;
         private float nextServerInputAt;
+        private float nextServerJumpAt;
         private float lastServerInputAt;
         private bool serverInputTimedOut;
         private bool jumpPending;
@@ -61,14 +62,15 @@ namespace NezlamnyiRubizh.Player
             bool jump = jumpPending; jumpPending = false;
             float yaw = localCamera != null ? localCamera.eulerAngles.y : transform.eulerAngles.y;
             float pitch = localCamera != null ? Mathf.DeltaAngle(0f, localCamera.eulerAngles.x) : 0f;
-            SubmitInputRpc(move, sprint, jump, lean, stance, yaw, pitch, ++nextInputSequence);
+            SubmitInputRpc(move, sprint, lean, stance, yaw, pitch, ++nextInputSequence);
+            if (jump) SubmitJumpRpc();
         }
 
         public void SetLocalCamera(Transform cameraTransform) { if (IsOwner) localCamera = cameraTransform; }
         public void QueueNetworkJump() { if (IsOwner) jumpPending = true; }
 
         [Rpc(SendTo.Server, RequireOwnership = true, Delivery = RpcDelivery.Unreliable)]
-        private void SubmitInputRpc(Vector2 move, bool sprint, bool jump, float lean, byte stance, float cameraYaw, float cameraPitch, uint sequence, RpcParams rpcParams = default)
+        private void SubmitInputRpc(Vector2 move, bool sprint, float lean, byte stance, float cameraYaw, float cameraPitch, uint sequence, RpcParams rpcParams = default)
         {
             if (!IsServer || motor == null || rpcParams.Receive.SenderClientId != OwnerClientId) return;
             if (health != null && health.IsDead)
@@ -103,7 +105,25 @@ namespace NezlamnyiRubizh.Player
             motor.SetMoveInput(move); motor.SetSprint(sprint);
             motor.SetLeanInput(Mathf.Clamp(lean, -1f, 1f));
             motor.SetServerCameraRotation(cameraYaw, cameraPitch);
-            if (jump && stance == (byte)SoldierStance.Standing) motor.QueueJump();
+        }
+
+        // Jump is a one-shot action, unlike movement state. Send it reliably so
+        // a single dropped unreliable movement snapshot cannot eat the jump press.
+        [Rpc(SendTo.Server, RequireOwnership = true, Delivery = RpcDelivery.Reliable)]
+        private void SubmitJumpRpc(RpcParams rpcParams = default)
+        {
+            if (!IsServer || motor == null ||
+                rpcParams.Receive.SenderClientId != OwnerClientId)
+                return;
+            if (health != null && health.IsDead) return;
+            if (serverInputTimedOut || Time.unscaledTime - lastServerInputAt > serverInputTimeout)
+                return;
+            if (motor.CurrentStance != SoldierStance.Standing ||
+                Time.unscaledTime < nextServerJumpAt)
+                return;
+
+            nextServerJumpAt = Time.unscaledTime + 0.25f;
+            motor.QueueJump();
         }
 
         public override void OnNetworkDespawn()

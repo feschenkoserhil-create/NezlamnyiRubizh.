@@ -189,32 +189,34 @@ namespace NezlamnyiRubizh.Player
                 pcm16 == null || pcm16.Length != BytesPerPacket)
                 return;
 
-            CombatFaction transmittingFaction = faction != null
-                ? faction.Faction : CombatFaction.ZSU;
+            if (!TryGetSquadMembership(OwnerClientId, out byte transmittingFaction,
+                out byte transmittingSquad))
+                return;
+
             factionRecipients.Clear();
             foreach (NetworkClient client in NetworkManager.ConnectedClientsList)
             {
                 if (client.ClientId == OwnerClientId || client.PlayerObject == null)
                     continue;
-                FactionIdentity recipientFaction =
-                    client.PlayerObject.GetComponent<FactionIdentity>();
-                if (recipientFaction != null && recipientFaction.Faction == transmittingFaction)
+                if (TryGetSquadMembership(client.ClientId, out byte recipientFaction,
+                    out byte recipientSquad) &&
+                    recipientFaction == transmittingFaction &&
+                    recipientSquad == transmittingSquad)
                     factionRecipients.Add(client.ClientId);
             }
 
-            // Route only to same-faction clients. This avoids sending every voice
-            // packet to the opposing team and keeps server bandwidth proportional
-            // to the active squad radio audience, not the whole match.
+            // Route only to the sender's actual squad, not the entire faction.
+            // This sharply reduces bandwidth in large 60–78 player rooms.
             if (factionRecipients.Count == 0) return;
             var target = NetworkManager.Singleton.RpcTarget.Group(
                 factionRecipients, RpcTargetUse.Temp);
-            RelayVoicePacketRpc(pcm16, sequence, OwnerClientId, (byte)transmittingFaction,
-                new RpcParams { Send = new RpcSendParams { Target = target } });
+            RelayVoicePacketRpc(pcm16, sequence, OwnerClientId, transmittingFaction,
+                transmittingSquad, new RpcParams { Send = new RpcSendParams { Target = target } });
         }
 
         [Rpc(SendTo.SpecifiedInParams, Delivery = RpcDelivery.Unreliable)]
         private void RelayVoicePacketRpc(byte[] pcm16, uint sequence, ulong senderClientId,
-            byte senderFaction, RpcParams rpcParams = default)
+            byte senderFaction, byte senderSquad, RpcParams rpcParams = default)
         {
             if (!IsClient || IsOwner || pcm16 == null || pcm16.Length != BytesPerPacket ||
                 (health != null && health.IsDead))
@@ -232,7 +234,10 @@ namespace NezlamnyiRubizh.Player
                 localFaction = FindLocalFaction();
                 nextFactionLookup = Time.unscaledTime + 1f;
             }
-            if (localFaction == null || (byte)localFaction.Faction != senderFaction)
+            if (localFaction == null || (byte)localFaction.Faction != senderFaction ||
+                !TryGetSquadMembership(NetworkManager.LocalClientId, out byte localFactionCode,
+                    out byte localSquad) ||
+                localFactionCode != senderFaction || localSquad != senderSquad)
                 return;
 
             lock (playbackLock)
@@ -251,6 +256,24 @@ namespace NezlamnyiRubizh.Player
                     playbackCount++;
                 }
             }
+        }
+
+        private bool TryGetSquadMembership(ulong clientId, out byte factionCode,
+            out byte squadNumber)
+        {
+            factionCode = 0;
+            squadNumber = byte.MaxValue;
+            NetworkSquadRoster roster = FindFirstObjectByType<NetworkSquadRoster>();
+            if (roster == null) return false;
+            for (int i = 0; i < roster.Members.Count; i++)
+            {
+                SquadRosterEntry entry = roster.Members[i];
+                if (entry.ClientId != clientId) continue;
+                factionCode = entry.Faction;
+                squadNumber = entry.SquadNumber;
+                return true;
+            }
+            return false;
         }
 
         private FactionIdentity FindLocalFaction()

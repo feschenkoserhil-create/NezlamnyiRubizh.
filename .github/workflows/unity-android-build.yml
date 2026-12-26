@@ -704,13 +704,13 @@ jobs:
           #!/usr/bin/env bash
           set -euo pipefail
           cd "$(dirname "$0")"
-          exec ./NezlamnyiRubizhServer.x86_64 --server "--port=${1:-7777}" "--max-clients=${2:-128}"
+          exec ./NezlamnyiRubizhServer.x86_64 --server "--port=${1:-7777}" "--max-clients=${2:-60}"
           EOF
           chmod +x "$SERVER_DIR/run-server.sh"
           cat > "$SERVER_DIR/README-SERVER.txt" <<'EOF'
           NEZLAMNYI RUBIZH - DEDICATED LINUX SERVER
-          Start: ./run-server.sh 7777 128
-          Arguments: first is UDP port (default 7777); second is max clients (2-128, default 128).
+          Start: ./run-server.sh 7777 60
+          Arguments: first is UDP port (default 7777); second is max clients (2-60, default 60).
           Example test room: ./run-server.sh 7778 2
           Network: allow inbound UDP port 7777 in the host firewall and router/security group.
           Clients must enter the server's reachable public IP address and the same UDP port.

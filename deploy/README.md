@@ -11,9 +11,9 @@ The repository now contains a Node.js account API and a Docker deployment defini
 5. Create a Facebook Login app. Add https://YOUR_HOST/auth/facebook/callback to its valid OAuth redirect URIs, then set FACEBOOK_APP_ID and FACEBOOK_APP_SECRET.
 6. Start the API from the repository root:
    docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --build auth
-7. Check https://YOUR_HOST/health. Google and Facebook should both report true.
+7. Check https://YOUR_HOST/health. Google and Facebook should both report true when configured. Email registration/login is available without an external provider.
 
-The API supports guest accounts, Google OAuth, Facebook Login, and signed 12-hour game tokens. The signing secret remains on the auth API. Do not put provider credentials or the signing secret in the APK or source control. Put the API behind an HTTPS reverse proxy before public use.
+The API supports persistent email/password accounts, guest accounts, Google OAuth, Facebook Login, and signed 12-hour game tokens. Email passwords are stored as salted scrypt hashes in a Docker volume; plaintext passwords are not stored. Email verification and password-reset flows are not included yet. The signing secret remains on the auth API. Do not put provider credentials or the signing secret in the APK or source control. Put the API behind an HTTPS reverse proxy before public use.
 
 ## Dedicated game server
 

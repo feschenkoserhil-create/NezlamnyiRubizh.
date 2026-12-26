@@ -143,11 +143,21 @@ namespace NezlamnyiRubizh.Networking
                 }
 
                 NetworkManager manager = NetworkManager.Singleton;
-                int connected = manager != null ? manager.ConnectedClientsIds.Count : maxPlayers;
-                int pending = manager != null ? manager.PendingClients.Count : maxPlayers;
-                bool requestAlreadyPending = manager != null &&
+                bool requestStillPending = manager != null &&
                     manager.PendingClients.ContainsKey(clientNetworkId);
-                int pendingIncludingRequest = pending + (requestAlreadyPending ? 0 : 1);
+                if (!requestStillPending)
+                {
+                    // The peer may have closed the socket while HTTPS account
+                    // verification was in flight. Never approve a stale request.
+                    response.Pending = false;
+                    response.Approved = false;
+                    response.CreatePlayerObject = false;
+                    yield break;
+                }
+
+                int connected = manager.ConnectedClientsIds.Count;
+                int pending = manager.PendingClients.Count;
+                int pendingIncludingRequest = pending;
                 bool authenticated = result != null && result.valid &&
                     !string.IsNullOrWhiteSpace(result.userId);
                 bool capacityAvailable = connected + pendingIncludingRequest <= maxPlayers;

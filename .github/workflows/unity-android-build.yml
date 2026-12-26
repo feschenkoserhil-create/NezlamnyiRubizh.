@@ -118,6 +118,8 @@ jobs:
             Concrete049 Concrete004 Concrete011 Concrete022
             Bricks004 Bricks010 PavingStones102 PavingStones143
             Ground107 Asphalt016
+            Concrete018 Concrete040 Concrete047A Road001
+            PavingStones146 Tiles001 Tiles140 Tiles143
           )
           for material in "${HD_MATERIALS[@]}"; do
             archive="/tmp/${material}_4K-JPG.zip"
@@ -300,15 +302,16 @@ jobs:
                    https://ambientcg.com/view?id=Asphalt016
 
           HIGH-DETAIL WORLD MATERIALS
-          Ten verified 4K-JPG PBR material sets: Concrete049, Concrete004, Concrete011,
-          Concrete022, Bricks004, Bricks010, PavingStones102, PavingStones143, Ground107 and Asphalt016.
-          All ten material sets are CC0 1.0 from ambientCG: https://ambientcg.com/
+          Eighteen verified 4K-JPG PBR material sets: Concrete049, Concrete004, Concrete011,
+          Concrete022, Bricks004, Bricks010, PavingStones102, PavingStones143, Ground107, Asphalt016,
+          Concrete018, Concrete040, Concrete047A, Road001, PavingStones146, Tiles001, Tiles140 and Tiles143.
+          All eighteen material sets are CC0 1.0 from ambientCG: https://ambientcg.com/
           EOF
           mkdir -p release
           tar -czf release/NezlamnyiRubizh-FreeAssets.tar.gz -C UnityGame/Assets Game/Models Game/Textures Game/Animations/CC0 StreamingAssets/THIRD_PARTY_NOTICES.txt
           BUNDLE_BYTES="$(stat -c%s release/NezlamnyiRubizh-FreeAssets.tar.gz)"
           echo "Complete model, animation and PBR resource bundle: $BUNDLE_BYTES bytes"
-          test "$BUNDLE_BYTES" -ge 1000000000 && test "$BUNDLE_BYTES" -le 7000000000
+          test "$BUNDLE_BYTES" -ge 1800000000 && test "$BUNDLE_BYTES" -le 7000000000 || { echo "::error::The complete game resource bundle must be 1.8–7 GB; got $BUNDLE_BYTES bytes."; exit 1; }
           sha256sum release/NezlamnyiRubizh-FreeAssets.tar.gz
           du -h release/NezlamnyiRubizh-FreeAssets.tar.gz
 

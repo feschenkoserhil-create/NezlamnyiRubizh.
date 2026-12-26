@@ -140,6 +140,32 @@ namespace NezlamnyiRubizh.EditorTools
             manager.NetworkConfig.TickRate = 30;
             manager.NetworkConfig.ConnectionApproval = true;
             manager.NetworkConfig.PlayerPrefab = playerPrefab;
+
+            // Register rigged civilian variants with NGO before the server can spawn them.
+            GameObject[] civilianPrefabAssets = CivilianNpcPrefabBuilder.BuildAll();
+            for (int i = 0; i < civilianPrefabAssets.Length; i++)
+            {
+                if (civilianPrefabAssets[i] == null ||
+                    civilianPrefabAssets[i].GetComponent<NetworkObject>() == null)
+                    throw new System.InvalidOperationException("Civilian prefab variant " + i +
+                        " is missing its root NetworkObject.");
+                manager.AddNetworkPrefab(civilianPrefabAssets[i]);
+            }
+
+            var civilianPopulationObject = new GameObject("NETWORK CIVILIAN POPULATION");
+            civilianPopulationObject.AddComponent<NetworkObject>();
+            var civilianDirector = civilianPopulationObject.AddComponent<NetworkCivilianPopulationDirector>();
+            var civilianSettings = new SerializedObject(civilianDirector);
+            SerializedProperty civilianVariants = civilianSettings.FindProperty("civilianPrefabs");
+            civilianVariants.arraySize = civilianPrefabAssets.Length;
+            for (int i = 0; i < civilianPrefabAssets.Length; i++)
+                civilianVariants.GetArrayElementAtIndex(i).objectReferenceValue =
+                    civilianPrefabAssets[i].GetComponent<NetworkObject>();
+            civilianSettings.FindProperty("civiliansPerCity").intValue = 1;
+            civilianSettings.FindProperty("civiliansPerHamlet").intValue = 1;
+            civilianSettings.FindProperty("maximumPopulation").intValue = 12;
+            civilianSettings.ApplyModifiedPropertiesWithoutUndo();
+
             var spawnCoordinator = networkRoot.AddComponent<NetworkPlayerSpawnCoordinator>();
             var so = new SerializedObject(spawnCoordinator);
             so.FindProperty("zsuSpawnPoints").arraySize = 3;
@@ -164,7 +190,7 @@ namespace NezlamnyiRubizh.EditorTools
             matchObject.AddComponent<NetworkMatchDirector>();
             matchObject.AddComponent<NetworkFrontlineCampaignController>();
 
-            // Civilian NPC population is intentionally disabled; the world contains combatants only.
+            // Networked civilian population is configured with the NGO prefab registry above.
 
             var lighting = new GameObject("WORLD LIGHTING");
             var sun = lighting.AddComponent<Light>();

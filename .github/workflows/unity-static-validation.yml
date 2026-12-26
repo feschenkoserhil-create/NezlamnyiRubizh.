@@ -153,14 +153,13 @@ jobs:
               "PlayerSettings.allowedAutorotateToPortrait = false;",
               "PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;",
               "orientationLock.AddComponent<MobileLandscapeOrientationLock>();",
-              "TacticalNpcPrefabBuilder.BuildAll();",
-              "manager.AddNetworkPrefab(tacticalNpcAssets[i]);",
+              "This is a real-player-only online battlefield.",
+              "Do not create AI soldiers to impersonate connected users",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs", [
+              "Only authenticated, connected NGO clients are real match participants.",
               "manager.ConnectedClientsIds.Count == 0",
-              "NetworkTacticalNpcBrain[] patrols",
-              "patrol.IsSpawned",
-              "health.IsDead",
+              "AI-controlled soldiers never fill slots",
               "AwardSectorCaptureIfChanged",
               "AwardFactionCredits(CombatFaction.ZSU, 25)",
               "AwardFactionCredits(CombatFaction.Occupier, 25)",
@@ -387,11 +386,6 @@ jobs:
               "activeServerBrains.RemoveAt(i)",
               "Reuse the server's spawn registry",
           ])
-          require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcPopulationDirector.cs", [
-              "using System.Collections.Generic;",
-              "NetworkTacticalNpcBrain.ActiveServerBrains",
-              "new System.Collections.Generic.List<NetworkTacticalNpcBrain>(existing.Count)",
-          ])
           bootstrap = Path("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs").read_text(encoding="utf-8")
           validator = Path("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs").read_text(encoding="utf-8")
           if "AddComponent<NetworkPlayerInterestManager>()" in bootstrap:
@@ -439,19 +433,6 @@ jobs:
               "weapon.ServerRequestReload();",
               "weapon.Magazine <= 0",
               "weapon.ReserveAmmo > 0",
-          ])
-          require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcPopulationDirector.cs", [
-              "targetBattlefieldPopulation = 60",
-              "maxBots = 32",
-              "fillEmptySlotsWithBots = true",
-              "minimumPatrolPerFaction = 4",
-              "CalculateBotTargets",
-              "manager.ConnectedClientsIds.Count == 0",
-          ])
-          require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcPopulationDirector.cs", [
-              "livingFactionBots.Count > targetCount",
-              "networkObject.Despawn(true)",
-              "humans + NPCs never exceed",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/VehicleTouchButton.cs", [
               "activePointerId = eventData.pointerId",

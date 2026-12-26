@@ -1080,6 +1080,12 @@ namespace NezlamnyiRubizh.Player
             if (activeWeapon == null) return;
             WeaponMechanismAnimator mechanism = activeWeapon.GetComponent<WeaponMechanismAnimator>();
             if (mechanism != null) mechanism.PlayShot();
+
+            // CasingEjector is attached when the selected weapon model is equipped.
+            // Trigger it on the same replicated shot event as the mechanism animation;
+            // the component itself handles local-camera distance and pooled physics.
+            WeaponCasingEjector casingEjector = activeWeapon.GetComponent<WeaponCasingEjector>();
+            if (casingEjector != null) casingEjector.Eject();
         }
 
         public void PlayWeaponMechanismReload()

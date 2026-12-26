@@ -12,6 +12,7 @@ namespace NezlamnyiRubizh.EditorTools
     public static class NetworkHelicopterPrefabBuilder
     {
         private const string SourcePath = "Assets/Game/Models/Vehicles/LightHelicopter_LOD0.glb";
+        private const string LowDetailPath = "Assets/Game/Models/Vehicles/LightHelicopter_LOD1.glb";
         private const string Folder = "Assets/Game/Prefabs";
 
         public static GameObject Build(string faction)
@@ -22,6 +23,13 @@ namespace NezlamnyiRubizh.EditorTools
             GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(SourcePath);
             if (source == null)
                 throw new System.InvalidOperationException("Unity glTFast could not import the detailed helicopter GLB: " + SourcePath);
+
+            if (!File.Exists(LowDetailPath))
+                throw new FileNotFoundException("Optimized CC0 helicopter LOD1 model is missing: " + LowDetailPath, LowDetailPath);
+            AssetDatabase.ImportAsset(LowDetailPath, ImportAssetOptions.ForceSynchronousImport);
+            GameObject lowDetailSource = AssetDatabase.LoadAssetAtPath<GameObject>(LowDetailPath);
+            if (lowDetailSource == null)
+                throw new System.InvalidOperationException("Unity glTFast could not import optimized helicopter LOD1: " + LowDetailPath);
 
             if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Game", "Prefabs");
             string path = Folder + "/NetworkHelicopter_" + faction + ".prefab";
@@ -47,11 +55,18 @@ namespace NezlamnyiRubizh.EditorTools
             model.transform.localRotation = Quaternion.identity;
             model.transform.localScale = Vector3.one;
 
+            GameObject lowDetailModel = (GameObject)PrefabUtility.InstantiatePrefab(lowDetailSource);
+            lowDetailModel.name = "OPTIMIZED_CC0_HELICOPTER_LOD1";
+            lowDetailModel.transform.SetParent(root.transform, false);
+            lowDetailModel.transform.localPosition = Vector3.zero;
+            lowDetailModel.transform.localRotation = Quaternion.identity;
+            lowDetailModel.transform.localScale = Vector3.one;
+
             // Keep the original PBR maps and roughness; faction paint is applied as a material tint.
             Color factionPaint = faction == "ZSU"
                 ? new Color(0.48f, 0.57f, 0.38f, 1f)
                 : new Color(0.66f, 0.58f, 0.43f, 1f);
-            foreach (Renderer renderer in model.GetComponentsInChildren<Renderer>(true))
+            foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
             {
                 Material[] materials = renderer.materials;
                 for (int i = 0; i < materials.Length; i++)
@@ -65,6 +80,19 @@ namespace NezlamnyiRubizh.EditorTools
                 }
                 renderer.materials = materials;
             }
+
+            Renderer[] highDetailRenderers = model.GetComponentsInChildren<Renderer>(true);
+            Renderer[] lowDetailRenderers = lowDetailModel.GetComponentsInChildren<Renderer>(true);
+            if (highDetailRenderers.Length == 0 || lowDetailRenderers.Length == 0)
+                throw new System.InvalidOperationException("Both helicopter LOD0 and LOD1 models must contain renderable meshes.");
+            LODGroup lodGroup = root.AddComponent<LODGroup>();
+            lodGroup.fadeMode = LODFadeMode.CrossFade;
+            lodGroup.SetLODs(new[]
+            {
+                new LOD(0.18f, highDetailRenderers),
+                new LOD(0.035f, lowDetailRenderers)
+            });
+            lodGroup.RecalculateBounds();
 
             Transform mainRotor = FindPart(model.transform, "main_rotor_blades", "main_rotor");
             Transform tailRotor = FindPart(model.transform, "tail_rotor_blades", "tail_rotor");

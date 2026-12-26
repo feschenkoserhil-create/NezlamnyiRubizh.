@@ -220,8 +220,9 @@ test("NPCs fill a missing faction only after the waiting period and leave room f
   assert.equal(afterAbandoned.realPlayers,1);
   const firstBot=bots[0];
   const movingBotState=await new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(new Error("NPC movement timeout: start="+firstBot.x+", current="+reinforcementState.players.find(p=>p.id===firstBot.id)?.x)),3500);
-    const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="state"){const moving=packet.players.find(p=>p.id===firstBot.id);if(moving&&moving.x!==firstBot.x){clearTimeout(timer);blue.ws.off("message",handler);resolve(packet);}}};
+    let latestBot=null;
+    const timer=setTimeout(()=>reject(new Error("NPC movement timeout: start="+firstBot.x+", latest="+JSON.stringify(latestBot))),3500);
+    const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="state"){const moving=packet.players.find(p=>p.id===firstBot.id);latestBot=moving||latestBot;if(moving&&moving.x!==firstBot.x){clearTimeout(timer);blue.ws.off("message",handler);resolve(packet);}}};
     blue.ws.on("message",handler);
   });
   assert.notEqual(movingBotState.players.find(p=>p.id===firstBot.id).x,firstBot.x);

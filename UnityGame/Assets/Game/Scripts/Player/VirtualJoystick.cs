@@ -11,6 +11,7 @@ namespace NezlamnyiRubizh.Player
         private NetworkThirdPersonInputRelay networkRelay;
         [SerializeField, Range(20f, 180f)] private float radius = 90f;
         private Camera uiCamera;
+        private int activePointerId = int.MinValue;
 
         private void Awake()
         {
@@ -21,11 +22,32 @@ namespace NezlamnyiRubizh.Player
                 uiCamera = canvas.worldCamera;
         }
 
-        public void OnPointerDown(PointerEventData eventData) => UpdateStick(eventData);
-        public void OnDrag(PointerEventData eventData) => UpdateStick(eventData);
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (activePointerId != int.MinValue) return;
+            activePointerId = eventData.pointerId;
+            UpdateStick(eventData);
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            if (eventData.pointerId == activePointerId) UpdateStick(eventData);
+        }
 
         public void OnPointerUp(PointerEventData eventData)
         {
+            // Ignore other fingers: releasing the camera/fire finger must not
+            // cancel movement while the joystick finger is still held down.
+            if (eventData.pointerId != activePointerId) return;
+            activePointerId = int.MinValue;
+            if (handle != null) handle.anchoredPosition = Vector2.zero;
+            ResolveOwnedMotor();
+            if (motor != null) motor.SetMoveInput(Vector2.zero);
+        }
+
+        private void OnDisable()
+        {
+            activePointerId = int.MinValue;
             if (handle != null) handle.anchoredPosition = Vector2.zero;
             ResolveOwnedMotor();
             if (motor != null) motor.SetMoveInput(Vector2.zero);

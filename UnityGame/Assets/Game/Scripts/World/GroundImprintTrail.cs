@@ -47,7 +47,6 @@ namespace NezlamnyiRubizh.World
             public float Born;
             public float Lifetime;
             public bool Active;
-            public int OwnerId;
         }
 
         private void Awake()
@@ -95,30 +94,22 @@ namespace NezlamnyiRubizh.World
                 return;
             }
 
+            float moved = Vector3.Distance(position, lastFootPosition);
+            if (moved < footstepSpacing) return;
             Vector3 forward = position - lastFootPosition;
             forward.y = 0f;
-            float moved = forward.magnitude;
-            if (moved < footstepSpacing || forward.sqrMagnitude < 0.001f) return;
+            if (forward.sqrMagnitude < 0.001f) return;
             forward.Normalize();
 
-            // Emit every crossed step interval, not just one decal per rendered frame.
-            // This keeps sprinting footprints evenly spaced on fast Android devices.
             Vector3 side = Vector3.Cross(Vector3.up, forward).normalized;
-            Vector3 stepPosition = lastFootPosition;
-            float remaining = moved;
-            while (remaining >= footstepSpacing)
+            Vector3 foot = position + side * (footSide == 0 ? -0.105f : 0.105f);
+            footSide ^= 1;
+            if (TryGetMud(foot + Vector3.up * rayHeight, out RaycastHit hit))
             {
-                stepPosition += forward * footstepSpacing;
-                Vector3 foot = stepPosition + side * (footSide == 0 ? -0.105f : 0.105f);
-                footSide ^= 1;
-                if (TryGetMud(foot + Vector3.up * rayHeight, out RaycastHit hit))
-                {
-                    Quaternion rotation = Quaternion.LookRotation(forward, hit.normal);
-                    rotation *= Quaternion.Euler(0f, footSide == 0 ? -5f : 5f, 0f);
-                    Stamp(hit.point + hit.normal * 0.012f, rotation, footprintWidth,
-                        footprintLength, false, markLifetime, GetInstanceID(), localTrailBudget);
-                }
-                remaining -= footstepSpacing;
+                Quaternion rotation = Quaternion.LookRotation(forward, hit.normal);
+                rotation *= Quaternion.Euler(0f, footSide == 0 ? -5f : 5f, 0f);
+                Stamp(hit.point + hit.normal * 0.012f, rotation, footprintWidth,
+                    footprintLength, false, markLifetime);
             }
 
             lastFootPosition = position;
@@ -129,7 +120,7 @@ namespace NezlamnyiRubizh.World
             for (int i = 0; i < wheels.Length; i++)
             {
                 WheelCollider wheel = wheels[i];
-                if (wheel == null) continue;
+                if (wheel == null || !wheel.enabled) continue;
                 wheel.GetWorldPose(out Vector3 wheelPosition, out Quaternion wheelRotation);
                 if (!hasWheelPosition[i])
                 {
@@ -140,22 +131,14 @@ namespace NezlamnyiRubizh.World
 
                 Vector3 delta = wheelPosition - lastWheelPositions[i];
                 delta.y = 0f;
-                float distance = delta.magnitude;
-                if (distance < wheelTrackSpacing) continue;
+                if (delta.magnitude < wheelTrackSpacing) continue;
 
-                Vector3 direction = delta / distance;
-                int samples = Mathf.Min(8, Mathf.FloorToInt(distance / wheelTrackSpacing));
-                for (int sample = 1; sample <= samples; sample++)
+                if (TryGetMud(wheelPosition + Vector3.up * rayHeight, out RaycastHit hit))
                 {
-                    float travelled = sample * wheelTrackSpacing;
-                    Vector3 samplePosition = lastWheelPositions[i] + direction * travelled;
-                    if (!TryGetMud(samplePosition + Vector3.up * rayHeight, out RaycastHit hit))
-                        continue;
-
+                    Vector3 direction = delta.normalized;
                     Quaternion rotation = Quaternion.LookRotation(direction, hit.normal);
                     Stamp(hit.point + hit.normal * 0.009f, rotation,
-                        wheelTrackWidth, wheelTrackSpacing * 1.12f, true, markLifetime,
-                        GetInstanceID(), localTrailBudget);
+                        wheelTrackWidth, wheelTrackSpacing * 1.12f, true, markLifetime);
                 }
                 lastWheelPositions[i] = wheelPosition;
             }
@@ -182,14 +165,13 @@ namespace NezlamnyiRubizh.World
         }
 
         private static void Stamp(Vector3 position, Quaternion rotation, float width,
-            float length, bool rut, float lifetime, int ownerId, int ownerBudget)
+            float length, bool rut, float lifetime)
         {
-            Mark mark = AcquireMark(ownerId, ownerBudget);
+            Mark mark = AcquireMark();
             if (mark == null) return;
             mark.Object.transform.SetPositionAndRotation(position, rotation);
             mark.Object.transform.localScale = new Vector3(width, 1f, length);
             mark.Object.GetComponent<MeshFilter>().sharedMesh = rut ? GetRutMesh() : GetFootprintMesh();
-            mark.OwnerId = ownerId;
             mark.Born = Time.time;
             mark.Lifetime = Mathf.Max(2f, lifetime);
             mark.Active = true;
@@ -197,29 +179,8 @@ namespace NezlamnyiRubizh.World
             ApplyAlpha(mark, 0.72f);
         }
 
-        private static Mark AcquireMark(int ownerId, int ownerBudget)
+        private static Mark AcquireMark()
         {
-            int ownedActive = 0;
-            Mark oldestOwned = null;
-            for (int i = 0; i < Marks.Count; i++)
-            {
-                Mark candidate = Marks[i];
-                if (!candidate.Active) continue;
-                if (candidate.OwnerId != ownerId) continue;
-                ownedActive++;
-                if (oldestOwned == null || candidate.Born < oldestOwned.Born)
-                    oldestOwned = candidate;
-            }
-
-            // Each soldier/vehicle gets a predictable cosmetic budget so one
-            // busy area cannot consume every client's footprint pool.
-            if (ownedActive >= Mathf.Max(8, ownerBudget) && oldestOwned != null)
-            {
-                oldestOwned.Active = false;
-                oldestOwned.Object.SetActive(false);
-                return oldestOwned;
-            }
-
             for (int i = 0; i < Marks.Count; i++)
                 if (!Marks[i].Active) return Marks[i];
 
@@ -295,37 +256,7 @@ namespace NezlamnyiRubizh.World
         private static Mesh GetFootprintMesh()
         {
             if (footprintMesh != null) return footprintMesh;
-            // A tapered boot sole silhouette rather than a plain rectangular stamp.
-            footprintMesh = new Mesh { name = "Mud_Footprint_Boot_Sole" };
-            footprintMesh.vertices = new[] {
-                new Vector3(-0.30f, 0f, -0.50f),
-                new Vector3( 0.30f, 0f, -0.50f),
-                new Vector3( 0.34f, 0f, -0.22f),
-                new Vector3( 0.25f, 0f,  0.18f),
-                new Vector3( 0.42f, 0f,  0.42f),
-                new Vector3( 0.28f, 0f,  0.50f),
-                new Vector3(-0.28f, 0f,  0.50f),
-                new Vector3(-0.42f, 0f,  0.42f),
-                new Vector3(-0.25f, 0f,  0.18f),
-                new Vector3(-0.34f, 0f, -0.22f),
-                Vector3.zero
-            };
-            footprintMesh.uv = new[] {
-                new Vector2(0.2f,0f), new Vector2(0.8f,0f), new Vector2(0.84f,0.28f),
-                new Vector2(0.75f,0.68f), new Vector2(0.92f,0.9f), new Vector2(0.78f,1f),
-                new Vector2(0.22f,1f), new Vector2(0.08f,0.9f), new Vector2(0.25f,0.68f),
-                new Vector2(0.16f,0.28f), new Vector2(0.5f,0.5f)
-            };
-            var triangles = new int[30];
-            for (int i = 0; i < 10; i++)
-            {
-                triangles[i * 3] = 10;
-                triangles[i * 3 + 1] = i;
-                triangles[i * 3 + 2] = (i + 1) % 10;
-            }
-            footprintMesh.triangles = triangles;
-            footprintMesh.RecalculateNormals();
-            footprintMesh.RecalculateBounds();
+            footprintMesh = CreateQuad("Mud_Footprint", 0.5f, 0.5f);
             return footprintMesh;
         }
 

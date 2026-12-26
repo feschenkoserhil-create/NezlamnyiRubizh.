@@ -69,3 +69,5 @@ npm run build
 ## Публічний сервер
 
 Для Android потрібна реальна адреса `wss://`. Не підставляй вигаданий домен. Render Free blueprint у попередній конфігурації — лише тестовий варіант із засинанням після бездіяльності, не production-сервер. Жоден платний хостинг чи домен не купується без окремого дозволу.
+
+NPC support coordination: during each AI tick, medics and engineers reserve distinct wounded allies or damaged friendly vehicles. This prevents multiple support bots from crowding the same target when other eligible targets are available; ties are resolved by proximity.

@@ -403,7 +403,6 @@ jobs:
               "if (!requestStillPending)",
               "response.CreatePlayerObject = false;",
               "request.ClientNetworkId",
-              "capacityAvailable = connected + pending <= maxPlayers",
               "capacityAvailable = connected + pendingIncludingRequest <= maxPlayers",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkAccountCosmetics.cs", [

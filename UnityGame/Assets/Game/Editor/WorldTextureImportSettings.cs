@@ -24,8 +24,20 @@ namespace NezlamnyiRubizh.EditorTools
                 return;
 
             TextureImporter importer = (TextureImporter)assetImporter;
-            importer.textureType = TextureImporterType.Default;
-            importer.sRGBTexture = !path.Contains("_NormalGL");
+            bool normalMap = path.IndexOf("_NormalGL", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            bool linearDataMap = normalMap ||
+                path.IndexOf("_Roughness", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                path.IndexOf("_AmbientOcclusion", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                path.IndexOf("_Metalness", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                path.IndexOf("_Displacement", System.StringComparison.OrdinalIgnoreCase) >= 0 ||
+                path.IndexOf("_Opacity", System.StringComparison.OrdinalIgnoreCase) >= 0;
+
+            // Correct import semantics matter: normal maps need Unity's normal-map
+            // conversion, while roughness/AO/height data must stay linear rather than
+            // receiving an sRGB gamma transform. Only color/albedo maps are sRGB.
+            importer.textureType = normalMap
+                ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            importer.sRGBTexture = !linearDataMap;
             importer.mipmapEnabled = true;
             importer.streamingMipmaps = true;
             importer.filterMode = FilterMode.Trilinear;

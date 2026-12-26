@@ -379,6 +379,23 @@ jobs:
               "maxPlayers: 101",
               "rejectedOversizeRoom.status !== 400",
           ])
+          require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcBrain.cs", [
+              "private static readonly List<NetworkTacticalNpcBrain> activeServerBrains",
+              "public static IReadOnlyList<NetworkTacticalNpcBrain> ActiveServerBrains",
+              "activeServerBrains.Add(this)",
+              "activeServerBrains.Remove(this)",
+              "activeServerBrains.RemoveAt(i)",
+              "Re-use the server's spawn registry",
+          ])
+          require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcPopulationDirector.cs", [
+              "NetworkTacticalNpcBrain.ActiveServerBrains",
+              "new System.Collections.Generic.List<NetworkTacticalNpcBrain>(existing.Count)",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Networking/NetworkPlayerInterestManager.cs", [
+              "NetworkTacticalNpcBrain.ActiveServerBrains",
+              "IReadOnlyList<NetworkTacticalNpcBrain> npcs",
+          ])
+
           require("UnityGame/Assets/Game/Scripts/Networking/NetworkPlayerInterestManager.cs", [
               "public sealed class NetworkPlayerInterestManager",
               "target.Value.NetworkHide(viewerId)",

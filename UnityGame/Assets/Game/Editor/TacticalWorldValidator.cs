@@ -187,6 +187,7 @@ namespace NezlamnyiRubizh.EditorTools
                             npcPrefab.GetComponent<NetworkInfantryWeapon>() == null ||
                             npcPrefab.GetComponent<NezlamnyiRubizh.AI.NetworkTacticalNpcBrain>() == null ||
                             npcPrefab.GetComponent<SoldierFootstepAudio>() == null ||
+                            npcPrefab.GetComponent<SoldierCombatAnimationEvents>() == null ||
                             npcPrefab.GetComponent<UnityEngine.AI.NavMeshAgent>() == null)
                             errors.Add("Tactical " + factionLabel + " NPC is missing a required network/combat/AI component.");
                         CombatHealth npcHealth = npcPrefab.GetComponent<CombatHealth>();

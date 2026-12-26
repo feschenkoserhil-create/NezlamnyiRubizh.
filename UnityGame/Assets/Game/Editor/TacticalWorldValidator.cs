@@ -626,8 +626,8 @@ namespace NezlamnyiRubizh.EditorTools
             else
             {
                 int buildingCount = authoredBuildings.transform.childCount;
-                if (buildingCount != 53)
-                    errors.Add("Expected 53 authored city/industrial building instances from seven model families; found " + buildingCount + ".");
+                if (buildingCount != 80)
+                    errors.Add("Expected 80 authored city/industrial building instances from seven model families; found " + buildingCount + ".");
                 int buildingColliders = authoredBuildings.GetComponentsInChildren<MeshCollider>(true).Length;
                 if (buildingColliders < 35)
                     errors.Add("Expected collision meshes on authored buildings; found " + buildingColliders + ".");

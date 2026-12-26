@@ -65,6 +65,7 @@ namespace NezlamnyiRubizh.Networking
         private void ConfigureServer(NetworkManager manager)
         {
             manager.NetworkConfig.ConnectionApproval = true;
+            manager.NetworkConfig.MaxConnectedClients = maxPlayers;
             manager.ConnectionApprovalCallback -= ApproveConnection;
             manager.ConnectionApprovalCallback += ApproveConnection;
         }
@@ -117,9 +118,12 @@ namespace NezlamnyiRubizh.Networking
                 NetworkManager manager = NetworkManager.Singleton;
                 int connected = manager != null ? manager.ConnectedClientsIds.Count : maxPlayers;
                 int pending = manager != null ? manager.PendingClients.Count : maxPlayers;
+                bool requestAlreadyPending = manager != null &&
+                    manager.PendingClients.ContainsKey(response.ClientNetworkId);
+                int pendingIncludingRequest = pending + (requestAlreadyPending ? 0 : 1);
                 bool authenticated = result != null && result.valid &&
                     !string.IsNullOrWhiteSpace(result.userId);
-                bool capacityAvailable = connected + pending < maxPlayers;
+                bool capacityAvailable = connected + pendingIncludingRequest <= maxPlayers;
 
                 response.Pending = false;
                 response.Approved = authenticated && capacityAvailable;

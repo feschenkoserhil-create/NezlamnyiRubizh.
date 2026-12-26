@@ -17,6 +17,7 @@ namespace NezlamnyiRubizh.Networking
         private string registrationKey;
         private string serverName;
         private string region;
+        private ushort publicPort;
         private bool heartbeatStarted;
 
         private void Awake()
@@ -28,6 +29,9 @@ namespace NezlamnyiRubizh.Networking
             registrationKey = Environment.GetEnvironmentVariable("NR_SERVER_REGISTRATION_KEY") ?? "";
             serverName = Environment.GetEnvironmentVariable("NR_SERVER_NAME") ?? "Незламний рубіж — Україна";
             region = Environment.GetEnvironmentVariable("NR_SERVER_REGION") ?? "EU";
+            string portValue = Environment.GetEnvironmentVariable("NR_SERVER_PUBLIC_PORT");
+            publicPort = ushort.TryParse(portValue, out ushort parsedPort) && parsedPort > 0
+                ? parsedPort : (session != null ? session.ServerPort : (ushort)7777);
         }
 
         private void Update()
@@ -55,7 +59,7 @@ namespace NezlamnyiRubizh.Networking
                     id = serverId,
                     name = serverName,
                     host = publicAddress,
-                    port = session.ServerPort,
+                    port = publicPort,
                     players = session.ConnectedPlayerCount,
                     maxPlayers = session.MaxPlayers,
                     map = "Тактична Україна",

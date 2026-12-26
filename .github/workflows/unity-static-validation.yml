@@ -254,7 +254,7 @@ jobs:
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
               "terrain.worldSize = 2048;",
-              "terrain.resolution = 256;",
+              "terrain.resolution = 384;",
               "manager.NetworkConfig.TickRate = 30;",
               "manager.NetworkConfig.ConnectionApproval = true;",
           ])
@@ -287,6 +287,9 @@ jobs:
               "Grass002_1K-JPG_NormalGL.jpg",
               "Universal Render Pipeline/Lit",
               "renderer.sharedMaterial = material;",
+          ])
+          require("UnityGame/Assets/Game/Scripts/World/TacticalWorldGenerator.cs", [
+              '"TacticalTerrain_Procedural_" + resolution',
           ])
           require("UnityGame/Assets/Game/Scripts/World/TacticalWorldGenerator.cs", [
               "TacticalTerrainSurfaceBuilder.Apply(renderer);",

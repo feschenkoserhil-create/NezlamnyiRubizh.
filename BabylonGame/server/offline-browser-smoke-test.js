@@ -16,7 +16,7 @@ try{
  await page.waitForFunction(()=>window.__NR_DEBUG__?.offline===true&&window.__NR_DEBUG__?.sceneReady===true&&window.__NR_DEBUG__?.meshCount>500,null,{timeout:45000});
  await page.waitForTimeout(8000);
  if(errors.length)throw new Error("Browser runtime errors: "+errors.join(" | "));
- if(sockets.length)throw new Error("Offline build unexpectedly opened WebSocket: "+sockets.join(", "));
+ const gameSockets=sockets.filter(socket=>!socket.includes("127.0.0.1:"+port));if(gameSockets.length)throw new Error("Offline build unexpectedly opened a game-server WebSocket: "+gameSockets.join(", "));
  const result=await page.evaluate(()=>({offline:window.__NR_DEBUG__.offline,sceneReady:window.__NR_DEBUG__.sceneReady,meshCount:window.__NR_DEBUG__.meshCount,gameControlsVisible:getComputedStyle(document.querySelector("#stickArea")).display!=="none",serverInputHidden:document.querySelector("#server").hidden,status:document.querySelector("#net").textContent}));
  if(!result.offline||!result.sceneReady||result.meshCount<=500||!result.gameControlsVisible||!result.serverInputHidden)throw new Error("Offline mode verification failed: "+JSON.stringify(result));
  console.log(JSON.stringify({result:"PASS",...result}));

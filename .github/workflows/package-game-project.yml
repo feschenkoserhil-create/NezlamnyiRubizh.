@@ -19,6 +19,16 @@ jobs:
       - name: Checkout current Unity project
         uses: actions/checkout@v4
 
+      - name: Copy complete Unity project source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s UnityGame/ProjectSettings/ProjectVersion.txt
+          mkdir -p package/UnityGame
+          cp -a UnityGame/. package/UnityGame/
+          test -s package/UnityGame/ProjectSettings/ProjectVersion.txt
+          echo "Copied Unity project source: $(find package/UnityGame -type f | wc -l) files before installing expanded asset packs."
+
       - name: Find latest verified Unity asset-pack run
         id: asset_run
         env:

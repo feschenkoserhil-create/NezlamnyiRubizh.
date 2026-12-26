@@ -178,9 +178,6 @@ namespace NezlamnyiRubizh.Vehicles
             CombatHealth playerHealth = client.PlayerObject.GetComponent<CombatHealth>();
             if (playerHealth != null && playerHealth.IsDead) return;
 
-            // Entering a vehicle is an active action and ends temporary spawn safety.
-            if (playerHealth != null) playerHealth.ClearSpawnProtection();
-
             // A player can occupy only one vehicle at a time. Without this guard,
             // a second enter request could reparent the player while the first
             // vehicle still considers that client its driver.
@@ -201,6 +198,10 @@ namespace NezlamnyiRubizh.Vehicles
                 Debug.LogError("Could not parent player NetworkObject to vehicle; entry rejected.");
                 return;
             }
+
+            // Entering is an active action, but rejected distance/seat/parent requests
+            // must not strip temporary spawn protection from a player.
+            if (playerHealth != null) playerHealth.ClearSpawnProtection();
 
             driverClientId.Value = sender;
             NetworkAccountCosmetics accountCosmetics = client.PlayerObject.GetComponent<NetworkAccountCosmetics>();

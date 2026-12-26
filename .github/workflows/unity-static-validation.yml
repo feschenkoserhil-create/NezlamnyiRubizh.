@@ -237,6 +237,15 @@ jobs:
               "if (playerHealth != null) playerHealth.ClearSpawnProtection();",
               "rejected distance/seat/parent requests",
           ])
+          require("UnityGame/Assets/Game/Scripts/Vehicles/NetworkVehicleController.cs", [
+              "public override void OnNetworkDespawn()",
+              "NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;",
+              "driverClientId.OnValueChanged -= OnDriverChanged;",
+              "replicatedPaintStyle.OnValueChanged -= OnPaintStyleChanged;",
+              "replicatedBrakeLamp.OnValueChanged -= OnReplicatedLampChanged;",
+              "replicatedReverseLamp.OnValueChanged -= OnReplicatedLampChanged;",
+              "vehicleAudio.SetEngineRunning(false);",
+          ])
           require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcBrain.cs", [
               "private float deadBodyLifetime = 8f",
               "health.Died += HandleNpcDeath",

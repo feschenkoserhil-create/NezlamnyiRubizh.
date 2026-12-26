@@ -185,3 +185,15 @@
 - `NetworkSoldierVisuals` now prefers an authored muzzle node for server hit origin, falling back to mesh bounds only when a weapon has no authored socket (currently the DMR).
 - `WeaponCasingEjector` now uses the authored shell-ejection node when available, instead of a generic hard-coded point.
 - CI's GLB preflight now checks the muzzle and shell-ejection sockets in the assault-rifle and shotgun source models. These are source-asset checks; in-game weapon orientation and casing trajectories still need Unity runtime verification.
+
+
+## Weapon audit and casing presentation fix (2026-12-26)
+
+- Rechecked the actual asset workflow, player prefab builder, weapon network controller, soldier visual attachment, mechanism animator, casing ejector and static validation. Existing weapon set is four gameplay classes: assault rifle (generic CC0 carbine model), designated marksman rifle (CC0 GLB), pump shotgun (CC0 GLB), and a procedurally generated Makarov PM visual. Do not count this as a completed AK-74-specific model or a broad finished arsenal.
+- The Android asset-preparation workflow downloads the three GLB weapon models into the Unity asset tree before the Editor build. The repository source tree itself does not store those downloaded binary files. The prefab builder assigns the three imported models and generates the Makarov fallback; Unity import, grip alignment, material quality and runtime appearance still require a licensed Editor build.
+- Found a real integration gap: WeaponCasingEjector was attached to each equipped weapon, and its authored shell_eject socket was discovered, but the replicated shot presentation never called Eject(). Added the call to NetworkSoldierVisuals.PlayWeaponMechanismShot(). Ejection remains local presentation only, pooled, camera-distance limited, and does not affect server-authoritative hit/ammo logic.
+- The earlier weapon-switch presentation fix remains: each shot RPC carries the fired weapon class so remote sound and owner recoil cannot accidentally use a newly selected weapon.
+- Commits: aa51be211147e5ed8e3123529afc9b56246d09d5 (fired weapon class in shot RPC), 3ddcbe92bb403c440f89362343fd4dd4d48ce635 (trigger casing ejection), 4854a2b2f6a1c87891c7e75718361e9fcd34e421 (static validation guard).
+- Static validation run 51905588521 for commit 4854a2b2f6a1c87891c7e75718361e9fcd34e421 completed successfully, including parsing all C# files and checking the casing-ejection integration.
+- Remaining weapon work: import and visually validate assets in Unity; replace generic assault-rifle visual with an actual AK-74/AK-74M; add distinct machine-gun, sniper rifle, sidearm/shotgun variants and verified attachment assets; author proper first/third-person hand poses and reload/fire/aim animations; verify per-weapon sound, muzzle, shell trajectories and Android performance in runtime.
+- No Unity compilation, gameplay test, multiplayer test or APK build is claimed. The Unity Android workflow remains blocked at the missing Unity Personal license secrets.

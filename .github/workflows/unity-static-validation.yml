@@ -113,6 +113,7 @@ jobs:
             UnityGame/Assets/Game/Scripts/Player/NetworkAccountCosmetics.cs \
             UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs \
             UnityGame/Assets/Game/Scripts/Networking/NetworkPlayerSpawnCoordinator.cs \
+            UnityGame/Assets/Game/Scripts/Networking/NetworkPlayerInterestManager.cs \
             UnityGame/Assets/Game/Scripts/Player/NetworkFactionSelection.cs \
             UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs \
             UnityGame/Assets/Game/Scripts/Platform/MobileLandscapeOrientationLock.cs \
@@ -378,6 +379,25 @@ jobs:
               "maxPlayers: 101",
               "rejectedOversizeRoom.status !== 400",
           ])
+          require("UnityGame/Assets/Game/Scripts/Networking/NetworkPlayerInterestManager.cs", [
+              "public sealed class NetworkPlayerInterestManager",
+              "target.Value.NetworkHide(viewerId)",
+              "target.Value.NetworkShow(viewerId)",
+              "visibilityRadius * visibilityRadius",
+              "visibleTargetsByViewer",
+              "manager.IsServer",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
+              "AddComponent<NetworkPlayerInterestManager>()",
+              'FindProperty("visibilityRadius").floatValue = 900f',
+              'FindProperty("updateInterval").floatValue = 0.75f',
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
+              "NetworkPlayerInterestManager interestManager",
+              "Server-side player distance interest management",
+              "500-1500m radius",
+          ])
+
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
               "AccountSessionTokenRegistry.Set(clientNetworkId, token)",
               "AccountSessionTokenRegistry.Remove(clientId)",

@@ -106,14 +106,10 @@ namespace NezlamnyiRubizh.AI
             }
             else
             {
+                // NetworkTransform owns remote position and rotation. Clients only
+                // consume replicated locomotion speed; local steering would fight
+                // the authoritative transform stream and cause visible jitter.
                 ApplyLocomotion(replicatedMoveSpeed.Value);
-                // Target selection is server-only, so client-side target is always
-                // null. Remote facing must use the replicated look point.
-                Vector3 flat = replicatedLookPoint.Value - transform.position;
-                flat.y = 0f;
-                if (flat.sqrMagnitude > 0.5f)
-                    transform.rotation = Quaternion.Slerp(transform.rotation,
-                        Quaternion.LookRotation(flat), Time.deltaTime * 5f);
             }
         }
 

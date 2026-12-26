@@ -305,26 +305,161 @@ namespace NezlamnyiRubizh.EditorTools
             return material;
         }
 
+        // Soldier equipment is authored as custom meshes, never Unity primitive
+        // cubes, spheres, capsules or cylinders. Rounded panels and a shaped helmet
+        // avoid the blocky toy/Roblox silhouette on the actual character.
         private static GameObject AddEquipmentPart(Transform parent, string name, PrimitiveType shape,
             Vector3 localPosition, Vector3 localEuler, Vector3 localScale, Material material)
         {
             if (parent == null) return null;
-            GameObject part = GameObject.CreatePrimitive(shape);
-            part.name = name;
+            GameObject part = new GameObject(name);
             part.transform.SetParent(parent, false);
             part.transform.localPosition = localPosition;
             part.transform.localRotation = Quaternion.Euler(localEuler);
             part.transform.localScale = localScale;
-            Collider collider = part.GetComponent<Collider>();
-            if (collider != null) Object.DestroyImmediate(collider);
-            Renderer renderer = part.GetComponent<Renderer>();
-            if (renderer != null)
-            {
-                renderer.sharedMaterial = material;
-                renderer.shadowCastingMode = ShadowCastingMode.On;
-                renderer.receiveShadows = true;
-            }
+
+            Mesh mesh = name.Contains("BALLISTIC_HELMET")
+                ? BuildHelmetShellMesh()
+                : name.Contains("TAPE")
+                    ? BuildArmBandMesh()
+                    : BuildRoundedEquipmentMesh();
+            mesh.name = name + "_CUSTOM_MESH";
+            part.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = part.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.On;
+            renderer.receiveShadows = true;
             return part;
+        }
+
+        private static Mesh BuildRoundedEquipmentMesh()
+        {
+            const int divisions = 5;
+            const float half = 0.5f;
+            const float bevel = 0.13f;
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+
+            AddRoundedFace(Vector3.right, Vector3.up, Vector3.forward);
+            AddRoundedFace(Vector3.left, Vector3.forward, Vector3.up);
+            AddRoundedFace(Vector3.up, Vector3.forward, Vector3.right);
+            AddRoundedFace(Vector3.down, Vector3.right, Vector3.forward);
+            AddRoundedFace(Vector3.forward, Vector3.right, Vector3.up);
+            AddRoundedFace(Vector3.back, Vector3.up, Vector3.right);
+
+            Mesh mesh = new Mesh();
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+
+            void AddRoundedFace(Vector3 normal, Vector3 axisU, Vector3 axisV)
+            {
+                int start = vertices.Count;
+                for (int y = 0; y <= divisions; y++)
+                for (int x = 0; x <= divisions; x++)
+                {
+                    float u = -half + x / (float)divisions;
+                    float v = -half + y / (float)divisions;
+                    Vector3 point = normal * half + axisU * u + axisV * v;
+                    Vector3 inner = new Vector3(
+                        Mathf.Clamp(point.x, -half + bevel, half - bevel),
+                        Mathf.Clamp(point.y, -half + bevel, half - bevel),
+                        Mathf.Clamp(point.z, -half + bevel, half - bevel));
+                    Vector3 offset = point - inner;
+                    vertices.Add(inner + (offset.sqrMagnitude > 0.000001f ? offset.normalized * bevel : Vector3.zero));
+                }
+                for (int y = 0; y < divisions; y++)
+                for (int x = 0; x < divisions; x++)
+                {
+                    int a = start + y * (divisions + 1) + x;
+                    int b = a + 1;
+                    int d = a + divisions + 1;
+                    int e = d + 1;
+                    triangles.Add(a); triangles.Add(d); triangles.Add(b);
+                    triangles.Add(b); triangles.Add(d); triangles.Add(e);
+                }
+            }
+        }
+
+        private static Mesh BuildHelmetShellMesh()
+        {
+            const int segments = 24;
+            const int rings = 7;
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+            for (int ring = 0; ring <= rings; ring++)
+            {
+                float t = ring / (float)rings;
+                float angle = t * Mathf.PI * 0.5f;
+                float radius = Mathf.Cos(angle) * 0.5f;
+                float height = Mathf.Sin(angle) * 0.5f;
+                for (int segment = 0; segment <= segments; segment++)
+                {
+                    float a = segment / (float)segments * Mathf.PI * 2f;
+                    vertices.Add(new Vector3(Mathf.Cos(a) * radius, height, Mathf.Sin(a) * radius));
+                }
+            }
+            for (int ring = 0; ring < rings; ring++)
+            for (int segment = 0; segment < segments; segment++)
+            {
+                int a = ring * (segments + 1) + segment;
+                int b = a + 1;
+                int d = a + segments + 1;
+                int e = d + 1;
+                triangles.Add(a); triangles.Add(b); triangles.Add(d);
+                triangles.Add(b); triangles.Add(e); triangles.Add(d);
+            }
+            Mesh mesh = new Mesh();
+            mesh.name = "SHAPED_BALLISTIC_HELMET_SHELL";
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh BuildArmBandMesh()
+        {
+            const int segments = 24;
+            const float outer = 0.5f;
+            const float inner = 0.43f;
+            const float halfHeight = 0.5f;
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+            for (int ring = 0; ring < 4; ring++)
+            {
+                float radius = ring < 2 ? outer : inner;
+                float y = (ring == 0 || ring == 3) ? halfHeight : -halfHeight;
+                for (int i = 0; i <= segments; i++)
+                {
+                    float a = i / (float)segments * Mathf.PI * 2f;
+                    vertices.Add(new Vector3(Mathf.Cos(a) * radius, y, Mathf.Sin(a) * radius));
+                }
+            }
+            for (int i = 0; i < segments; i++)
+            {
+                int a = i, b = i + 1;
+                int c0 = segments + 1 + i, d = c0 + 1;
+                int e = 2 * (segments + 1) + i, f = e + 1;
+                int g = 3 * (segments + 1) + i, h = g + 1;
+                triangles.Add(a); triangles.Add(c0); triangles.Add(b);
+                triangles.Add(b); triangles.Add(c0); triangles.Add(d);
+                triangles.Add(e); triangles.Add(g); triangles.Add(f);
+                triangles.Add(f); triangles.Add(g); triangles.Add(h);
+                triangles.Add(a); triangles.Add(e); triangles.Add(b);
+                triangles.Add(b); triangles.Add(e); triangles.Add(f);
+                triangles.Add(c0); triangles.Add(d); triangles.Add(g);
+                triangles.Add(d); triangles.Add(h); triangles.Add(g);
+            }
+            Mesh mesh = new Mesh();
+            mesh.name = "TAILORED_FACTION_ARM_BAND";
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private static void AddFactionBand(Transform arm, string name, Color color, float localY)

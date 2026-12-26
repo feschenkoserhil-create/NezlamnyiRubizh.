@@ -300,6 +300,20 @@ namespace NezlamnyiRubizh.AI
             if (replicatedState.Value != (byte)value) replicatedState.Value = (byte)value;
         }
 
+        private static float nextGlobalNoiseBroadcast;
+
+        /// <summary>Server broadcasts gunfire to nearby patrols so they investigate the source.</summary>
+        public static void BroadcastNoise(Vector3 position, float loudness)
+        {
+            if (Time.time < nextGlobalNoiseBroadcast) return;
+            nextGlobalNoiseBroadcast = Time.time + 0.18f;
+            NetworkTacticalNpcBrain[] listeners =
+                Object.FindObjectsByType<NetworkTacticalNpcBrain>(FindObjectsSortMode.None);
+            foreach (NetworkTacticalNpcBrain listener in listeners)
+                if (listener != null && listener.IsSpawned && listener.IsServer)
+                    listener.ReportNoise(position, loudness);
+        }
+
         /// <summary>Called by server-side sound events to make nearby NPCs investigate.</summary>
         public void ReportNoise(Vector3 position, float loudness)
         {

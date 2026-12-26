@@ -139,6 +139,7 @@ namespace NezlamnyiRubizh.EditorTools
             root.AddComponent<NetworkFactionSelection>();
             root.AddComponent<NetworkPlayerRespawn>();
             root.AddComponent<NetworkRadioTransmitter>();
+            root.AddComponent<NetworkRadioVoiceTransport>();
             root.AddComponent<NetworkCamouflageShop>();
             root.AddComponent<NetworkAccountCosmetics>();
             root.AddComponent<NetworkBuildingInterior>();

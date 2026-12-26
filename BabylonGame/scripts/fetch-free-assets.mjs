@@ -97,7 +97,7 @@ const concurrency=Math.max(1,Math.min(6,Number(process.env.ASSET_CONCURRENCY)||4
 await Promise.all(Array.from({length:concurrency},worker));
 if(failed)throw new Error("One or more free 3D assets could not be downloaded; successful files remain cached for the next run.");
 results.sort((a,b)=>a.file.localeCompare(b.file));
-await writeFile(join(root,"ASSET_MANIFEST.json"),JSON.stringify({generatedAt:new Date().toISOString(),count:results.length,assets:results.map(({file,bytes,license,sha256})=>({file,bytes,license,sha256}))},null,2)+"\\n");
+await writeFile(join(root,"ASSET_MANIFEST.json"),JSON.stringify({generatedAt:new Date().toISOString(),count:results.length,assets:results.map(({file,bytes,license,sha256})=>({file,bytes,license,sha256}))},null,2)+"\n");
 const credits=[
  "# Third-party asset credits",
  "",

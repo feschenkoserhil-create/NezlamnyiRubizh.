@@ -209,6 +209,7 @@ namespace NezlamnyiRubizh.EditorTools
                         bool hasZsuBlueTape = false, hasZsuYellowTape = false, hasZsuGreenTape = false;
                         bool hasOccupierRedTape = false, hasOccupierWhiteTape = false;
                         bool hasFactionTape = false, hasFactionUniform = false;
+                        bool hasWrongFactionTape = false;
                         if (soldierVisual != null)
                         {
                             foreach (Transform child in soldierVisual.GetComponentsInChildren<Transform>(true))
@@ -227,6 +228,9 @@ namespace NezlamnyiRubizh.EditorTools
                             hasFactionTape = factionLabel == "ZSU"
                                 ? hasZsuBlueTape && hasZsuYellowTape && hasZsuGreenTape
                                 : hasOccupierRedTape && hasOccupierWhiteTape;
+                            hasWrongFactionTape = factionLabel == "ZSU"
+                                ? hasOccupierRedTape || hasOccupierWhiteTape
+                                : hasZsuBlueTape || hasZsuYellowTape || hasZsuGreenTape;
                             foreach (Renderer renderer in soldierVisual.GetComponentsInChildren<Renderer>(true))
                                 foreach (Material material in renderer.sharedMaterials)
                                 {
@@ -243,6 +247,8 @@ namespace NezlamnyiRubizh.EditorTools
                             errors.Add("Tactical " + factionLabel + " NPC is missing 3D helmet, plate carrier, backpack, radio or faction identification tape.");
                         if (!hasFactionUniform)
                             errors.Add("Tactical " + factionLabel + " NPC has no applied faction-specific textile material.");
+                        if (hasWrongFactionTape)
+                            errors.Add("Tactical " + factionLabel + " NPC has identification tape from the opposing faction.");
                     }
                 }
                 SerializedProperty zsuPoints = npcSettings.FindProperty("zsuSpawnPoints");

@@ -47,6 +47,37 @@ function takeState(state, provider) {
   states.delete(state);
   return item && item.provider === provider && item.expires > Date.now() ? item : null;
 }
+function verifyToken(token) {
+  if (JWT_SECRET.length < 32) return null;
+  const parts = String(token || "").split(".");
+  if (parts.length !== 3) return null;
+  const input = parts[0] + "." + parts[1];
+  const expected = crypto.createHmac("sha256", JWT_SECRET).update(input).digest();
+  let supplied;
+  try {
+    const normalized = parts[2].replace(/-/g, "+").replace(/_/g, "/");
+    supplied = Buffer.from(normalized + "=".repeat((4 - normalized.length % 4) % 4), "base64");
+  } catch { return null; }
+  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) return null;
+  let claims;
+  try {
+    const body = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    claims = JSON.parse(Buffer.from(body + "=".repeat((4 - body.length % 4) % 4), "base64").toString("utf8"));
+  } catch { return null; }
+  if (claims.iss !== "nezlamnyi-rubizh-auth" || claims.aud !== "nezlamnyi-rubizh-game" ||
+      !claims.sub || claims.exp <= Math.floor(Date.now() / 1000)) return null;
+  return claims;
+}
+async function readBody(req) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 16384) throw new Error("Request body too large");
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
 function rateAllowed(ip) {
   const now = Date.now();
   const entry = guestRates.get(ip);
@@ -62,6 +93,15 @@ async function handle(req, res) {
     return json(res, 200, { ok: true, service: "nezlamnyi-rubizh-auth",
       providers: { google: !!(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET),
         facebook: !!(FACEBOOK_APP_ID && FACEBOOK_APP_SECRET) } });
+  }
+  if (req.method === "POST" && url.pathname === "/auth/verify") {
+    let body;
+    try { body = JSON.parse(await readBody(req)); }
+    catch { return json(res, 400, { valid: false }); }
+    const claims = verifyToken(body.token);
+    return json(res, claims ? 200 : 401, claims ? {
+      valid: true, userId: claims.sub, provider: claims.provider, displayName: claims.name
+    } : { valid: false });
   }
   if (req.method === "POST" && url.pathname === "/auth/guest") {
     if (!rateAllowed(req.socket.remoteAddress || "unknown"))

@@ -224,7 +224,10 @@ namespace NezlamnyiRubizh.World
         {
             // World-time owns the baseline day/night lighting in Update; weather
             // applies a second multiplier afterwards so clouds and storms dim the
-            // scene without fighting the synchronized sun clock.
+            // scene without fighting the synchronized sun clock. Without that
+            // baseline controller, leave lighting untouched rather than compounding
+            // the multiplier across frames.
+            if (worldTime == null) return;
             RenderSettings.ambientIntensity *= weatherLightingMultiplier;
             if (sunLight != null)
                 sunLight.intensity *= weatherLightingMultiplier;

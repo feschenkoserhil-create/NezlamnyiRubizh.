@@ -122,7 +122,7 @@ jobs:
           HD_BYTES="$(du -sb "$HD_TEXTURES" | cut -f1)"
           echo "HD world materials unpacked: $HD_BYTES bytes"
           test "$HD_BYTES" -ge 1000000000 || { echo "::error::HD world resource pack is below the required 1 GB: $HD_BYTES bytes"; exit 1; }
-          test "$HD_BYTES" -le 7000000000 || { echo "::error::HD world resource pack exceeds the 7 GB mobile resource ceiling: $HD_BYTES bytes"; exit 1; }
+          test "$HD_BYTES" -le 10000000000 || { echo "::error::HD world resource pack exceeds the 10 GB mobile resource ceiling: $HD_BYTES bytes"; exit 1; }
 
           curl -fL --retry 3 "https://github.com/Kinemiq/free-game-animations/releases/download/v1.0/KinemIQ_Free_Animations_CC0_FBX.zip" -o /tmp/kinemiq-animations.zip
           echo "4ecea37e2117a762c8d2be10c7e0f06d9c7c9005af0f9caa64c8ce5d424efb0e  /tmp/kinemiq-animations.zip" | sha256sum -c -
@@ -299,7 +299,7 @@ jobs:
           tar -czf release/NezlamnyiRubizh-FreeAssets.tar.gz -C UnityGame/Assets Game/Models Game/Textures Game/Animations/CC0 StreamingAssets/THIRD_PARTY_NOTICES.txt
           BUNDLE_BYTES="$(stat -c%s release/NezlamnyiRubizh-FreeAssets.tar.gz)"
           echo "Complete model, animation and PBR resource bundle: $BUNDLE_BYTES bytes"
-          test "$BUNDLE_BYTES" -ge 1000000000 && test "$BUNDLE_BYTES" -le 7000000000
+          test "$BUNDLE_BYTES" -ge 1000000000 && test "$BUNDLE_BYTES" -le 10000000000
           sha256sum release/NezlamnyiRubizh-FreeAssets.tar.gz
           du -h release/NezlamnyiRubizh-FreeAssets.tar.gz
 

@@ -334,8 +334,10 @@ namespace NezlamnyiRubizh.Player
                         retries++;
                         Debug.LogError("[AccountProfile] Profile save failed: " + request.error +
                             " HTTP " + request.responseCode);
-                        if (retries >= 3) break;
-                        yield return new WaitForSeconds(2f);
+                        // Keep the dirty profile queued until the trusted API
+                        // recovers or the player object despawns. Three failed writes
+                        // must not silently strand a purchased inventory in memory.
+                        yield return new WaitForSeconds(Mathf.Min(30f, 2f * retries));
                     }
                     else retries = 0;
                 }

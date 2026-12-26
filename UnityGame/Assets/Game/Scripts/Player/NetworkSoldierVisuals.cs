@@ -64,6 +64,8 @@ namespace NezlamnyiRubizh.Player
         private Animator activeAnimator;
         private GameObject activeWeapon;
         private GameObject muzzleFlashVisual;
+        private Vector3 weaponRecoilOffset;
+        private Quaternion weaponRecoilRotation = Quaternion.identity;
         private bool firstPersonView;
         private ThirdPersonMotor motor;
         private CharacterController characterController;
@@ -339,6 +341,17 @@ namespace NezlamnyiRubizh.Player
 
 
 
+
+        private void LateUpdate()
+        {
+            if (activeWeapon == null) return;
+            float recovery = 1f - Mathf.Exp(-18f * Time.deltaTime);
+            weaponRecoilOffset = Vector3.Lerp(weaponRecoilOffset, Vector3.zero, recovery);
+            weaponRecoilRotation = Quaternion.Slerp(weaponRecoilRotation, Quaternion.identity, recovery);
+            activeWeapon.transform.localPosition = weaponLocalPosition + weaponRecoilOffset;
+            activeWeapon.transform.localRotation =
+                Quaternion.Euler(weaponLocalEulerAngles) * weaponRecoilRotation;
+        }
 
         private void ApplyLeanPose(float lean)
         {
@@ -931,6 +944,8 @@ namespace NezlamnyiRubizh.Player
 
             activeWeapon = Instantiate(selectedModel, socket, false);
             activeWeapon.name = selected + "_VISUAL";
+            weaponRecoilOffset = Vector3.zero;
+            weaponRecoilRotation = Quaternion.identity;
             activeWeapon.transform.localPosition = weaponLocalPosition;
             activeWeapon.transform.localRotation = Quaternion.Euler(weaponLocalEulerAngles);
             activeWeapon.transform.localScale = weaponLocalScale;
@@ -1166,6 +1181,20 @@ namespace NezlamnyiRubizh.Player
         public void PlayWeaponMuzzleFlash()
         {
             if (activeWeapon == null) return;
+
+            InfantryWeaponClass selected = weapon != null
+                ? weapon.SelectedWeapon : InfantryWeaponClass.AssaultRifle;
+            float recoilDistance = selected == InfantryWeaponClass.Marksman ? 0.095f :
+                selected == InfantryWeaponClass.Shotgun ? 0.105f :
+                selected == InfantryWeaponClass.MakarovPM ? 0.045f : 0.065f;
+            float recoilAngle = selected == InfantryWeaponClass.Marksman ? 5.2f :
+                selected == InfantryWeaponClass.Shotgun ? 6.2f :
+                selected == InfantryWeaponClass.MakarovPM ? 2.8f : 3.6f;
+            weaponRecoilOffset += Quaternion.Euler(weaponLocalEulerAngles) *
+                (Vector3.back * recoilDistance);
+            weaponRecoilOffset = Vector3.ClampMagnitude(weaponRecoilOffset, recoilDistance * 1.65f);
+            weaponRecoilRotation *= Quaternion.Euler(-recoilAngle, 0f, 0f);
+
             WeaponCasingEjector casingEjector = activeWeapon.GetComponent<WeaponCasingEjector>();
             if (casingEjector != null) casingEjector.Eject();
             if (muzzleFlashVisual == null)

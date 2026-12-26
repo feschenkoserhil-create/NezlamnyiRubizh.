@@ -146,7 +146,16 @@ jobs:
               'api.TrimEnd(\'/\') + "/servers"',
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
-              "Mathf.Clamp(requestedMaxPlayers, 2, 100)",
+              "[SerializeField, Range(2, 128)] private int maxPlayers = 128",
+              "Mathf.Clamp(requestedMaxPlayers, 2, 128)",
+              "capacityAvailable = connected + pendingIncludingRequest <= maxPlayers",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Networking/DedicatedServerAutoStart.cs", [
+              "requestedMaxPlayers = 128",
+              "Mathf.Clamp(parsedMax, 2, 128)",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs", [
+              "sectorsForMajority = 9",
           ])
           require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcBrain.cs", [
               "public TacticalNpcState State => (TacticalNpcState)replicatedState.Value;",
@@ -163,7 +172,7 @@ jobs:
               "weapon.ReserveAmmo > 0",
           ])
           require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcPopulationDirector.cs", [
-              "targetBattlefieldPopulation = 100",
+              "targetBattlefieldPopulation = 128",
               "maxBots = 32",
               "fillEmptySlotsWithBots = true",
               "minimumPatrolPerFaction = 4",
@@ -205,13 +214,13 @@ jobs:
               "networkObject.Despawn(true)",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
-              'FindProperty("targetBattlefieldPopulation").intValue = 100',
+              'FindProperty("targetBattlefieldPopulation").intValue = 128',
               'FindProperty("maxBots").intValue = 32',
               'FindProperty("fillEmptySlotsWithBots").boolValue = true',
               'FindProperty("minimumPatrolPerFaction").intValue = 4',
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
-              "Frontline bot population must adapt to a 100-player battlefield",
+              "Frontline bot population must adapt to a 128-player battlefield",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
               "terrain.worldSize = 2048;",
@@ -222,7 +231,7 @@ jobs:
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
               "Expected exactly 16 networked sector capture points.",
               "drivableVehicleCount != 22",
-              "onlineSession.MaxPlayers != 100",
+              "onlineSession.MaxPlayers != 128",
           ])
           require(".github/workflows/unity-android-build.yml", [
               "actions/cache@v4",
@@ -266,7 +275,7 @@ jobs:
               "NezlamnyiRubizh-Textures-Pack",
               "NezlamnyiRubizh-Animations-Pack",
           ])
-          print("PASS: ZSU default, 100-player admission ceiling, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–27 GB resource-pack ceiling are guarded.")
+          print("PASS: ZSU default, 128-player admission target, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–27 GB resource-pack ceiling are guarded.")
           PY
 
       - name: State build boundary

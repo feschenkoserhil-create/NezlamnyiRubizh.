@@ -63,7 +63,13 @@ namespace NezlamnyiRubizh.EditorTools
 
             FactionIdentity identity = root.AddComponent<FactionIdentity>();
             identity.Configure(faction, faction == CombatFaction.ZSU ? "ЗСУ-NPC" : "ОКУПАНТ-NPC");
-            root.AddComponent<CombatHealth>();
+            CombatHealth health = root.AddComponent<CombatHealth>();
+            var healthSettings = new SerializedObject(health);
+            SerializedProperty destroyOnDeath = healthSettings.FindProperty("destroyOnDeath");
+            if (destroyOnDeath == null)
+                throw new System.InvalidOperationException("CombatHealth.destroyOnDeath field was not found.");
+            destroyOnDeath.boolValue = true;
+            healthSettings.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset);
             model.name = "RIGGED_SOLDIER_VISUAL";

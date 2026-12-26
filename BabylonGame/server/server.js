@@ -117,9 +117,21 @@ function tickBots(now){
    if(now>=bot.respawnAt){bot.health=100;bot.alive=true;const spawn=findSpawnPosition(bot.faction,bot.id);bot.x=spawn.x;bot.z=spawn.z;bot.ammo=30;bot.reserveAmmo=90;bot.pathSide=undefined;bot.stuckTicks=0;}
    continue;
   }
-  const enemy=allPlayers().filter(p=>p.alive&&p.faction!==bot.faction&&p.id!==bot.id).sort((a,b)=>Math.hypot(a.x-bot.x,a.z-bot.z)-Math.hypot(b.x-bot.x,b.z-bot.z))[0];
+  const squadmates=allPlayers().filter(p=>p.isBot&&p.alive&&p.faction===bot.faction&&p.squad===bot.squad);
+  const squadCenter=squadmates.length?{x:squadmates.reduce((sum,p)=>sum+p.x,0)/squadmates.length,z:squadmates.reduce((sum,p)=>sum+p.z,0)/squadmates.length}:{x:bot.x,z:bot.z};
+  const enemies=allPlayers().filter(p=>p.alive&&p.faction!==bot.faction&&p.id!==bot.id);
+  const enemy=enemies.sort((a,b)=>{
+   const scoreA=Math.hypot(a.x-bot.x,a.z-bot.z)+Math.hypot(a.x-squadCenter.x,a.z-squadCenter.z)*.3;
+   const scoreB=Math.hypot(b.x-bot.x,b.z-bot.z)+Math.hypot(b.x-squadCenter.x,b.z-squadCenter.z)*.3;
+   return scoreA-scoreB;
+  })[0];
   let targetX,targetZ;
-  if(enemy){targetX=enemy.x;targetZ=enemy.z;}
+  if(enemy){
+   const memberIndex=Math.max(0,squadmates.findIndex(p=>p.id===bot.id));
+   const flankAngle=(memberIndex/Math.max(1,squadmates.length))*Math.PI*2+(bot.squad||1)*.37;
+   targetX=enemy.x+Math.sin(flankAngle)*13;
+   targetZ=enemy.z+Math.cos(flankAngle)*13;
+  }
   else{const sector=sectors.filter(s=>s.owner!==bot.faction).sort((a,b)=>Math.hypot(a.x-bot.x,a.z-bot.z)-Math.hypot(b.x-bot.x,b.z-bot.z))[0];targetX=sector?.x??0;targetZ=sector?.z??0;}
   const dx=targetX-bot.x,dz=targetZ-bot.z,distance=Math.hypot(dx,dz);
   if(distance>18)moveBotToward(bot,targetX,targetZ,distance);
@@ -130,7 +142,7 @@ function tickBots(now){
    const turnLimit=.22;
    bot.yaw+=Math.max(-turnLimit,Math.min(turnLimit,aimError));
    const aligned=Math.abs(aimError)<=turnLimit+.015;
-   if(aligned&&!worldPathBlocked(bot.x,bot.z,enemy.x,enemy.z,.45)&&now-bot.lastShot>1100){
+   if(aligned&&!shotPathBlocked(bot.x,bot.z,enemy.x,enemy.z,.45)&&now-bot.lastShot>1100){
     bot.lastShot=now;enemy.health=Math.max(0,enemy.health-13);
    const socket=[...clients.entries()].find(([,p])=>p===enemy)?.[0];
    if(socket)send(socket,{type:"combat",health:enemy.health,ammo:enemy.ammo,reserveAmmo:enemy.reserveAmmo,kills:enemy.kills,hit:true});

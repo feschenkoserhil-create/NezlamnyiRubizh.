@@ -78,19 +78,28 @@ namespace NezlamnyiRubizh.EditorTools
                 animator.applyRootMotion = false;
             }
 
+            Transform rightHand = animator.isHuman
+                ? animator.GetBoneTransform(HumanBodyBones.RightHand)
+                : FindNamedBone(model.transform, "hand_r", "righthand", "hand.r", "mixamorig:righthand");
+            if (rightHand == null)
+                throw new System.InvalidOperationException("The imported soldier rig has no right-hand weapon socket.");
+
             GameObject rifleVisual = (GameObject)PrefabUtility.InstantiatePrefab(rifleAsset);
             rifleVisual.name = "RIFLE_VISUAL";
-            rifleVisual.transform.SetParent(root.transform, false);
-            rifleVisual.transform.localPosition = new Vector3(0.24f, 1.18f, 0.16f);
+            rifleVisual.transform.SetParent(rightHand, false);
+            rifleVisual.transform.localPosition = new Vector3(0.025f, -0.015f, 0.035f);
             rifleVisual.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             rifleVisual.transform.localScale = Vector3.one * 0.72f;
 
             var muzzle = new GameObject("SERVER_NPC_MUZZLE");
-            muzzle.transform.SetParent(root.transform, false);
-            muzzle.transform.localPosition = new Vector3(0.28f, 1.28f, 0.36f);
+            muzzle.transform.SetParent(rifleVisual.transform, false);
+            muzzle.transform.localPosition = new Vector3(0f, 0f, 0.52f);
             NetworkInfantryWeapon weapon = root.AddComponent<NetworkInfantryWeapon>();
             var weaponSettings = new SerializedObject(weapon);
-            weaponSettings.FindProperty("serverMuzzle").objectReferenceValue = muzzle.transform;
+            SerializedProperty muzzleProperty = weaponSettings.FindProperty("serverMuzzle");
+            if (muzzleProperty == null)
+                throw new System.InvalidOperationException("NetworkInfantryWeapon.serverMuzzle field was not found.");
+            muzzleProperty.objectReferenceValue = muzzle.transform;
             weaponSettings.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<NetworkTacticalNpcBrain>();
 
@@ -99,6 +108,22 @@ namespace NezlamnyiRubizh.EditorTools
             if (saved == null)
                 throw new System.InvalidOperationException("Failed to save tactical NPC prefab: " + path);
             return saved;
+        }
+
+        private static Transform FindNamedBone(Transform root, params string[] acceptedNames)
+        {
+            foreach (Transform candidate in root.GetComponentsInChildren<Transform>(true))
+            {
+                string candidateName = candidate.name.Replace("_", "").Replace(".", "")
+                    .Replace(" ", "").ToLowerInvariant();
+                foreach (string accepted in acceptedNames)
+                {
+                    string acceptedName = accepted.Replace("_", "").Replace(".", "")
+                        .Replace(" ", "").ToLowerInvariant();
+                    if (candidateName == acceptedName) return candidate;
+                }
+            }
+            return null;
         }
 
         private static void EnsureFolder(string path)

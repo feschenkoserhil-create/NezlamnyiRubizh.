@@ -20,6 +20,8 @@ namespace NezlamnyiRubizh.Combat
         [SerializeField, Min(0f)] private float spawnProtectionSeconds = 5f;
         private float spawnProtectionEndsAt;
         public event Action Died;
+        public event Action<float> Damaged;
+        public event Action Revived;
 
         public int Kills => kills.Value;
         public int Deaths => deaths.Value;
@@ -31,11 +33,37 @@ namespace NezlamnyiRubizh.Combat
 
         public override void OnNetworkSpawn()
         {
+            health.OnValueChanged += HandleReplicatedHealthChanged;
             if (IsServer)
             {
                 health.Value = maxHealth;
                 dead = false;
                 BeginSpawnProtection();
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            health.OnValueChanged -= HandleReplicatedHealthChanged;
+        }
+
+        private void HandleReplicatedHealthChanged(float previous, float current)
+        {
+            if (current < previous)
+                Damaged?.Invoke(previous - current);
+
+            // The server owns death bookkeeping and invokes Died from Die().
+            // Remote clients mirror the same event from the replicated health value.
+            if (IsServer) return;
+            if (current <= 0f && !dead)
+            {
+                dead = true;
+                Died?.Invoke();
+            }
+            else if (current > previous && current > 0f && dead)
+            {
+                dead = false;
+                Revived?.Invoke();
             }
         }
 
@@ -85,6 +113,7 @@ namespace NezlamnyiRubizh.Combat
             dead = false;
             health.Value = maxHealth;
             BeginSpawnProtection();
+            Revived?.Invoke();
         }
 
         private void Die(ulong attackerClientId)

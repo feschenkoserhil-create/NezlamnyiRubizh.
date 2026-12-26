@@ -159,11 +159,14 @@ function tickBots(now){
   const squadmates=allPlayers().filter(p=>p.isBot&&p.alive&&p.faction===bot.faction&&p.squad===bot.squad);
   const squadCenter=squadmates.length?{x:squadmates.reduce((sum,p)=>sum+p.x,0)/squadmates.length,z:squadmates.reduce((sum,p)=>sum+p.z,0)/squadmates.length}:{x:bot.x,z:bot.z};
   const enemies=allPlayers().filter(p=>p.alive&&p.faction!==bot.faction&&p.id!==bot.id);
-  const enemy=enemies.sort((a,b)=>{
-   const scoreA=Math.hypot(a.x-bot.x,a.z-bot.z)+Math.hypot(a.x-squadCenter.x,a.z-squadCenter.z)*.3;
-   const scoreB=Math.hypot(b.x-bot.x,b.z-bot.z)+Math.hypot(b.x-squadCenter.x,b.z-squadCenter.z)*.3;
-   return scoreA-scoreB;
-  })[0];
+  const threatScore=target=>{
+   const distance=Math.hypot(target.x-bot.x,target.z-bot.z);
+   const squadDistance=Math.hypot(target.x-squadCenter.x,target.z-squadCenter.z);
+   const visible=!shotPathBlocked(bot.x,bot.z,target.x,target.z,.45);
+   const woundedBonus=(1-Math.max(0,Math.min(100,target.health))/100)*8;
+   return distance+squadDistance*.3-(visible?16:0)-woundedBonus;
+  };
+  const enemy=enemies.sort((a,b)=>threatScore(a)-threatScore(b))[0];
   let targetX,targetZ;
   if(enemy){
    const memberIndex=Math.max(0,squadmates.findIndex(p=>p.id===bot.id));

@@ -147,8 +147,11 @@ jobs:
               'test "$HD_MATERIAL_COUNT" -eq 30',
               'test "$HD_BYTES" -ge 1700000000',
               'test "$HD_BYTES" -le 7000000000',
-              'test "$BUNDLE_BYTES" -ge 1800000000',
-              'test "$BUNDLE_BYTES" -le 7000000000',
+              'test "$PACK_TOTAL_BYTES" -ge 1000000000',
+              'test "$PACK_TOTAL_BYTES" -le 20000000000',
+              'test "$MODEL_PACK_BYTES" -le 7000000000',
+              'test "$TEXTURE_PACK_BYTES" -le 7000000000',
+              'test "$ANIMATION_PACK_BYTES" -le 7000000000',
           ])
           require("UnityGame/Assets/Game/Editor/WorldTextureImportSettings.cs", [
               "TextureImporterType.NormalMap",

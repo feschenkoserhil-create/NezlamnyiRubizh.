@@ -109,4 +109,36 @@ const credits=[
  "Downloaded GLB files are checked for binary glTF signature and minimum size. Original licenses remain applicable."
 ].join("\n");
 await writeFile(join(root,"ASSET_CREDITS.md"),credits+"\n");
+
+const textures=[
+ ["textures/rocky_terrain_02_diff_4k.jpg","https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rocky_terrain_02/rocky_terrain_02_diff_4k.jpg"],
+ ["textures/rocky_terrain_02_nor_gl_4k.jpg","https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rocky_terrain_02/rocky_terrain_02_nor_gl_4k.jpg"],
+ ["textures/gravel_floor_02_diff_4k.jpg","https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/gravel_floor_02/gravel_floor_02_diff_4k.jpg"],
+ ["textures/gravel_floor_02_nor_gl_4k.jpg","https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/gravel_floor_02/gravel_floor_02_nor_gl_4k.jpg"]
+];
+async function fetchTexture([relative,url]){
+ const destination=join(root,relative);
+ await mkdir(dirname(destination),{recursive:true});
+ const valid=bytes=>bytes.length>20000&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff;
+ try{const cached=await readFile(destination);if(valid(cached))return {file:relative,bytes:cached.length,license:"CC0-1.0",sha256:createHash("sha256").update(cached).digest("hex"),cached:true};}catch{}
+ let lastError;
+ for(let attempt=1;attempt<=4;attempt++){
+  try{
+   const response=await fetch(url,{signal:AbortSignal.timeout(60000),headers:{"user-agent":"NezlamnyiRubizh-free-texture-pipeline/1.0"}});
+   if(!response.ok)throw new Error("HTTP "+response.status);
+   const bytes=Buffer.from(await response.arrayBuffer());
+   if(!valid(bytes))throw new Error("download is not a valid JPEG or is unexpectedly small");
+   const temporary=destination+".download";await writeFile(temporary,bytes);await rename(temporary,destination);
+   return {file:relative,bytes:bytes.length,license:"CC0-1.0",sha256:createHash("sha256").update(bytes).digest("hex"),cached:false};
+  }catch(error){lastError=error;if(attempt<4)await new Promise(resolve=>setTimeout(resolve,attempt*1500));}
+ }
+ throw new Error(relative+": "+(lastError?.message||lastError));
+}
+const textureResults=await Promise.all(textures.map(fetchTexture));
+textureResults.sort((a,b)=>a.file.localeCompare(b.file));
+await writeFile(join(root,"TEXTURE_MANIFEST.json"),JSON.stringify({generatedAt:new Date().toISOString(),count:textureResults.length,textures:textureResults},null,2)+"\\n");
+const previousCredits=credits+"\\n"+"Poly Haven Rocky Terrain 02 and Gravel Floor 02 texture maps: CC0 1.0. Sources: https://polyhaven.com/a/rocky_terrain_02 and https://polyhaven.com/a/gravel_floor_02.";
+await writeFile(join(root,"ASSET_CREDITS.md"),previousCredits+"\\n");
+for(const texture of textureResults)console.log(texture.cached?"CACHED":"PASS",texture.file,texture.bytes,texture.sha256);
+
 console.log("PASS: downloaded and verified "+results.length+" free GLB assets.");

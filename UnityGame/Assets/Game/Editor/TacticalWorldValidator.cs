@@ -992,7 +992,7 @@ namespace NezlamnyiRubizh.EditorTools
 
             int importedModels = 0;
             int importedClips = 0;
-            bool hasIdle = false, hasWalk = false, hasRun = false;
+            bool hasStandingIdle = false, hasStandingWalk = false, hasRun = false;
             bool hasHit = false, hasDeath = false;
             foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { animationFolder }))
             {
@@ -1017,21 +1017,32 @@ namespace NezlamnyiRubizh.EditorTools
                         continue;
                     importedClips++;
                     string name = clip.name.ToLowerInvariant();
-                    if (name.Contains("idle")) hasIdle = true;
-                    if (name.Contains("walk")) hasWalk = true;
-                    if (name.Contains("run")) hasRun = true;
+                    if (name.Contains("idle") && !name.Contains("crouch") &&
+                        !name.Contains("lying") && !name.Contains("sit") &&
+                        !name.Contains("sword") && !name.Contains("zombie") &&
+                        !name.Contains("fight") && !name.Contains("talk") &&
+                        !name.Contains("phone") && !name.Contains("torch") &&
+                        !name.Contains("water") && !name.Contains("folded") &&
+                        !name.Contains("holding") && !name.Contains("leaning"))
+                        hasStandingIdle = true;
+                    if (name.Contains("walk") && !name.Contains("crouch") &&
+                        !name.Contains("backward") && !name.Contains("sideways"))
+                        hasStandingWalk = true;
+                    if (name.Contains("run") && !name.Contains("crouch") &&
+                        !name.Contains("backward") && !name.Contains("sideways"))
+                        hasRun = true;
                     if (name.Contains("hit_to_the_chest") || name.Contains("hit_knockback") ||
                         name.Contains("hit_to_the_head")) hasHit = true;
                     if (name.Contains("death_fall_backwards") || name.Contains("death")) hasDeath = true;
                 }
             }
 
-            if (importedModels != 15)
-                errors.Add("Expected exactly 15 selected gameplay-relevant CC0 animation FBX files; found " + importedModels + ".");
-            if (importedClips < 15)
-                errors.Add("Expected at least 15 usable imported animation clips; found " + importedClips + ".");
-            if (!hasIdle) errors.Add("Retargeted CC0 animation pack has no Idle clip.");
-            if (!hasWalk) errors.Add("Retargeted CC0 animation pack has no Walk clip.");
+            if (importedModels != 35)
+                errors.Add("Expected all 35 CC0 gameplay animation FBX files; found " + importedModels + ".");
+            if (importedClips < 35)
+                errors.Add("Expected at least 35 usable imported animation clips; found " + importedClips + ".");
+            if (!hasStandingIdle) errors.Add("Retargeted CC0 animation pack has no standing Idle clip distinct from crouch/lying/sitting.");
+            if (!hasStandingWalk) errors.Add("Retargeted CC0 animation pack has no forward standing Walk clip distinct from crouched movement.");
             if (!hasRun) errors.Add("Retargeted CC0 animation pack has no Run clip.");
             if (!hasHit) errors.Add("Retargeted CC0 animation pack has no hit-reaction clip.");
             if (!hasDeath) errors.Add("Retargeted CC0 animation pack has no death-fall clip.");
@@ -1127,9 +1138,11 @@ namespace NezlamnyiRubizh.EditorTools
                 AnimationClip clip = child.motion as AnimationClip;
                 if (clip == null || clip.length <= 0f) continue;
                 string name = clip.name.ToLowerInvariant();
-                if (name.Contains("idle")) idle = true;
-                if (name.Contains("walk")) walk = true;
-                if (name.Contains("run")) run = true;
+                if (name.Contains("idle") && !name.Contains("crouch") &&
+                    !name.Contains("lying") && !name.Contains("sit")) idle = true;
+                if (name.Contains("walk") && !name.Contains("crouch") &&
+                    !name.Contains("backward") && !name.Contains("sideways")) walk = true;
+                if (name.Contains("run") && !name.Contains("crouch")) run = true;
             }
             foreach (ChildAnimatorState state in controller.layers[0].stateMachine.states)
             {
@@ -1140,8 +1153,8 @@ namespace NezlamnyiRubizh.EditorTools
             }
             if (!hasHitState) errors.Add("Soldier Animator Controller has no retargeted Hit_Reaction state.");
             if (!hasDeathState) errors.Add("Soldier Animator Controller has no persistent Death_Fall_Backwards state.");
-            if (!idle) errors.Add("Soldier locomotion BlendTree has no valid Idle clip.");
-            if (!walk) errors.Add("Soldier locomotion BlendTree has no valid Walk clip.");
+            if (!idle) errors.Add("Soldier locomotion BlendTree has no standing Idle clip; crouched idle is not a substitute.");
+            if (!walk) errors.Add("Soldier locomotion BlendTree has no forward standing Walk clip; crouched walk is not a substitute.");
             if (!run) errors.Add("Soldier locomotion BlendTree has no valid Run clip.");
             if (locomotion.blendParameter != "MoveSpeed")
                 errors.Add("Soldier locomotion BlendTree must use MoveSpeed as its blend parameter.");

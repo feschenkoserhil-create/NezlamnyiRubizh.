@@ -109,6 +109,34 @@ namespace NezlamnyiRubizh.EditorTools
             if (Object.FindFirstObjectByType<NetworkVehicleTouchHud>() == null)
                 errors.Add("Android vehicle-control visibility controller is missing.");
 
+            NetworkHelicopterController[] helicopters =
+                Object.FindObjectsByType<NetworkHelicopterController>(FindObjectsSortMode.None);
+            int zsuHelicopters = 0, occupierHelicopters = 0;
+            foreach (NetworkHelicopterController helicopter in helicopters)
+            {
+                if (helicopter == null || helicopter.GetComponent<NetworkObject>() == null ||
+                    helicopter.GetComponent<NetworkTransform>() == null ||
+                    helicopter.GetComponent<Rigidbody>() == null)
+                {
+                    errors.Add("Every helicopter must have NetworkObject, NetworkTransform and Rigidbody.");
+                    continue;
+                }
+                if (helicopter.name.StartsWith("ZSU_HELICOPTER_")) zsuHelicopters++;
+                if (helicopter.name.StartsWith("OCCUPIER_HELICOPTER_")) occupierHelicopters++;
+            }
+            if (zsuHelicopters != 4 || occupierHelicopters != 4 || helicopters.Length != 8)
+                errors.Add("Playable world must contain exactly four ZSU and four occupier network helicopters.");
+            NetworkHelicopterController[] helicopterPrefabs =
+                AssetDatabase.LoadAllAssetsAtPath("Assets/Game/Prefabs/NetworkHelicopter_ZSU.prefab")
+                    .Length > 0 ? new[] {
+                        AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/NetworkHelicopter_ZSU.prefab")
+                            ?.GetComponent<NetworkHelicopterController>(),
+                        AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Game/Prefabs/NetworkHelicopter_OCCUPIER.prefab")
+                            ?.GetComponent<NetworkHelicopterController>()
+                    } : new NetworkHelicopterController[0];
+            if (helicopterPrefabs.Length != 2 || helicopterPrefabs[0] == null || helicopterPrefabs[1] == null)
+                errors.Add("Both faction helicopter network prefabs must be generated and saved.");
+
             TacticalWorldGenerator[] terrainGenerators =
                 Object.FindObjectsByType<TacticalWorldGenerator>(FindObjectsSortMode.None);
             if (terrainGenerators.Length != 1)

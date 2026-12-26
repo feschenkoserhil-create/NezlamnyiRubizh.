@@ -284,6 +284,11 @@ jobs:
               "Android aim button is missing.",
               "Android tap-to-toggle radio button is missing.",
               "Android vehicle driving controls are missing.",
+              "NetworkPlayerSpawnCoordinator is missing from the playable scene.",
+              "Both factions must have exactly three authored player spawn points.",
+              "A fallback player spawn point is not assigned.",
+              "Device-aware Android 3D graphics quality controller is missing.",
+              "Android vehicle-control visibility controller is missing.",
           ])
           require(".github/workflows/unity-android-build.yml", [
               "actions/cache@v4",

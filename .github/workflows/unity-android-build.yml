@@ -43,6 +43,7 @@ jobs:
             UnityGame/Assets/Game/Models
             UnityGame/Assets/Game/Textures
             UnityGame/Assets/Game/Animations/CC0
+            UnityGame/Assets/Game/Audio/Resources/CombatAudio
           key: nezlamnyi-free-game-assets-v1
 
       - name: Download and verify free licensed game assets
@@ -71,8 +72,9 @@ jobs:
           NATURE="UnityGame/Assets/Game/Models/Nature"
           TEXTURES="UnityGame/Assets/Game/Textures/Ground"
           ANIMATIONS="UnityGame/Assets/Game/Animations/CC0"
+          AUDIO="UnityGame/Assets/Game/Audio/Resources/CombatAudio"
           CREDITS="UnityGame/Assets/StreamingAssets"
-          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$BUILDINGS" "$PROPS" "$NATURE" "$TEXTURES/Grass002" "$TEXTURES/Ground002" "$TEXTURES/Asphalt016" "$ANIMATIONS" "$CREDITS"
+          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$BUILDINGS" "$PROPS" "$NATURE" "$TEXTURES/Grass002" "$TEXTURES/Ground002" "$TEXTURES/Asphalt016" "$ANIMATIONS" "$AUDIO/AK47" "$AUDIO/DMR" "$AUDIO/Shotgun" "$AUDIO/Pistol" "$AUDIO/Footsteps/Sand" "$AUDIO/Footsteps/Stone" "$CREDITS"
           curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 300 "https://vinish-models.pages.dev/soldiers/infantry-soldier.glb" -o "$SOLDIERS/InfantrySoldier.glb"
           curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 300 "https://vinish-models.pages.dev/soldiers/combat-medic.glb" -o "$SOLDIERS/CombatMedic.glb"
           curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 300 "https://vinish-models.pages.dev/soldiers/radio-operator.glb" -o "$SOLDIERS/RadioOperator.glb"
@@ -224,6 +226,43 @@ jobs:
           print("PASS: retained exactly 15 relevant soldier animation clips")
           PY
           test "$(find "$ANIMATIONS/FBX" -maxdepth 1 -type f -name '*.fbx' | wc -l)" -eq 15
+          # Import a pinned CC0 audio subset: recorded AK-47/DMR/shotgun/pistol reports
+          # plus real sand/stone footstep takes. Sparse checkout avoids downloading the
+          # unrelated 1.1 GB textures and stylized weapon models from the source project.
+          git clone --filter=blob:none --no-checkout https://github.com/petroulacl/fps-asset-kit.git /tmp/fps-audio
+          git -C /tmp/fps-audio sparse-checkout init --cone
+          git -C /tmp/fps-audio sparse-checkout set \\
+            "sfx/firearm_sfx/Prepared SFX Library/AK-47" \\
+            "sfx/firearm_sfx/Prepared SFX Library/Tikka" \\
+            "sfx/firearm_sfx/Prepared SFX Library/Model 12" \\
+            "sfx/firearm_sfx/Prepared SFX Library/1911" \\
+            "sfx/footsteps/Fantozzi-footsteps/ogg"
+          git -C /tmp/fps-audio checkout a19b7458a593598211c95ec46ef4eb4b6d1f94d7
+          cp "/tmp/fps-audio/sfx/firearm_sfx/Prepared SFX Library/AK-47/C_27P.wav" "$AUDIO/AK47/AK47_Take_01.wav"
+          cp "/tmp/fps-audio/sfx/firearm_sfx/Prepared SFX Library/AK-47/C_28P.wav" "$AUDIO/AK47/AK47_Take_02.wav"
+          cp "/tmp/fps-audio/sfx/firearm_sfx/Prepared SFX Library/Tikka/W_24P.wav" "$AUDIO/DMR/DMR_Take_01.wav"
+          cp "/tmp/fps-audio/sfx/firearm_sfx/Prepared SFX Library/Tikka/W_29P.wav" "$AUDIO/DMR/DMR_Take_02.wav"
+          cp "/tmp/fps-audio/sfx/firearm_sfx/Prepared SFX Library/Model 12/K_17P.wav" "$AUDIO/Shotgun/Shotgun_Take_01.wav"
+          cp "/tmp/fps-audio/sfx/firearm_sfx/Prepared SFX Library/Model 12/K_22P.wav" "$AUDIO/Shotgun/Shotgun_Take_02.wav"
+          cp "/tmp/fps-audio/sfx/firearm_sfx/Prepared SFX Library/1911/A_34P.wav" "$AUDIO/Pistol/Pistol_Take_01.wav"
+          cp "/tmp/fps-audio/sfx/firearm_sfx/Prepared SFX Library/1911/A_42P.wav" "$AUDIO/Pistol/Pistol_Take_02.wav"
+          cp /tmp/fps-audio/sfx/footsteps/Fantozzi-footsteps/ogg/Fantozzi-Sand*.ogg "$AUDIO/Footsteps/Sand/"
+          cp /tmp/fps-audio/sfx/footsteps/Fantozzi-footsteps/ogg/Fantozzi-Stone*.ogg "$AUDIO/Footsteps/Stone/"
+          cat > "$AUDIO/CC0_SOURCE.txt" <<'EOF'
+          Audio source: FPS Asset Kit by petroulacl, pinned commit a19b7458a593598211c95ec46ef4eb4b6d1f94d7.
+          Gunshots: The Free Firearm Sound Library (CC0 public domain).
+          Footsteps: Fantozzi's Footsteps (CC0 public domain).
+          Source repository: https://github.com/petroulacl/fps-asset-kit
+          License declaration: CC0 / public domain; no attribution required.
+          Selected recordings are game audio assets, not weapon handling/reload recordings.
+          EOF
+          test "$(find "$AUDIO/AK47" -type f -name '*.wav' | wc -l)" -eq 2
+          test "$(find "$AUDIO/DMR" -type f -name '*.wav' | wc -l)" -eq 2
+          test "$(find "$AUDIO/Shotgun" -type f -name '*.wav' | wc -l)" -eq 2
+          test "$(find "$AUDIO/Pistol" -type f -name '*.wav' | wc -l)" -eq 2
+          test "$(find "$AUDIO/Footsteps/Sand" -type f -name '*.ogg' | wc -l)" -eq 6
+          test "$(find "$AUDIO/Footsteps/Stone" -type f -name '*.ogg' | wc -l)" -eq 6
+          echo "PASS: imported 8 CC0 field-recorded weapon reports and 12 CC0 footstep recordings"
           for model in InfantrySoldier WinterSoldier DesertSoldier CombatMedic TankCrewman MilitaryPilot RadioOperator FieldOfficer Paratrooper JungleScout NavySailor CombatEngineer; do
             test -s "$SOLDIERS/${model}.glb" || { echo "::error::Missing soldier model: ${model}.glb"; exit 1; }
           done
@@ -363,13 +402,16 @@ jobs:
           tar -czf release/NezlamnyiRubizh-ModelsPack.tar.gz -C UnityGame/Assets Game/Models
           tar -czf release/NezlamnyiRubizh-TexturesPack.tar.gz -C UnityGame/Assets Game/Textures
           tar -czf release/NezlamnyiRubizh-AnimationsPack.tar.gz -C UnityGame/Assets Game/Animations/CC0 StreamingAssets/THIRD_PARTY_NOTICES.txt
+          tar -czf release/NezlamnyiRubizh-AudioPack.tar.gz -C UnityGame/Assets Game/Audio/Resources/CombatAudio
           MODEL_PACK_BYTES="$(stat -c%s release/NezlamnyiRubizh-ModelsPack.tar.gz)"
           TEXTURE_PACK_BYTES="$(stat -c%s release/NezlamnyiRubizh-TexturesPack.tar.gz)"
           ANIMATION_PACK_BYTES="$(stat -c%s release/NezlamnyiRubizh-AnimationsPack.tar.gz)"
-          PACK_TOTAL_BYTES="$((MODEL_PACK_BYTES + TEXTURE_PACK_BYTES + ANIMATION_PACK_BYTES))"
+          AUDIO_PACK_BYTES="$(stat -c%s release/NezlamnyiRubizh-AudioPack.tar.gz)"
+          PACK_TOTAL_BYTES="$((MODEL_PACK_BYTES + TEXTURE_PACK_BYTES + ANIMATION_PACK_BYTES + AUDIO_PACK_BYTES))"
           test "$MODEL_PACK_BYTES" -gt 0 && test "$MODEL_PACK_BYTES" -le 9000000000 || { echo "::error::Model pack must be non-empty and no larger than 9 GB: $MODEL_PACK_BYTES"; exit 1; }
           test "$TEXTURE_PACK_BYTES" -gt 0 && test "$TEXTURE_PACK_BYTES" -le 9000000000 || { echo "::error::Texture pack must be non-empty and no larger than 9 GB: $TEXTURE_PACK_BYTES"; exit 1; }
           test "$ANIMATION_PACK_BYTES" -gt 0 && test "$ANIMATION_PACK_BYTES" -le 9000000000 || { echo "::error::Animation pack must be non-empty and no larger than 9 GB: $ANIMATION_PACK_BYTES"; exit 1; }
+          test "$AUDIO_PACK_BYTES" -gt 0 && test "$AUDIO_PACK_BYTES" -le 9000000000 || { echo "::error::Audio pack must be non-empty and no larger than 9 GB: $AUDIO_PACK_BYTES"; exit 1; }
           echo "Unique game resource packs total: $PACK_TOTAL_BYTES bytes"
           test "$PACK_TOTAL_BYTES" -ge 1000000000 || { echo "::error::Game resource packs are below the 1 GB minimum: $PACK_TOTAL_BYTES bytes"; exit 1; }
           test "$PACK_TOTAL_BYTES" -le 27000000000 || { echo "::error::Game resource packs exceed the 27 GB total ceiling: $PACK_TOTAL_BYTES bytes"; exit 1; }
@@ -381,6 +423,7 @@ jobs:
           MODEL_SHA256="$(sha256sum release/NezlamnyiRubizh-ModelsPack.tar.gz | awk '{print $1}')"
           TEXTURE_SHA256="$(sha256sum release/NezlamnyiRubizh-TexturesPack.tar.gz | awk '{print $1}')"
           ANIMATION_SHA256="$(sha256sum release/NezlamnyiRubizh-AnimationsPack.tar.gz | awk '{print $1}')"
+          AUDIO_SHA256="$(sha256sum release/NezlamnyiRubizh-AudioPack.tar.gz | awk '{print $1}')"
           cat > release/RESOURCE_PACK_MANIFEST.txt <<EOF
           NEZLAMNYI RUBIZH — MODULAR ANDROID RESOURCE PACKS
           Total compressed bytes: $PACK_TOTAL_BYTES
@@ -392,7 +435,9 @@ jobs:
           Texture pack SHA-256: $TEXTURE_SHA256
           Animation pack bytes: $ANIMATION_PACK_BYTES
           Animation pack SHA-256: $ANIMATION_SHA256
-          Unpacked model/texture/animation bytes: $UNPACKED_BYTES
+          Audio pack bytes: $AUDIO_PACK_BYTES
+          Audio pack SHA-256: $AUDIO_SHA256
+          Unpacked model/texture/animation/audio bytes: $((UNPACKED_BYTES + $(du -sb "$AUDIO" | awk '{print $1}')))
           GLB model files: $MODEL_COUNT
           Texture files: $TEXTURE_COUNT
           Distinct 4K PBR material sets: $HD_MATERIAL_COUNT
@@ -404,8 +449,8 @@ jobs:
           python3 -m json.tool release/RESOURCE_PACK_MANIFEST.json >/dev/null
           test -s release/RESOURCE_PACK_MANIFEST.json
           test -s release/RESOURCE_PACK_MANIFEST.txt
-          sha256sum release/NezlamnyiRubizh-ModelsPack.tar.gz release/NezlamnyiRubizh-TexturesPack.tar.gz release/NezlamnyiRubizh-AnimationsPack.tar.gz
-          du -h release/NezlamnyiRubizh-ModelsPack.tar.gz release/NezlamnyiRubizh-TexturesPack.tar.gz release/NezlamnyiRubizh-AnimationsPack.tar.gz
+          sha256sum release/NezlamnyiRubizh-ModelsPack.tar.gz release/NezlamnyiRubizh-TexturesPack.tar.gz release/NezlamnyiRubizh-AnimationsPack.tar.gz release/NezlamnyiRubizh-AudioPack.tar.gz
+          du -h release/NezlamnyiRubizh-ModelsPack.tar.gz release/NezlamnyiRubizh-TexturesPack.tar.gz release/NezlamnyiRubizh-AnimationsPack.tar.gz release/NezlamnyiRubizh-AudioPack.tar.gz
           cat release/RESOURCE_PACK_MANIFEST.txt
 
       - name: Validate C# syntax without Unity license
@@ -468,6 +513,15 @@ jobs:
           compression-level: 0
           retention-days: 90
 
+      - name: Publish CC0 combat and soldier audio pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Audio-Pack
+          path: release/NezlamnyiRubizh-AudioPack.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+
   build-android:
     needs: prepare-free-assets
     runs-on: ubuntu-latest
@@ -514,6 +568,12 @@ jobs:
           name: NezlamnyiRubizh-Animations-Pack
           path: asset-bundle/animations
 
+      - name: Download CC0 combat and soldier audio pack
+        uses: actions/download-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Audio-Pack
+          path: asset-bundle/audio
+
       - name: Install free assets into Unity project
         shell: bash
         run: |
@@ -521,9 +581,17 @@ jobs:
           test -s asset-bundle/models/NezlamnyiRubizh-ModelsPack.tar.gz
           test -s asset-bundle/textures/NezlamnyiRubizh-TexturesPack.tar.gz
           test -s asset-bundle/animations/NezlamnyiRubizh-AnimationsPack.tar.gz
+          test -s asset-bundle/audio/NezlamnyiRubizh-AudioPack.tar.gz
           tar -xzf asset-bundle/models/NezlamnyiRubizh-ModelsPack.tar.gz -C UnityGame/Assets
           tar -xzf asset-bundle/textures/NezlamnyiRubizh-TexturesPack.tar.gz -C UnityGame/Assets
           tar -xzf asset-bundle/animations/NezlamnyiRubizh-AnimationsPack.tar.gz -C UnityGame/Assets
+          tar -xzf asset-bundle/audio/NezlamnyiRubizh-AudioPack.tar.gz -C UnityGame/Assets
+          test -s UnityGame/Assets/Game/Audio/Resources/CombatAudio/AK47/AK47_Take_01.wav
+          test -s UnityGame/Assets/Game/Audio/Resources/CombatAudio/DMR/DMR_Take_01.wav
+          test -s UnityGame/Assets/Game/Audio/Resources/CombatAudio/Shotgun/Shotgun_Take_01.wav
+          test -s UnityGame/Assets/Game/Audio/Resources/CombatAudio/Pistol/Pistol_Take_01.wav
+          test -s UnityGame/Assets/Game/Audio/Resources/CombatAudio/Footsteps/Sand/Fantozzi-SandL1.ogg
+          test -s UnityGame/Assets/Game/Audio/Resources/CombatAudio/Footsteps/Stone/Fantozzi-StoneL1.ogg
           test -s UnityGame/Assets/Game/Models/Soldiers/InfantrySoldier.glb
           for model in WinterSoldier DesertSoldier TankCrewman MilitaryPilot FieldOfficer Paratrooper CombatEngineer NavySailor; do
             test -s "UnityGame/Assets/Game/Models/Soldiers/${model}.glb"

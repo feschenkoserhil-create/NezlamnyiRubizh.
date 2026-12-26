@@ -13,8 +13,8 @@ namespace NezlamnyiRubizh.Items
     [RequireComponent(typeof(NetworkObject))]
     public sealed class NetworkConsumableSystem : NetworkBehaviour
     {
-        private const int StartingCigarettes = 5;
-        private const int StartingEnergyDrinks = 3;
+        private const int StartingCigarettes = 0;
+        private const int StartingEnergyDrinks = 0;
         private const int MaximumConsumables = 30;
         private const float SmokeDuration = 12f;
         private const float EnergyBoostDuration = 18f;

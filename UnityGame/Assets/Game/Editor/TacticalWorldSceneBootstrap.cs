@@ -187,7 +187,7 @@ namespace NezlamnyiRubizh.EditorTools
                 zsuNpcSpawnArray.GetArrayElementAtIndex(i).objectReferenceValue = zsuNpcPoints[i];
                 occupierNpcSpawnArray.GetArrayElementAtIndex(i).objectReferenceValue = occupierNpcPoints[i];
             }
-            tacticalNpcSettings.FindProperty("targetBattlefieldPopulation").intValue = 128;
+            tacticalNpcSettings.FindProperty("targetBattlefieldPopulation").intValue = 60;
             tacticalNpcSettings.FindProperty("maxBots").intValue = 32;
             tacticalNpcSettings.FindProperty("fillEmptySlotsWithBots").boolValue = true;
             tacticalNpcSettings.FindProperty("minimumPatrolPerFaction").intValue = 4;

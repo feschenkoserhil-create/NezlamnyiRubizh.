@@ -51,7 +51,7 @@ namespace NezlamnyiRubizh.EditorTools
                 if (manager.NetworkConfig.PlayerPrefab == null)
                     errors.Add("NetworkManager has no registered PlayerPrefab.");
                 if (!manager.NetworkConfig.ConnectionApproval)
-                    errors.Add("NetworkManager connection approval must be enabled for the 100-player admission cap.");
+                    errors.Add("NetworkManager connection approval must be enabled for the 128-player admission cap.");
                 if (manager.NetworkConfig.TickRate < 30)
                     errors.Add("NetworkManager tick rate is below the configured 30 Hz target.");
             }
@@ -59,8 +59,8 @@ namespace NezlamnyiRubizh.EditorTools
             OnlineSessionController onlineSession = Object.FindFirstObjectByType<OnlineSessionController>();
             if (onlineSession == null)
                 errors.Add("OnlineSessionController is missing from the playable scene.");
-            else if (onlineSession.MaxPlayers != 100)
-                errors.Add("OnlineSessionController must be configured for the target 100-player room.");
+            else if (onlineSession.MaxPlayers != 128)
+                errors.Add("OnlineSessionController must be configured for the target 128-player room.");
 
             TacticalWorldGenerator[] terrainGenerators =
                 Object.FindObjectsByType<TacticalWorldGenerator>(FindObjectsSortMode.None);
@@ -115,11 +115,11 @@ namespace NezlamnyiRubizh.EditorTools
                 SerializedProperty botLimit = npcSettings.FindProperty("maxBots");
                 SerializedProperty botFillEnabled = npcSettings.FindProperty("fillEmptySlotsWithBots");
                 SerializedProperty minimumPatrol = npcSettings.FindProperty("minimumPatrolPerFaction");
-                if (battlefieldPopulation == null || battlefieldPopulation.intValue != 100 ||
+                if (battlefieldPopulation == null || battlefieldPopulation.intValue != 128 ||
                     botLimit == null || botLimit.intValue != 32 ||
                     botFillEnabled == null || !botFillEnabled.boolValue ||
                     minimumPatrol == null || minimumPatrol.intValue != 4)
-                    errors.Add("Frontline bot population must adapt to a 100-player battlefield, fill vacant slots only, cap at 32 bots, and retain four patrol soldiers per faction.");
+                    errors.Add("Frontline bot population must adapt to a 128-player battlefield, fill vacant slots only, cap at 32 bots, and retain four patrol soldiers per faction.");
                 SerializedProperty npcPrefabs = npcSettings.FindProperty("factionPrefabs");
                 if (npcPrefabs == null || npcPrefabs.arraySize != 2)
                     errors.Add("Exactly two tactical NPC prefabs (ZSU and occupier) must be registered.");

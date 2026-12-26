@@ -62,6 +62,17 @@ namespace NezlamnyiRubizh.EditorTools
                 PlayerSettings.allowedAutorotateToPortraitUpsideDown)
                 errors.Add("Android player settings must allow landscape only and prohibit portrait orientation.");
 
+            if (PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android) != "ua.nezlamnyi.rubizh")
+                errors.Add("Android application identifier must be ua.nezlamnyi.rubizh.");
+            if (PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android) != ScriptingImplementation.IL2CPP)
+                errors.Add("Android scripting backend must be IL2CPP.");
+            if (PlayerSettings.Android.targetArchitectures != AndroidArchitecture.ARM64)
+                errors.Add("Android target architecture must be ARM64.");
+            if (PlayerSettings.Android.minSdkVersion != AndroidSdkVersions.AndroidApiLevel26)
+                errors.Add("Android minimum SDK must be API 26.");
+            if (!PlayerSettings.Android.forceInternetPermission)
+                errors.Add("Android INTERNET permission must be enabled for online sessions.");
+
             MobileLandscapeOrientationLock orientationLock =
                 Object.FindFirstObjectByType<MobileLandscapeOrientationLock>();
             if (orientationLock == null)

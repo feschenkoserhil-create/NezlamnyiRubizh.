@@ -79,6 +79,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p package/Legacy
           if [ -f Nezlamnyi_Rubizh_Godot_4_7_2_v70_fixed.zip ]; then
             cp Nezlamnyi_Rubizh_Godot_4_7_2_v70_fixed.zip package/Legacy/
           fi

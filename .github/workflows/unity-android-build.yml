@@ -392,7 +392,7 @@ jobs:
             release/RESOURCE_PACK_MANIFEST.txt
           if-no-files-found: error
           compression-level: 0
-          retention-days: 30
+          retention-days: 90
 
   build-android:
     needs: prepare-free-assets
@@ -594,7 +594,7 @@ jobs:
           name: NezlamnyiRubizh-Linux-Dedicated-Server
           path: release/NezlamnyiRubizh-Linux-Server.tar.gz
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
 
       - name: Build Android APK with GameCI
         uses: game-ci/unity-builder@v4
@@ -628,4 +628,4 @@ jobs:
           name: NezlamnyiRubizh-Unity-Android-APK
           path: release/NezlamnyiRubizh-Android.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90

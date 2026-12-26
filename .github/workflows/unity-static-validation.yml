@@ -527,6 +527,18 @@ jobs:
               "weapon.Magazine <= 0",
               "weapon.ReserveAmmo > 0",
           ])
+          require("UnityGame/Assets/Game/Editor/NetworkPlayerPrefabBuilder.cs", [
+              "Both a crouched idle and forward crouched walk animation are required",
+              'AddStanceState(stateMachine, locomotion, "Crouching", crouchMotion',
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
+              "hasCrouchState",
+              "hasCrouchIdle",
+              "hasCrouchWalk",
+              "must contain a Crouching BlendTree",
+              "Retargeted CC0 animation pack has no crouched Idle clip.",
+              "Retargeted CC0 animation pack has no forward crouched Walk clip.",
+          ])
           require("UnityGame/Assets/Game/Scripts/Player/VehicleTouchButton.cs", [
               "activePointerId = eventData.pointerId",
               "private void OnApplicationFocus(bool hasFocus)",

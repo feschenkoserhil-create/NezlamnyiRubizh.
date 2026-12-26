@@ -68,10 +68,12 @@ namespace NezlamnyiRubizh.Player
         private void BalanceNewPlayerFaction()
         {
             if (!IsServer || identity == null || NetworkManager.Singleton == null) return;
-            CountOtherFactionPlayers(out int zsu, out int occupiers);
-            CombatFaction selected = zsu <= occupiers ? CombatFaction.ZSU : CombatFaction.Occupier;
-            identity.Configure(selected, identity.Callsign);
-            identity.ConfigureBranch(selected == CombatFaction.ZSU ? UnitBranch.ZSU : UnitBranch.Occupier);
+
+            // New arrivals start on the player's requested home faction: ZSU.
+            // Team balance is still enforced when a player explicitly requests a
+            // faction change, but must not silently spawn a new player as occupier.
+            identity.Configure(CombatFaction.ZSU, identity.Callsign);
+            identity.ConfigureBranch(UnitBranch.ZSU);
         }
 
         private bool CanJoinBalancedFaction(CombatFaction requested)

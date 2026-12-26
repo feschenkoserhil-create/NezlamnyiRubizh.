@@ -111,6 +111,16 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   blue.ws.send(JSON.stringify({type:"reload"}));
   const reloaded=await reloadedPacket;
   assert.equal(reloaded.reserveAmmo,29);
+  // A rapid second reload must not bypass the authoritative reload cycle.
+  await new Promise(resolve=>setTimeout(resolve,750));
+  const secondShot=waitCombat(packet=>packet.ammo===9);
+  blue.ws.send(JSON.stringify({type:"fire",weapon:"dmr"}));
+  await secondShot;
+  const blockedReload=waitCombat(packet=>packet.ammo===9&&packet.reserveAmmo===29);
+  blue.ws.send(JSON.stringify({type:"reload"}));
+  const reloadState=await blockedReload;
+  assert.equal(reloadState.ammo,9);
+  assert.equal(reloadState.reserveAmmo,29);
   const waitPacket=(socket,type)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error(type+" packet timeout")),2000);const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type===type){clearTimeout(timer);socket.off("message",handler);resolve(packet)}};socket.on("message",handler);});
   await new Promise(resolve=>setTimeout(resolve,40));
   const blueRadioPeer=waitPacket(blue.ws,"radio_peer"),blue2RadioPeer=waitPacket(blue2.ws,"radio_peer");

@@ -10,20 +10,27 @@ namespace NezlamnyiRubizh.Player
     public sealed class NetworkCamouflageShop : NetworkBehaviour
     {
         public enum CamouflageSuit : byte { None = 0, Woodland = 1, Autumn = 2, Snow = 3 }
-        private readonly NetworkVariable<int> credits = new NetworkVariable<int>(1000,
-            NetworkVariableReadPermission.Owner, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<byte> ownedSuits = new NetworkVariable<byte>(1,
             NetworkVariableReadPermission.Owner, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<byte> equippedSuit = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         public event Action<byte> EquippedSuitChanged;
-        public int Credits => credits.Value;
+        private NetworkAccountCosmetics account;
+        public int Credits => account != null ? account.Credits : 0;
         public CamouflageSuit EquippedSuit => (CamouflageSuit)equippedSuit.Value;
         public bool Owns(CamouflageSuit suit) => (ownedSuits.Value & (1 << (int)suit)) != 0;
 
-        public override void OnNetworkSpawn() => equippedSuit.OnValueChanged += OnEquippedChanged;
-        public override void OnNetworkDespawn() => equippedSuit.OnValueChanged -= OnEquippedChanged;
+        public override void OnNetworkSpawn()
+        {
+            account = GetComponent<NetworkAccountCosmetics>();
+            equippedSuit.OnValueChanged += OnEquippedChanged;
+        }
+        public override void OnNetworkDespawn()
+        {
+            equippedSuit.OnValueChanged -= OnEquippedChanged;
+            account = null;
+        }
         private void OnEquippedChanged(byte previous, byte current) => EquippedSuitChanged?.Invoke(current);
 
         public void BuyOrEquip(int suitId)
@@ -35,14 +42,14 @@ namespace NezlamnyiRubizh.Player
         [Rpc(SendTo.Server, RequireOwnership = true)]
         private void BuyOrEquipRpc(byte suitId, RpcParams rpcParams = default)
         {
-            if (!IsServer || rpcParams.Receive.SenderClientId != OwnerClientId || suitId < 1 || suitId > 3)
+            if (!IsServer || rpcParams.Receive.SenderClientId != OwnerClientId ||
+                suitId < 1 || suitId > 3 || account == null || !account.IsProfileLoaded)
                 return;
             byte bit = (byte)(1 << suitId);
             if ((ownedSuits.Value & bit) == 0)
             {
                 int price = Price(suitId);
-                if (credits.Value < price) return;
-                credits.Value -= price;
+                if (!account.TrySpendCreditsServer(price)) return;
                 ownedSuits.Value = (byte)(ownedSuits.Value | bit);
             }
             equippedSuit.Value = suitId;
@@ -60,17 +67,21 @@ namespace NezlamnyiRubizh.Player
         private void BuySupplyRpc(byte itemId, RpcParams rpcParams = default)
         {
             if (!IsServer || rpcParams.Receive.SenderClientId != OwnerClientId ||
-                itemId < 1 || itemId > 3) return;
+                itemId < 1 || itemId > 3 || account == null || !account.IsProfileLoaded) return;
             NetworkConsumableSystem supplies = GetComponent<NetworkConsumableSystem>();
             if (supplies == null) return;
             int price = itemId == 1 ? 120 : itemId == 2 ? 180 : 250;
-            if (credits.Value < price) return;
+            if (account.Credits < price) return;
             bool added = itemId == 1
                 ? supplies.AddCigarettesServer(5)
                 : itemId == 2 ? supplies.AddEnergyDrinksServer(3)
                 : supplies.AddRepairKitsServer(1);
             if (!added) return;
-            credits.Value -= price;
+            if (!account.TrySpendCreditsServer(price))
+            {
+                Debug.LogError("[GameShop] Supply grant could not be charged; investigate profile state.");
+                return;
+            }
         }
 
         private bool shopOpen;

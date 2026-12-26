@@ -87,6 +87,8 @@ namespace NezlamnyiRubizh.UI
                 memberCount++;
                 names.Append("\n").Append(memberCount).Append(". ")
                     .Append(entry.Callsign.ToString());
+                if (entry.IsDead) names.Append("  [ЗАГИНУВ]");
+                else names.Append("  [").Append(Mathf.RoundToInt(entry.HealthPermille / 10f)).Append("%]");
                 if (entry.ClientId == manager.LocalClientId) names.Append("  (ТИ)");
             }
 

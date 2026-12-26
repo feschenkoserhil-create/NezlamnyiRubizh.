@@ -160,6 +160,17 @@ jobs:
               "networkObject.Despawn(true)",
               "humans + NPCs never exceed",
           ])
+          require("UnityGame/Assets/Game/Scripts/Player/VehicleTouchButton.cs", [
+              "activePointerId = eventData.pointerId",
+              "private void OnApplicationFocus(bool hasFocus)",
+              "private void OnApplicationPause(bool paused)",
+              "ReleaseHeldInput();",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/TouchWeaponButton.cs", [
+              "activePointerId = eventData.pointerId",
+              "eventData.pointerId == activePointerId",
+              "private void OnApplicationPause(bool paused)",
+          ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
               'FindProperty("targetBattlefieldPopulation").intValue = 100',
               'FindProperty("maxBots").intValue = 32',

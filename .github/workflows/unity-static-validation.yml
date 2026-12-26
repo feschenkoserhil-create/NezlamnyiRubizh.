@@ -336,7 +336,7 @@ jobs:
           ])
           require(".github/workflows/unity-android-build.yml", [
               "actions/cache@v4",
-              "key: nezlamnyi-free-game-assets-v1",
+              "key: nezlamnyi-free-game-assets-v2",
               "Using cached asset:",
               "Using cached ambientCG 4K PBR set:",
               'test "$HD_MATERIAL_COUNT" -eq 30',
@@ -347,6 +347,7 @@ jobs:
               'test "$MODEL_PACK_BYTES" -le 9000000000',
               'test "$TEXTURE_PACK_BYTES" -le 9000000000',
               'test "$ANIMATION_PACK_BYTES" -le 9000000000',
+              'test "$AUDIO_PACK_BYTES" -le 9000000000',
           ])
           require("UnityGame/Assets/Game/Editor/WorldTextureImportSettings.cs", [
               "TextureImporterType.NormalMap",

@@ -109,7 +109,44 @@ namespace NezlamnyiRubizh.EditorTools
             new Placement("VillageHouse", "DONETSK_SUBURB_HOUSE", 650, 60, 180),
             new Placement("SteelWarehouse", "DONETSK_WORKSHOP", 900, 180, 90),
             new Placement("VillageHouse", "LUHANSK_SUBURB_HOUSE", 780, 510, 270),
-            new Placement("CornerShopBlock", "LUHANSK_LOCAL_SHOP", 970, 270, 0)
+            new Placement("CornerShopBlock", "LUHANSK_LOCAL_SHOP", 970, 270, 0),
+
+            // Additional playable street blocks: more density in each of the nine cities.
+            new Placement("VillageHouse", "KYIV_NORTH_RESIDENTIAL_HOUSE", -730, 550, 90),
+            new Placement("ApartmentBlock", "KYIV_RIVER_APARTMENT_BLOCK", -330, 650, 180),
+            new Placement("CornerShopBlock", "KYIV_WESTERN_LOCAL_SHOP", -480, 200, 270),
+
+            new Placement("VillageHouse", "LVIV_NORTHERN_GARDEN_HOUSE", -970, 720, 0),
+            new Placement("ApartmentBlock", "LVIV_EASTERN_RESIDENTIAL_BLOCK", -650, 580, 90),
+            new Placement("CornerShopBlock", "LVIV_SOUTHERN_MARKET", -850, 270, 180),
+
+            new Placement("VillageHouse", "KHARKIV_NORTH_SUBURBAN_HOUSE", 600, 760, 90),
+            new Placement("ApartmentBlock", "KHARKIV_EASTERN_RESIDENTIAL_BLOCK", 850, 680, 270),
+            new Placement("CornerShopBlock", "KHARKIV_SOUTHERN_MARKET", 480, 500, 0),
+
+            new Placement("VillageHouse", "DNIPRO_RIVERSIDE_HOUSE_02", 220, 340, 180),
+            new Placement("SteelWarehouse", "DNIPRO_EASTERN_DEPOT", 470, 180, 90),
+            new Placement("CornerShopBlock", "DNIPRO_SOUTHERN_SHOP", 220, -70, 270),
+
+            new Placement("VillageHouse", "ZAPORIZHZHIA_NORTH_HOUSE", 420, 70, 0),
+            new Placement("SteelWarehouse", "ZAPORIZHZHIA_EASTERN_DEPOT", 650, -230, 90),
+            new Placement("CornerShopBlock", "ZAPORIZHZHIA_SOUTH_SHOP", 320, -310, 180),
+
+            new Placement("VillageHouse", "HULIAIPOLE_WESTERN_HOUSE", 400, -540, 90),
+            new Placement("AbandonedWarehouse", "HULIAIPOLE_EASTERN_DAMAGED_DEPOT", 760, -350, 0),
+            new Placement("CornerShopBlock", "HULIAIPOLE_CENTRAL_SHOP", 570, -230, 270),
+
+            new Placement("VillageHouse", "BERDIANSK_NORTH_COASTAL_HOUSE", 650, -520, 180),
+            new Placement("SteelWarehouse", "BERDIANSK_EASTERN_PORT_DEPOT", 980, -700, 90),
+            new Placement("CornerShopBlock", "BERDIANSK_SOUTHERN_PORT_SHOP", 820, -850, 0),
+
+            new Placement("VillageHouse", "DONETSK_NORTH_SUBURBAN_HOUSE", 600, 300, 90),
+            new Placement("SteelWarehouse", "DONETSK_EASTERN_WORKSHOP", 960, 80, 180),
+            new Placement("CornerShopBlock", "DONETSK_SOUTHERN_LOCAL_SHOP", 760, -50, 270),
+
+            new Placement("VillageHouse", "LUHANSK_NORTH_GARDEN_HOUSE", 750, 600, 0),
+            new Placement("ApartmentBlock", "LUHANSK_CENTRAL_RESIDENTIAL_BLOCK", 870, 320, 90),
+            new Placement("CornerShopBlock", "LUHANSK_EASTERN_LOCAL_SHOP", 980, 560, 180)
         };
 
         public static void Build(TacticalWorldGenerator terrain)

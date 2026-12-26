@@ -1,4 +1,8 @@
 using Unity.Netcode;
+using System;
+using System.Collections;
+using System.Text;
+using UnityEngine.Networking;
 using UnityEngine;
 using NezlamnyiRubizh.Networking;
 using NezlamnyiRubizh.Player;
@@ -19,6 +23,9 @@ namespace NezlamnyiRubizh.UI
         private bool collapsed;
         private bool hasSeenConnected;
         private NetworkManager subscribedManager;
+        private ServerListing[] availableServers = Array.Empty<ServerListing>();
+        private Vector2 serverListScroll;
+        private bool refreshingServers;
 
         private void Awake()
         {
@@ -112,24 +119,96 @@ namespace NezlamnyiRubizh.UI
             }
 
             float width = Mathf.Min(430f, Screen.width - 28f);
-            float height = 340f;
+            float height = Mathf.Min(500f, Screen.height - 20f);
             Rect panel = new Rect((Screen.width - width) * 0.5f,
-                (Screen.height - height) * 0.5f, width, height);
+                Mathf.Max(10f, (Screen.height - height) * 0.5f), width, height);
             GUI.Box(panel, "НЕЗЛАМНИЙ РУБІЖ — ОНЛАЙН");
 
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 42f, width - 36f, 24f), "IP-АДРЕСА СЕРВЕРА (ДЛЯ ПІДКЛЮЧЕННЯ)");
+            GUI.Label(new Rect(panel.x + 18f, panel.y + 42f, width - 36f, 24f), "IP-АДРЕСА СЕРВЕРА");
             serverAddress = GUI.TextField(new Rect(panel.x + 18f, panel.y + 68f, width - 36f, 42f), serverAddress);
             GUI.Label(new Rect(panel.x + 18f, panel.y + 116f, 70f, 24f), "ПОРТ");
             portText = GUI.TextField(new Rect(panel.x + 88f, panel.y + 112f, 100f, 38f), portText);
             GUI.Label(new Rect(panel.x + 210f, panel.y + 116f, 92f, 24f), "ГРАВЦІ 2–100");
             capacityText = GUI.TextField(new Rect(panel.x + 306f, panel.y + 112f, 92f, 38f), capacityText);
 
-            if (GUI.Button(new Rect(panel.x + 18f, panel.y + 160f, width - 36f, 48f), "СТВОРИТИ КІМНАТУ"))
+            if (GUI.Button(new Rect(panel.x + 18f, panel.y + 160f, width - 36f, 44f), "СТВОРИТИ КІМНАТУ"))
                 StartSession(true);
-            if (GUI.Button(new Rect(panel.x + 18f, panel.y + 216f, width - 36f, 48f), "ПІДКЛЮЧИТИСЯ"))
+            if (GUI.Button(new Rect(panel.x + 18f, panel.y + 210f, width - 36f, 44f), "ПІДКЛЮЧИТИСЯ ЗА IP"))
                 StartSession(false);
 
-            GUI.Label(new Rect(panel.x + 18f, panel.y + 270f, width - 36f, 24f), message);
+            GUI.Label(new Rect(panel.x + 18f, panel.y + 260f, width - 150f, 24f), message);
+            GUI.enabled = !refreshingServers;
+            if (GUI.Button(new Rect(panel.x + width - 132f, panel.y + 256f, 114f, 32f),
+                refreshingServers ? "ОНОВЛЕННЯ..." : "ОНОВИТИ"))
+                StartCoroutine(RefreshServers());
+            GUI.enabled = true;
+
+            float listTop = panel.y + 294f;
+            float listHeight = Mathf.Max(34f, panel.height - 306f);
+            GUI.Label(new Rect(panel.x + 18f, listTop, width - 36f, 22f), "ДОСТУПНІ ОНЛАЙН-СЕРВЕРИ");
+            Rect viewport = new Rect(panel.x + 12f, listTop + 22f, width - 24f, Mathf.Max(12f, listHeight - 22f));
+            float contentHeight = Mathf.Max(viewport.height, availableServers.Length * 38f);
+            serverListScroll = GUI.BeginScrollView(viewport, serverListScroll,
+                new Rect(0f, 0f, viewport.width - 18f, contentHeight));
+            for (int i = 0; i < availableServers.Length; i++)
+            {
+                ServerListing server = availableServers[i];
+                if (server == null) continue;
+                float rowY = i * 38f;
+                string label = server.name + "  " + server.players + "/" + server.maxPlayers +
+                    "  •  " + server.region + "  •  " + server.host + ":" + server.port;
+                if (GUI.Button(new Rect(0f, rowY, viewport.width - 22f, 34f), label))
+                {
+                    serverAddress = server.host;
+                    portText = server.port.ToString();
+                    StartSession(false);
+                }
+            }
+            GUI.EndScrollView();
+        }
+
+        private IEnumerator RefreshServers()
+        {
+            string api = AccountAuthController.ServiceUrl;
+            if (string.IsNullOrWhiteSpace(api) || !api.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                message = "Налаштуйте HTTPS-сервіс авторизації.";
+                yield break;
+            }
+            refreshingServers = true;
+            using (UnityWebRequest request = UnityWebRequest.Get(api.TrimEnd('/') + "/servers"))
+            {
+                request.timeout = 12;
+                yield return request.SendWebRequest();
+                refreshingServers = false;
+                if (request.result != UnityWebRequest.Result.Success)
+                {
+                    message = "Не вдалося отримати список серверів.";
+                    yield break;
+                }
+                ServerListResponse response;
+                try { response = JsonUtility.FromJson<ServerListResponse>(request.downloadHandler.text); }
+                catch { response = null; }
+                availableServers = response != null && response.servers != null
+                    ? response.servers : Array.Empty<ServerListing>();
+                message = availableServers.Length == 0
+                    ? "Зараз немає активних публічних кімнат."
+                    : "Знайдено серверів: " + availableServers.Length;
+                serverListScroll = Vector2.zero;
+            }
+        }
+
+        [Serializable] private sealed class ServerListResponse { public ServerListing[] servers; }
+        [Serializable] private sealed class ServerListing
+        {
+            public string id;
+            public string name;
+            public string host;
+            public int port;
+            public int players;
+            public int maxPlayers;
+            public string map;
+            public string region;
         }
 
         private void EnsureNetworkCallbacks(NetworkManager manager)

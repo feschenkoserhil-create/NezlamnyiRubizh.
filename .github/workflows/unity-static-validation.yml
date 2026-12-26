@@ -110,6 +110,7 @@ jobs:
             UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs \
             UnityGame/Assets/Game/Scripts/Networking/DedicatedServerRegistryHeartbeat.cs \
             UnityGame/Assets/Game/Scripts/Accounts/AccountAuthController.cs \
+            UnityGame/Assets/Game/Scripts/Player/NetworkAccountCosmetics.cs \
             UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs \
             UnityGame/Assets/Game/Scripts/Networking/NetworkPlayerSpawnCoordinator.cs \
             UnityGame/Assets/Game/Scripts/Player/NetworkFactionSelection.cs \
@@ -311,19 +312,33 @@ jobs:
           ])
           require("services/auth/server.mjs", [
               "maxPlayers > 78",
+              'url.pathname === "/profile"',
+              "async function loadProfiles()",
+              "async function saveProfiles()",
+              'req.headers["x-server-key"] !== SERVER_REGISTRATION_KEY',
           ])
           require("services/auth/smoke-test.mjs", [
+              "persistent account profiles",
+              "rejectedClientWrite.status !== 403",
               "maxPlayers: 78",
               "listing.servers[0].maxPlayers !== 78",
               "maxPlayers: 79",
               "rejectedOversizeRoom.status !== 400",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
+              "AccountSessionTokenRegistry.Set(clientNetworkId, token)",
+              "AccountSessionTokenRegistry.Remove(clientId)",
               "[SerializeField, Range(2, 78)] private int maxPlayers = 60",
               "Mathf.Clamp(requestedMaxPlayers, 2, 78)",
               "manager.PendingClients.ContainsKey(clientNetworkId)",
               "request.ClientNetworkId",
               "capacityAvailable = connected + pendingIncludingRequest <= maxPlayers",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkAccountCosmetics.cs", [
+              "private IEnumerator LoadProfileServer()",
+              "private IEnumerator FlushProfileServer()",
+              'request.SetRequestHeader("X-Server-Key", serverRegistrationKey)',
+              "profileLoaded.Value",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/DedicatedServerAutoStart.cs", [
               "requestedMaxPlayers = 60",

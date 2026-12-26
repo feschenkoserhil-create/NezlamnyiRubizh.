@@ -863,6 +863,7 @@ namespace NezlamnyiRubizh.EditorTools
             int importedModels = 0;
             int importedClips = 0;
             bool hasIdle = false, hasWalk = false, hasRun = false;
+            bool hasHit = false, hasDeath = false;
             foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { animationFolder }))
             {
                 string path = AssetDatabase.GUIDToAssetPath(guid);
@@ -889,6 +890,9 @@ namespace NezlamnyiRubizh.EditorTools
                     if (name.Contains("idle")) hasIdle = true;
                     if (name.Contains("walk")) hasWalk = true;
                     if (name.Contains("run")) hasRun = true;
+                    if (name.Contains("hit_to_the_chest") || name.Contains("hit_knockback") ||
+                        name.Contains("hit_to_the_head")) hasHit = true;
+                    if (name.Contains("death_fall_backwards") || name.Contains("death")) hasDeath = true;
                 }
             }
 
@@ -899,6 +903,8 @@ namespace NezlamnyiRubizh.EditorTools
             if (!hasIdle) errors.Add("Retargeted CC0 animation pack has no Idle clip.");
             if (!hasWalk) errors.Add("Retargeted CC0 animation pack has no Walk clip.");
             if (!hasRun) errors.Add("Retargeted CC0 animation pack has no Run clip.");
+            if (!hasHit) errors.Add("Retargeted CC0 animation pack has no hit-reaction clip.");
+            if (!hasDeath) errors.Add("Retargeted CC0 animation pack has no death-fall clip.");
         }
 
         private static bool HasRenderable3DGeometry(GameObject model)
@@ -963,6 +969,12 @@ namespace NezlamnyiRubizh.EditorTools
                 errors.Add("Soldier Animator Controller is missing Bool parameter Grounded.");
             if (!HasParameter("Stance", AnimatorControllerParameterType.Int))
                 errors.Add("Soldier Animator Controller is missing Int parameter Stance.");
+            if (!HasParameter("Hit", AnimatorControllerParameterType.Trigger))
+                errors.Add("Soldier Animator Controller is missing Trigger parameter Hit.");
+            if (!HasParameter("Death", AnimatorControllerParameterType.Trigger))
+                errors.Add("Soldier Animator Controller is missing Trigger parameter Death.");
+            if (!HasParameter("Revive", AnimatorControllerParameterType.Trigger))
+                errors.Add("Soldier Animator Controller is missing Trigger parameter Revive.");
 
             if (controller.layers == null || controller.layers.Length == 0)
             {
@@ -979,6 +991,7 @@ namespace NezlamnyiRubizh.EditorTools
             }
 
             bool idle = false, walk = false, run = false;
+            bool hasHitState = false, hasDeathState = false;
             foreach (ChildMotion child in locomotion.children)
             {
                 AnimationClip clip = child.motion as AnimationClip;
@@ -988,6 +1001,15 @@ namespace NezlamnyiRubizh.EditorTools
                 if (name.Contains("walk")) walk = true;
                 if (name.Contains("run")) run = true;
             }
+            foreach (ChildAnimatorState state in controller.layers[0].stateMachine.states)
+            {
+                if (state.state == null || state.state.motion == null) continue;
+                string stateName = state.state.name.ToLowerInvariant();
+                hasHitState |= stateName == "hit_reaction";
+                hasDeathState |= stateName == "death_fall_backwards";
+            }
+            if (!hasHitState) errors.Add("Soldier Animator Controller has no retargeted Hit_Reaction state.");
+            if (!hasDeathState) errors.Add("Soldier Animator Controller has no persistent Death_Fall_Backwards state.");
             if (!idle) errors.Add("Soldier locomotion BlendTree has no valid Idle clip.");
             if (!walk) errors.Add("Soldier locomotion BlendTree has no valid Walk clip.");
             if (!run) errors.Add("Soldier locomotion BlendTree has no valid Run clip.");

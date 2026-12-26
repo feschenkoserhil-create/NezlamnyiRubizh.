@@ -463,15 +463,15 @@ namespace NezlamnyiRubizh.EditorTools
             for (int i = 0; i < segments; i++)
             {
                 int a = ring * stride + i, b = a + 1, d = a + stride, e = d + 1;
-                triangles.Add(a); triangles.Add(b); triangles.Add(d);
-                triangles.Add(b); triangles.Add(e); triangles.Add(d);
+                triangles.Add(a); triangles.Add(d); triangles.Add(b);
+                triangles.Add(b); triangles.Add(d); triangles.Add(e);
             }
             int top = vertices.Count;
             vertices.Add(new Vector3(0f, 0.5f, 0f));
             int last = (profile.Length - 1) * stride;
             for (int i = 0; i < segments; i++)
             {
-                triangles.Add(last + i); triangles.Add(last + i + 1); triangles.Add(top);
+                triangles.Add(last + i); triangles.Add(top); triangles.Add(last + i + 1);
             }
             Mesh mesh = new Mesh { name = "SHAPED_ENERGY_DRINK_CAN" };
             mesh.SetVertices(vertices); mesh.SetTriangles(triangles, 0);

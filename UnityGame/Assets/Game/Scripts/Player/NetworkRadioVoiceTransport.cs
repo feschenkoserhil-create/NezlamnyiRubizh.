@@ -25,6 +25,10 @@ namespace NezlamnyiRubizh.Player
 
         private NetworkRadioTransmitter transmitter;
         private FactionIdentity faction;
+        private FactionIdentity localFaction;
+        private float nextFactionLookup;
+        private uint lastReceivedSequence;
+        private bool receivedSequence;
         private CombatHealth health;
         private AudioSource voiceSource;
         private AudioClip streamingClip;
@@ -41,6 +45,7 @@ namespace NezlamnyiRubizh.Player
         {
             transmitter = GetComponent<NetworkRadioTransmitter>();
             faction = GetComponent<FactionIdentity>();
+            if (IsOwner) localFaction = faction;
             health = GetComponent<CombatHealth>();
             voiceSource = GetComponent<AudioSource>();
             if (voiceSource == null) voiceSource = gameObject.AddComponent<AudioSource>();
@@ -193,7 +198,18 @@ namespace NezlamnyiRubizh.Player
                 (health != null && health.IsDead))
                 return;
 
-            FactionIdentity localFaction = FindLocalFaction();
+            if (!receivedSequence || unchecked((int)(sequence - lastReceivedSequence)) > 0)
+            {
+                lastReceivedSequence = sequence;
+                receivedSequence = true;
+            }
+            else return;
+
+            if (localFaction == null && Time.unscaledTime >= nextFactionLookup)
+            {
+                localFaction = FindLocalFaction();
+                nextFactionLookup = Time.unscaledTime + 1f;
+            }
             if (localFaction == null || (byte)localFaction.Faction != senderFaction)
                 return;
 

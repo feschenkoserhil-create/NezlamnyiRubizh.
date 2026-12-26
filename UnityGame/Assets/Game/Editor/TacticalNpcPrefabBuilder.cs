@@ -385,31 +385,27 @@ namespace NezlamnyiRubizh.EditorTools
 
         private static Mesh BuildHelmetShellMesh()
         {
-            const int segments = 24;
-            const int rings = 7;
+            const int segments = 24, rings = 7;
             var vertices = new System.Collections.Generic.List<Vector3>();
             var triangles = new System.Collections.Generic.List<int>();
             for (int ring = 0; ring <= rings; ring++)
             {
-                float t = ring / (float)rings;
-                float angle = t * Mathf.PI * 0.5f;
+                float angle = ring / (float)rings * Mathf.PI * 0.5f;
                 float radius = Mathf.Cos(angle) * 0.5f;
                 float height = Mathf.Sin(angle) * 0.5f;
-                for (int segment = 0; segment <= segments; segment++)
+                for (int i = 0; i <= segments; i++)
                 {
-                    float a = segment / (float)segments * Mathf.PI * 2f;
+                    float a = i / (float)segments * Mathf.PI * 2f;
                     vertices.Add(new Vector3(Mathf.Cos(a) * radius, height, Mathf.Sin(a) * radius));
                 }
             }
             for (int ring = 0; ring < rings; ring++)
-            for (int segment = 0; segment < segments; segment++)
+            for (int i = 0; i < segments; i++)
             {
-                int a = ring * (segments + 1) + segment;
-                int b = a + 1;
-                int d = a + segments + 1;
-                int e = d + 1;
-                triangles.Add(a); triangles.Add(b); triangles.Add(d);
-                triangles.Add(b); triangles.Add(e); triangles.Add(d);
+                int a = ring * (segments + 1) + i, b = a + 1;
+                int d = a + segments + 1, e = d + 1;
+                triangles.Add(a); triangles.Add(d); triangles.Add(b);
+                triangles.Add(b); triangles.Add(d); triangles.Add(e);
             }
             Mesh mesh = new Mesh();
             mesh.name = "SHAPED_BALLISTIC_HELMET_SHELL";
@@ -423,35 +419,38 @@ namespace NezlamnyiRubizh.EditorTools
         private static Mesh BuildArmBandMesh()
         {
             const int segments = 24;
-            const float outer = 0.5f;
-            const float inner = 0.43f;
-            const float halfHeight = 0.5f;
             var vertices = new System.Collections.Generic.List<Vector3>();
             var triangles = new System.Collections.Generic.List<int>();
             for (int ring = 0; ring < 4; ring++)
             {
-                float radius = ring < 2 ? outer : inner;
-                float y = (ring == 0 || ring == 3) ? halfHeight : -halfHeight;
+                float radius = ring < 2 ? 0.5f : 0.43f;
+                float y = ring == 0 || ring == 3 ? 0.5f : -0.5f;
                 for (int i = 0; i <= segments; i++)
                 {
                     float a = i / (float)segments * Mathf.PI * 2f;
                     vertices.Add(new Vector3(Mathf.Cos(a) * radius, y, Mathf.Sin(a) * radius));
                 }
             }
+            int stride = segments + 1;
             for (int i = 0; i < segments; i++)
             {
-                int a = i, b = i + 1;
-                int c0 = segments + 1 + i, d = c0 + 1;
-                int e = 2 * (segments + 1) + i, f = e + 1;
-                int g = 3 * (segments + 1) + i, h = g + 1;
-                triangles.Add(a); triangles.Add(c0); triangles.Add(b);
-                triangles.Add(b); triangles.Add(c0); triangles.Add(d);
-                triangles.Add(e); triangles.Add(g); triangles.Add(f);
-                triangles.Add(f); triangles.Add(g); triangles.Add(h);
-                triangles.Add(a); triangles.Add(e); triangles.Add(b);
-                triangles.Add(b); triangles.Add(e); triangles.Add(f);
-                triangles.Add(c0); triangles.Add(d); triangles.Add(g);
-                triangles.Add(d); triangles.Add(h); triangles.Add(g);
+                int ot = i, otN = i + 1;
+                int ob = stride + i, obN = ob + 1;
+                int ib = 2 * stride + i, ibN = ib + 1;
+                int it = 3 * stride + i, itN = it + 1;
+
+                // Outside, inside, top and bottom surfaces have correct outward normals.
+                triangles.Add(ot); triangles.Add(otN); triangles.Add(ob);
+                triangles.Add(otN); triangles.Add(obN); triangles.Add(ob);
+
+                triangles.Add(ib); triangles.Add(it); triangles.Add(ibN);
+                triangles.Add(it); triangles.Add(itN); triangles.Add(ibN);
+
+                triangles.Add(ot); triangles.Add(it); triangles.Add(otN);
+                triangles.Add(it); triangles.Add(itN); triangles.Add(otN);
+
+                triangles.Add(ob); triangles.Add(obN); triangles.Add(ib);
+                triangles.Add(obN); triangles.Add(ibN); triangles.Add(ib);
             }
             Mesh mesh = new Mesh();
             mesh.name = "TAILORED_FACTION_ARM_BAND";

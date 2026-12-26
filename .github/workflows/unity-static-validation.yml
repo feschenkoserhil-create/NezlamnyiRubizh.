@@ -208,6 +208,9 @@ jobs:
               "castEquipmentShadows = false",
               "ShadowCastingMode.Off",
               "meshRenderer.receiveShadows = castEquipmentShadows;",
+              "combinedEquipmentMeshes",
+              "Shared_Combined_FieldKit_",
+              "combinedEquipmentMeshes[cacheKey] = combined;",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalNpcPrefabBuilder.cs", [
               "BuildRoundedEquipmentMesh",

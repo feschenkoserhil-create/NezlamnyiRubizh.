@@ -15,6 +15,7 @@ on:
       - 'UnityGame/Assets/Game/Models/**'
       - 'UnityGame/Assets/Game/Textures/**'
       - 'UnityGame/Assets/Game/Animations/**'
+      - 'UnityGame/Assets/Game/Scripts/**'
       - 'UnityGame/Assets/Plugins/Android/**'
 
 permissions:

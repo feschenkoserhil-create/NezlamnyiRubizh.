@@ -319,6 +319,7 @@ jobs:
               '"ZSU_BLUE_TAPE"',
               '"OCCUPIER_RED_TAPE"',
               "AssetDatabase.CreateAsset(material, assetPath);",
+              "AssetDatabase.SaveAssets();",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
               "npcPrefab.GetComponent<SoldierFootstepAudio>() == null",

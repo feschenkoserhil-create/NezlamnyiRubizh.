@@ -68,14 +68,28 @@ namespace NezlamnyiRubizh.EditorTools
                 errors.Add("Expected exactly one TacticalWorldGenerator.");
             else
             {
-                MeshFilter terrainFilter = terrainGenerators[0].GetComponent<MeshFilter>();
-                MeshCollider terrainCollider = terrainGenerators[0].GetComponent<MeshCollider>();
+                TacticalWorldGenerator terrain = terrainGenerators[0];
+                MeshFilter terrainFilter = terrain.GetComponent<MeshFilter>();
+                MeshCollider terrainCollider = terrain.GetComponent<MeshCollider>();
+                if (terrain.worldSize != 2048)
+                    errors.Add("Playable tactical world must retain its 2048 metre terrain dimensions.");
+                if (terrain.resolution != 384)
+                    errors.Add("Playable tactical terrain must use the authored 384-cell resolution.");
                 if (terrainFilter == null || terrainFilter.sharedMesh == null)
                     errors.Add("Generated terrain mesh is missing after scene reload.");
-                else if (terrainFilter.sharedMesh.vertexCount < 10000)
-                    errors.Add("Generated terrain mesh has too few vertices to represent the tactical world.");
+                else
+                {
+                    int expectedVertices = (terrain.resolution + 1) * (terrain.resolution + 1);
+                    if (terrainFilter.sharedMesh.vertexCount != expectedVertices)
+                        errors.Add("Generated terrain mesh vertex count does not match the configured resolution.");
+                    if (terrainFilter.sharedMesh.indexFormat != UnityEngine.Rendering.IndexFormat.UInt32)
+                        errors.Add("High-resolution tactical terrain must use 32-bit mesh indices.");
+                }
                 if (terrainCollider == null || terrainCollider.sharedMesh == null)
                     errors.Add("Generated terrain MeshCollider is missing its persistent mesh.");
+                else if (terrainFilter != null && terrainFilter.sharedMesh != null &&
+                    terrainCollider.sharedMesh != terrainFilter.sharedMesh)
+                    errors.Add("Terrain render mesh and collision mesh must use the same generated surface.");
             }
             if (Object.FindObjectsByType<SectorCapturePoint>(FindObjectsSortMode.None).Length != 16)
                 errors.Add("Expected exactly 16 networked sector capture points.");

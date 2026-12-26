@@ -51,6 +51,19 @@ namespace NezlamnyiRubizh.Player
 
         public event Action<byte> EquippedHairChanged;
         public int Credits => credits.Value;
+        public bool IsProfileLoaded => profileLoaded.Value;
+
+        /// <summary>Spend account-backed credits from a trusted server gameplay/shop system.</summary>
+        public bool TrySpendCreditsServer(int amount)
+        {
+            if (!IsServer || !IsSpawned || !profileLoaded.Value ||
+                amount <= 0 || credits.Value < amount)
+                return false;
+            credits.Value -= amount;
+            SaveProfileServer();
+            return true;
+        }
+
         public FacialHair EquippedHair => (FacialHair)equippedHair.Value;
         public VehiclePaint EquippedVehiclePaint => (VehiclePaint)equippedVehiclePaint.Value;
         public bool OwnsHair(FacialHair value) => (ownedHair.Value & (1 << (int)value)) != 0;

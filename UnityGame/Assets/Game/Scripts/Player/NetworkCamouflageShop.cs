@@ -96,7 +96,7 @@ namespace NezlamnyiRubizh.Player
             DrawSuitButton(x, y + h + 5f, w, h, 2, "ОСІННІЙ", 500);
             DrawSuitButton(x, y + (h + 5f) * 2f, w, h, 3, "ЗИМОВИЙ", 650);
             float supplyY = y + (h + 5f) * 3f + 10f;
-            GUI.Box(new Rect(x, supplyY - 4f, w, h * 2f + 10f), "ПОСТАЧАННЯ");
+            GUI.Box(new Rect(x, supplyY - 4f, w, h * 3f + 50f), "ПОСТАЧАННЯ");
             if (GUI.Button(new Rect(x + 5f, supplyY + 20f, w - 10f, h - 4f),
                 "+5 ЦИГАРОК  [120 КРЕДИТІВ]"))
                 BuySupply(1);

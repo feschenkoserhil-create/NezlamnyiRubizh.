@@ -137,7 +137,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          zip -qr Nezlamnyi_Rubizh_COMPLETE_Unity_3D_Online.zip package
+          zip -0 -qr Nezlamnyi_Rubizh_COMPLETE_Unity_3D_Online.zip package
           unzip -t Nezlamnyi_Rubizh_COMPLETE_Unity_3D_Online.zip | tail -n 2
           sha256sum Nezlamnyi_Rubizh_COMPLETE_Unity_3D_Online.zip
           ls -lh Nezlamnyi_Rubizh_COMPLETE_Unity_3D_Online.zip
@@ -149,3 +149,4 @@ jobs:
           path: Nezlamnyi_Rubizh_COMPLETE_Unity_3D_Online.zip
           if-no-files-found: error
           retention-days: 30
+          compression-level: 0

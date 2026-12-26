@@ -400,6 +400,7 @@ jobs:
               "new Vector2(1850f, 1600f)",
               "new Vector2(1850f, -1750f)",
           ])
+          require("UnityGame/Assets/Game/Editor/TacticalSettlementBuilder.cs", [
               'GetPlatformTextureSettings("Android")',
               "TextureImporterFormat.ASTC_6x6",
               "androidSettings.maxTextureSize = 2048",

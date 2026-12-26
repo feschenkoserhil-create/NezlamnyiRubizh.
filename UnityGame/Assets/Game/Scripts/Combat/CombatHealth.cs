@@ -136,8 +136,15 @@ namespace NezlamnyiRubizh.Combat
             Died?.Invoke();
             if (destroyOnDeath)
             {
-                if (IsSpawned && IsServer) GetComponent<NetworkObject>()?.Despawn(true);
-                else Destroy(gameObject);
+                // Tactical NPCs own a timed death-body lifecycle so their replicated
+                // hit/death animation remains visible to nearby clients before despawn.
+                // Other disposable combat objects still despawn immediately.
+                bool npcOwnsDeathLifecycle =
+                    GetComponent<NezlamnyiRubizh.AI.NetworkTacticalNpcBrain>() != null;
+                if (IsSpawned && IsServer && !npcOwnsDeathLifecycle)
+                    GetComponent<NetworkObject>()?.Despawn(true);
+                else if (!IsSpawned)
+                    Destroy(gameObject);
             }
         }
     }

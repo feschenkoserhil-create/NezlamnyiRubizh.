@@ -52,6 +52,7 @@ namespace NezlamnyiRubizh.Vehicles
                 Destroy(wreckEffect.gameObject);
                 wreckEffect = null;
             }
+            effectCreated = false;
         }
 
         public void ApplyServerDamage(float amount)

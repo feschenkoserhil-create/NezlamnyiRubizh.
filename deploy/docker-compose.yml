@@ -22,7 +22,7 @@ services:
     env_file:
       - .env
     environment:
-      NR_AUTH_JWT_SECRET: ${NR_AUTH_JWT_SECRET}
+      NR_AUTH_API_URL: ${PUBLIC_BASE_URL}
     ports:
       - "${GAME_SERVER_PORT:-7777}:${GAME_SERVER_PORT:-7777}/udp"
     command: ["${GAME_SERVER_PORT:-7777}", "${GAME_SERVER_MAX_CLIENTS:-100}"]

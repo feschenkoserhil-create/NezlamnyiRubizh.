@@ -133,15 +133,15 @@ namespace NezlamnyiRubizh.EditorTools
 
             // Each settlement is a playable visual landmark. Coordinates are local
             // game-world metres, intentionally not real-world GPS positions.
-            District(root.transform, terrain, wallVariants, roofVariants, glass, "КИЇВ", -520, 420, 13, 1.0f, 0);
-            District(root.transform, terrain, wallVariants, roofVariants, glass, "ЗАПОРІЖЖЯ", 420, -160, 12, 0.95f, 1);
-            District(root.transform, terrain, wallVariants, roofVariants, glass, "ХАРКІВ", 650, 520, 12, 0.95f, 2);
-            District(root.transform, terrain, wallVariants, roofVariants, glass, "ДНІПРО", 260, 120, 12, 0.95f, 3);
-            District(root.transform, terrain, wallVariants, roofVariants, glass, "ЛЬВІВ", -820, 520, 10, 0.9f, 4);
-            District(root.transform, terrain, wallVariants, roofVariants, glass, "ГУЛЯЙПОЛЕ", 540, -390, 9, 0.85f, 5);
-            District(root.transform, terrain, wallVariants, roofVariants, glass, "БЕРДЯНСЬК", 820, -690, 8, 0.85f, 6);
-            District(root.transform, terrain, wallVariants, roofVariants, glass, "ДОНЕЦЬК", 780, 130, 9, 0.9f, 7);
-            District(root.transform, terrain, wallVariants, roofVariants, glass, "ЛУГАНСЬК", 900, 360, 8, 0.9f, 8);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "КИЇВ", -500, 1100, 13, 1.0f, 0);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "ЗАПОРІЖЖЯ", 550, -500, 12, 0.95f, 1);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "ХАРКІВ", 1200, 1050, 12, 0.95f, 2);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "ДНІПРО", 0, 100, 12, 0.95f, 3);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "ЛЬВІВ", -1500, 450, 10, 0.9f, 4);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "ГУЛЯЙПОЛЕ", 950, -950, 9, 0.85f, 5);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "БЕРДЯНСЬК", 1400, -1450, 8, 0.85f, 6);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "ДОНЕЦЬК", 1500, -100, 9, 0.9f, 7);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "ЛУГАНСЬК", 1750, 650, 8, 0.9f, 8);
 
             // A few rural clusters between city hubs stop the terrain from reading as empty.
             Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВНІЧ", -80, 760, 1);
@@ -151,13 +151,13 @@ namespace NezlamnyiRubizh.EditorTools
             // the expanded map as empty decorative acreage.
             Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВНІЧНИЙ_РУБІЖ", -1450, 1480, 11);
             Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_СХІДНИЙ_РУБІЖ", 1510, 1040, 12);
-            Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВДЕННО_СХІДНЕ", 1450, -1450, 13);
+            Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВДЕННО_СХІДНЕ", 1850, -1250, 13);
             Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ЗАХІДНИЙ_РУБІЖ", -1510, -1080, 14);
             Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВНІЧНО_ЗАХІДНЕ", -1650, 1550, 15);
             Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВНІЧНЕ_2", -350, 1710, 16);
             Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВНІЧНО_СХІДНЕ", 1640, 1580, 17);
-            Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_СХІДНЕ_2", 1730, 450, 18);
-            Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВДЕННО_СХІДНЕ_2", 1580, -1580, 19);
+            Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_СХІДНЕ_2", 1850, 1050, 18);
+            Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВДЕННО_СХІДНЕ_2", 1850, -850, 19);
             Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВДЕННЕ_2", 250, -1730, 20);
             Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВДЕННО_ЗАХІДНЕ", -1640, -1560, 21);
             Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ЗАХІДНЕ_2", -1730, -350, 22);

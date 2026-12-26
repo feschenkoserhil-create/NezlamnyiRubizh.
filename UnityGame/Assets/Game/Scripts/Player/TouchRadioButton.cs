@@ -10,20 +10,34 @@ namespace NezlamnyiRubizh.Player
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (transmitter == null)
+            if (eventData == null || eventData.button != PointerEventData.InputButton.Left)
+                return;
+
+            // The previous owner object can be despawned on death/respawn.
+            // Never keep a stale NetworkBehaviour reference across that lifecycle.
+            if (transmitter == null || !transmitter.IsSpawned || !transmitter.IsOwner)
+                transmitter = FindOwnedTransmitter();
+
+            if (transmitter != null && transmitter.IsSpawned && transmitter.IsOwner)
+                transmitter.Toggle();
+        }
+
+        private static NetworkRadioTransmitter FindOwnedTransmitter()
+        {
+            NetworkRadioTransmitter[] radios =
+                FindObjectsByType<NetworkRadioTransmitter>(FindObjectsSortMode.None);
+            foreach (NetworkRadioTransmitter candidate in radios)
             {
-                NetworkRadioTransmitter[] radios =
-                    FindObjectsByType<NetworkRadioTransmitter>(FindObjectsSortMode.None);
-                foreach (NetworkRadioTransmitter candidate in radios)
-                {
-                    if (candidate != null && candidate.IsSpawned && candidate.IsOwner)
-                    {
-                        transmitter = candidate;
-                        break;
-                    }
-                }
+                if (candidate != null && candidate.IsSpawned && candidate.IsOwner)
+                    return candidate;
             }
-            if (transmitter != null) transmitter.Toggle();
+            return null;
+        }
+
+        private void OnDisable()
+        {
+            // Force a fresh owner lookup when the HUD is re-enabled.
+            transmitter = null;
         }
     }
 }

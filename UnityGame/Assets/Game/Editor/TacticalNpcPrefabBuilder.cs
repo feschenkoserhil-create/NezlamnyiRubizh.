@@ -273,13 +273,28 @@ namespace NezlamnyiRubizh.EditorTools
 
         private static Material EquipmentMaterial(string name, Color color, float metallic, float smoothness)
         {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) shader = Shader.Find("Standard");
-            Material material = new Material(shader) { name = name };
+            const string parentFolder = "Assets/Game/GeneratedMaterials";
+            const string folder = parentFolder + "/NPCEquipment";
+            if (!AssetDatabase.IsValidFolder(parentFolder))
+                AssetDatabase.CreateFolder("Assets/Game", "GeneratedMaterials");
+            if (!AssetDatabase.IsValidFolder(folder))
+                AssetDatabase.CreateFolder(parentFolder, "NPCEquipment");
+
+            string safeName = name.Replace("/", "_").Replace("\\", "_").Replace(" ", "_");
+            string assetPath = folder + "/" + safeName + ".mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+            if (material == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (shader == null) shader = Shader.Find("Standard");
+                material = new Material(shader) { name = name };
+                AssetDatabase.CreateAsset(material, assetPath);
+            }
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
             if (material.HasProperty("_Color")) material.SetColor("_Color", color);
             if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
             if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
+            EditorUtility.SetDirty(material);
             return material;
         }
 

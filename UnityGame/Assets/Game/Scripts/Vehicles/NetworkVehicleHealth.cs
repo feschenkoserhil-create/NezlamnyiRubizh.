@@ -108,7 +108,14 @@ namespace NezlamnyiRubizh.Vehicles
 
         private void EnsureWreckEffect()
         {
-            if (effectCreated) return;
+            // A repaired vehicle may be destroyed again. Reuse its existing
+            // particle system and restart emission instead of leaving a silent wreck.
+            if (effectCreated)
+            {
+                if (wreckEffect != null && !wreckEffect.isPlaying)
+                    wreckEffect.Play(true);
+                return;
+            }
             effectCreated = true;
 
             var effectObject = new GameObject("VEHICLE_WRECK_SMOKE");

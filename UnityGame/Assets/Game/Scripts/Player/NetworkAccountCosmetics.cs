@@ -30,6 +30,11 @@ namespace NezlamnyiRubizh.Player
         private readonly NetworkVariable<byte> equippedVehiclePaint = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
+        private readonly NetworkVariable<byte> ownedCamouflageSuits = new NetworkVariable<byte>(1,
+            NetworkVariableReadPermission.Owner, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<byte> equippedCamouflageSuit = new NetworkVariable<byte>(0,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
         private readonly NetworkVariable<bool> profileLoaded = new NetworkVariable<bool>(false,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private string profileToken = "";
@@ -47,11 +52,34 @@ namespace NezlamnyiRubizh.Player
             public int equippedHair;
             public int ownedVehiclePaints;
             public int equippedVehiclePaint;
+            public int ownedCamouflageSuits;
+            public int equippedCamouflageSuit;
         }
 
         public event Action<byte> EquippedHairChanged;
         public int Credits => credits.Value;
         public bool IsProfileLoaded => profileLoaded.Value;
+        public event Action<byte> EquippedCamouflageSuitChanged;
+        public byte EquippedCamouflageSuit => equippedCamouflageSuit.Value;
+        public bool OwnsCamouflageSuit(byte suitId) =>
+            suitId <= 3 && (ownedCamouflageSuits.Value & (1 << suitId)) != 0;
+
+        public bool TryBuyOrEquipCamouflageSuitServer(byte suitId, int price)
+        {
+            if (!IsServer || !IsSpawned || !profileLoaded.Value ||
+                suitId < 1 || suitId > 3 || price < 0)
+                return false;
+            byte bit = (byte)(1 << suitId);
+            if ((ownedCamouflageSuits.Value & bit) == 0)
+            {
+                if (credits.Value < price) return false;
+                credits.Value -= price;
+                ownedCamouflageSuits.Value |= bit;
+            }
+            equippedCamouflageSuit.Value = suitId;
+            SaveProfileServer();
+            return true;
+        }
 
         /// <summary>Spend account-backed credits from a trusted server gameplay/shop system.</summary>
         public bool TrySpendCreditsServer(int amount)
@@ -130,12 +158,14 @@ namespace NezlamnyiRubizh.Player
         public override void OnNetworkSpawn()
         {
             equippedHair.OnValueChanged += HandleHairChanged;
+            equippedCamouflageSuit.OnValueChanged += HandleCamouflageSuitChanged;
             if (IsServer) StartCoroutine(LoadProfileServer());
         }
 
         public override void OnNetworkDespawn()
         {
             equippedHair.OnValueChanged -= HandleHairChanged;
+            equippedCamouflageSuit.OnValueChanged -= HandleCamouflageSuitChanged;
             if (IsServer) AccountSessionTokenRegistry.Remove(OwnerClientId);
         }
 
@@ -176,6 +206,8 @@ namespace NezlamnyiRubizh.Player
                             equippedHair.Value = (byte)envelope.profile.equippedHair;
                             ownedVehiclePaints.Value = (byte)envelope.profile.ownedVehiclePaints;
                             equippedVehiclePaint.Value = (byte)envelope.profile.equippedVehiclePaint;
+                            ownedCamouflageSuits.Value = (byte)envelope.profile.ownedCamouflageSuits;
+                            equippedCamouflageSuit.Value = (byte)envelope.profile.equippedCamouflageSuit;
                             profileLoaded.Value = true;
                             if (pendingCredits > 0)
                             {
@@ -203,7 +235,10 @@ namespace NezlamnyiRubizh.Player
                 (data.ownedHair & (1 << data.equippedHair)) != 0 &&
                 data.ownedVehiclePaints >= 1 && data.ownedVehiclePaints <= 31 &&
                 data.equippedVehiclePaint >= 0 && data.equippedVehiclePaint <= 4 &&
-                (data.ownedVehiclePaints & (1 << data.equippedVehiclePaint)) != 0;
+                (data.ownedVehiclePaints & (1 << data.equippedVehiclePaint)) != 0 &&
+                data.ownedCamouflageSuits >= 1 && data.ownedCamouflageSuits <= 15 &&
+                data.equippedCamouflageSuit >= 0 && data.equippedCamouflageSuit <= 3 &&
+                (data.ownedCamouflageSuits & (1 << data.equippedCamouflageSuit)) != 0;
         }
 
         private void SaveProfileServer()
@@ -225,7 +260,9 @@ namespace NezlamnyiRubizh.Player
                     ownedHair = ownedHair.Value,
                     equippedHair = equippedHair.Value,
                     ownedVehiclePaints = ownedVehiclePaints.Value,
-                    equippedVehiclePaint = equippedVehiclePaint.Value
+                    equippedVehiclePaint = equippedVehiclePaint.Value,
+                    ownedCamouflageSuits = ownedCamouflageSuits.Value,
+                    equippedCamouflageSuit = equippedCamouflageSuit.Value
                 };
                 string json = JsonUtility.ToJson(snapshot);
                 using (var request = new UnityWebRequest(profileApiUrl + "/profile", "PUT"))
@@ -252,6 +289,8 @@ namespace NezlamnyiRubizh.Player
             profileSaveRunning = false;
         }
         private void HandleHairChanged(byte previous, byte current) => EquippedHairChanged?.Invoke(current);
+        private void HandleCamouflageSuitChanged(byte previous, byte current) =>
+            EquippedCamouflageSuitChanged?.Invoke(current);
 
         private static int HairPrice(byte style) =>
             style == 0 ? 0 : style == 1 ? 250 : style == 2 ? 450 : 300;

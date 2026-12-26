@@ -116,6 +116,7 @@ namespace NezlamnyiRubizh.EditorTools
             weaponSettings.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<NetworkTacticalNpcBrain>();
             root.AddComponent<SoldierFootstepAudio>();
+            root.AddComponent<SoldierCombatAnimationEvents>();
 
             GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);

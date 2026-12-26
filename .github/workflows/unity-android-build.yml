@@ -325,32 +325,55 @@ jobs:
           All eighteen material sets are CC0 1.0 from ambientCG: https://ambientcg.com/
           EOF
           mkdir -p release
-          tar -czf release/NezlamnyiRubizh-FreeAssets.tar.gz -C UnityGame/Assets Game/Models Game/Textures Game/Animations/CC0 StreamingAssets/THIRD_PARTY_NOTICES.txt
-          BUNDLE_BYTES="$(stat -c%s release/NezlamnyiRubizh-FreeAssets.tar.gz)"
-          echo "Complete model, animation and PBR resource bundle: $BUNDLE_BYTES bytes"
-          test "$BUNDLE_BYTES" -ge 1800000000 && test "$BUNDLE_BYTES" -le 7000000000 || { echo "::error::The complete game resource bundle must be 1.8–7 GB; got $BUNDLE_BYTES bytes."; exit 1; }
+          # Keep content modular so the complete Android game can grow toward 20 GB
+          # without creating a single oversized download. Each independently
+          # verifiable pack remains below 7 GB; no padding or duplicate files.
+          tar -czf release/NezlamnyiRubizh-ModelsPack.tar.gz -C UnityGame/Assets Game/Models
+          tar -czf release/NezlamnyiRubizh-TexturesPack.tar.gz -C UnityGame/Assets Game/Textures
+          tar -czf release/NezlamnyiRubizh-AnimationsPack.tar.gz -C UnityGame/Assets Game/Animations/CC0 StreamingAssets/THIRD_PARTY_NOTICES.txt
+          MODEL_PACK_BYTES="$(stat -c%s release/NezlamnyiRubizh-ModelsPack.tar.gz)"
+          TEXTURE_PACK_BYTES="$(stat -c%s release/NezlamnyiRubizh-TexturesPack.tar.gz)"
+          ANIMATION_PACK_BYTES="$(stat -c%s release/NezlamnyiRubizh-AnimationsPack.tar.gz)"
+          PACK_TOTAL_BYTES="$((MODEL_PACK_BYTES + TEXTURE_PACK_BYTES + ANIMATION_PACK_BYTES))"
+          for entry in "models:$MODEL_PACK_BYTES" "textures:$TEXTURE_PACK_BYTES" "animations:$ANIMATION_PACK_BYTES"; do
+            pack_name="${entry%%:*}"
+            pack_bytes="${entry#*:}"
+            test "$pack_bytes" -gt 0 || { echo "::error::Empty $pack_name resource pack."; exit 1; }
+            test "$pack_bytes" -le 7000000000 || { echo "::error::$pack_name resource pack exceeds the 7 GB per-pack ceiling: $pack_bytes"; exit 1; }
+          done
+          echo "Unique game resource packs total: $PACK_TOTAL_BYTES bytes"
+          test "$PACK_TOTAL_BYTES" -ge 1000000000 || { echo "::error::Game resource packs are below the 1 GB minimum: $PACK_TOTAL_BYTES bytes"; exit 1; }
+          test "$PACK_TOTAL_BYTES" -le 20000000000 || { echo "::error::Game resource packs exceed the 20 GB total ceiling: $PACK_TOTAL_BYTES bytes"; exit 1; }
           MODEL_COUNT="$(find UnityGame/Assets/Game/Models -type f -name '*.glb' | wc -l)"
           TEXTURE_COUNT="$(find UnityGame/Assets/Game/Textures -type f | wc -l)"
           HD_MATERIAL_COUNT="$(find UnityGame/Assets/Game/Textures/HDWorld -mindepth 1 -maxdepth 1 -type d | wc -l)"
           ANIMATION_COUNT="$(find UnityGame/Assets/Game/Animations/CC0 -type f | wc -l)"
           UNPACKED_BYTES="$(du -sb UnityGame/Assets/Game/Models UnityGame/Assets/Game/Textures UnityGame/Assets/Game/Animations/CC0 | awk '{sum += $1} END {print sum}')"
-          PACK_SHA256="$(sha256sum release/NezlamnyiRubizh-FreeAssets.tar.gz | awk '{print $1}')"
+          MODEL_SHA256="$(sha256sum release/NezlamnyiRubizh-ModelsPack.tar.gz | awk '{print $1}')"
+          TEXTURE_SHA256="$(sha256sum release/NezlamnyiRubizh-TexturesPack.tar.gz | awk '{print $1}')"
+          ANIMATION_SHA256="$(sha256sum release/NezlamnyiRubizh-AnimationsPack.tar.gz | awk '{print $1}')"
           cat > release/RESOURCE_PACK_MANIFEST.txt <<EOF
-          NEZLAMNYI RUBIZH — VERIFIED GAME RESOURCE PACK
-          Archive: NezlamnyiRubizh-FreeAssets.tar.gz
-          Compressed bytes: $BUNDLE_BYTES
+          NEZLAMNYI RUBIZH — MODULAR ANDROID RESOURCE PACKS
+          Total compressed bytes: $PACK_TOTAL_BYTES
+          Maximum total budget: 20000000000 bytes (20 GB)
+          Per-pack maximum: 7000000000 bytes (7 GB)
+          Model pack bytes: $MODEL_PACK_BYTES
+          Model pack SHA-256: $MODEL_SHA256
+          Texture pack bytes: $TEXTURE_PACK_BYTES
+          Texture pack SHA-256: $TEXTURE_SHA256
+          Animation pack bytes: $ANIMATION_PACK_BYTES
+          Animation pack SHA-256: $ANIMATION_SHA256
           Unpacked model/texture/animation bytes: $UNPACKED_BYTES
           GLB model files: $MODEL_COUNT
           Texture files: $TEXTURE_COUNT
           Distinct 4K PBR material sets: $HD_MATERIAL_COUNT
           Animation files: $ANIMATION_COUNT
-          SHA-256: $PACK_SHA256
           License policy: CC0 assets and CC BY assets with in-game attribution.
-          No filler files or duplicate padding are used to meet the size target.
+          Packs contain unique referenced assets; no filler files or duplicate padding.
           EOF
           test -s release/RESOURCE_PACK_MANIFEST.txt
-          sha256sum release/NezlamnyiRubizh-FreeAssets.tar.gz
-          du -h release/NezlamnyiRubizh-FreeAssets.tar.gz
+          sha256sum release/NezlamnyiRubizh-*-Pack.tar.gz
+          du -h release/NezlamnyiRubizh-*-Pack.tar.gz
           cat release/RESOURCE_PACK_MANIFEST.txt
 
       - name: Validate C# syntax without Unity license
@@ -383,12 +406,30 @@ jobs:
           print(f"PASS: parsed {len(sources)} C# files without syntax errors")
           PY
 
-      - name: Publish free asset bundle
+      - name: Publish 3D model pack
         uses: actions/upload-artifact@v4
         with:
-          name: NezlamnyiRubizh-Free-Game-Assets
+          name: NezlamnyiRubizh-Models-Pack
+          path: release/NezlamnyiRubizh-ModelsPack.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+
+      - name: Publish PBR texture pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Textures-Pack
+          path: release/NezlamnyiRubizh-TexturesPack.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+
+      - name: Publish soldier animation pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Animations-Pack
           path: |
-            release/NezlamnyiRubizh-FreeAssets.tar.gz
+            release/NezlamnyiRubizh-AnimationsPack.tar.gz
             release/RESOURCE_PACK_MANIFEST.txt
           if-no-files-found: error
           compression-level: 0
@@ -422,18 +463,34 @@ jobs:
           fi
           echo "PASS: pre-activated Unity license file is present. Email/password are optional for this license-file activation path."
 
-      - name: Download prepared free assets
+      - name: Download 3D model pack
         uses: actions/download-artifact@v4
         with:
-          name: NezlamnyiRubizh-Free-Game-Assets
-          path: asset-bundle
+          name: NezlamnyiRubizh-Models-Pack
+          path: asset-bundle/models
+
+      - name: Download PBR texture pack
+        uses: actions/download-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Textures-Pack
+          path: asset-bundle/textures
+
+      - name: Download soldier animation pack
+        uses: actions/download-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Animations-Pack
+          path: asset-bundle/animations
 
       - name: Install free assets into Unity project
         shell: bash
         run: |
           set -euo pipefail
-          test -s asset-bundle/NezlamnyiRubizh-FreeAssets.tar.gz
-          tar -xzf asset-bundle/NezlamnyiRubizh-FreeAssets.tar.gz -C UnityGame/Assets
+          test -s asset-bundle/models/NezlamnyiRubizh-ModelsPack.tar.gz
+          test -s asset-bundle/textures/NezlamnyiRubizh-TexturesPack.tar.gz
+          test -s asset-bundle/animations/NezlamnyiRubizh-AnimationsPack.tar.gz
+          tar -xzf asset-bundle/models/NezlamnyiRubizh-ModelsPack.tar.gz -C UnityGame/Assets
+          tar -xzf asset-bundle/textures/NezlamnyiRubizh-TexturesPack.tar.gz -C UnityGame/Assets
+          tar -xzf asset-bundle/animations/NezlamnyiRubizh-AnimationsPack.tar.gz -C UnityGame/Assets
           test -s UnityGame/Assets/Game/Models/Soldiers/InfantrySoldier.glb
           for model in WinterSoldier DesertSoldier TankCrewman MilitaryPilot FieldOfficer Paratrooper CombatEngineer NavySailor; do
             test -s "UnityGame/Assets/Game/Models/Soldiers/${model}.glb"

@@ -117,9 +117,11 @@ function rateAllowed(ip) {
 async function handle(req, res) {
   const url = new URL(req.url, BASE_URL || ("http://" + (req.headers.host || "localhost")));
   if (req.method === "GET" && url.pathname === "/health") {
-    return json(res, 200, { ok: true, service: "nezlamnyi-rubizh-auth",
-      providers: { google: !!(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET),
-        facebook: !!(FACEBOOK_APP_ID && FACEBOOK_APP_SECRET) } });
+    const ready = JWT_SECRET.length >= 32;
+    return json(res, ready ? 200 : 503, { ok: ready, service: "nezlamnyi-rubizh-auth",
+      providers: { email: ready, guest: ready,
+        google: !!(ready && GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET),
+        facebook: !!(ready && FACEBOOK_APP_ID && FACEBOOK_APP_SECRET) } });
   }
   if (req.method === "POST" && url.pathname === "/auth/verify") {
     let body;

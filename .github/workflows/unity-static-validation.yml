@@ -229,7 +229,7 @@ jobs:
               "rejectedOversizeRoom.status !== 400",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
-              "[SerializeField, Range(2, 60)] private int maxPlayers = 60",
+              "[SerializeField, Range(2, 78)] private int maxPlayers = 60",
               "Mathf.Clamp(requestedMaxPlayers, 2, 78)",
               "manager.PendingClients.ContainsKey(clientNetworkId)",
               "request.ClientNetworkId",

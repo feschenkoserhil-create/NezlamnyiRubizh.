@@ -1,0 +1,30 @@
+# Private service configuration and credentials
+.env
+.env.*
+!deploy/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Unity generated/cache data
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+.vs/
+.idea/
+
+# Local dedicated server artifacts and persistent auth database
+deploy/server/build/
+services/auth/data/
+accounts.json
+accounts.json.tmp
+
+# OS/editor noise
+.DS_Store
+Thumbs.db

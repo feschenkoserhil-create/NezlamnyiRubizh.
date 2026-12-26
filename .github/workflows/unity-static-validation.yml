@@ -182,6 +182,12 @@ jobs:
               "public void AwardCreditsServer(int amount)",
               "SaveProfileServer();",
           ])
+          require("UnityGame/Assets/Game/Scripts/Player/CamouflageSuitVisual.cs", [
+              "SharedSuitMeshes",
+              "AttachCachedMeshes(suitId, cachedMeshes, Palettes[suitId]);",
+              "SharedSuitMeshes[suitId] = suitMeshes;",
+              "Mesh meshes are shared by every soldier",
+          ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkCamouflageShop.cs", [
               "account.IsProfileLoaded",
               "account.TrySpendCreditsServer(price)",

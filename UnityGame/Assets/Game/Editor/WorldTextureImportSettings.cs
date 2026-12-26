@@ -15,7 +15,7 @@ namespace NezlamnyiRubizh.EditorTools
 
         private void OnPreprocessTexture()
         {
-            string path = assetPath.Replace((char)92, '/');
+            string path = assetPath;
             bool worldTexture =
                 path.StartsWith("Assets/Game/Textures/HDWorld/") ||
                 path.StartsWith("Assets/Game/Textures/Ground/");

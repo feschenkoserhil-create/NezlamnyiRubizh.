@@ -6,12 +6,12 @@ The Android scene includes email/password, guest, Google OAuth and Facebook OAut
 
 ## Three-server layout
 
-The intended public fleet is three independent dedicated servers, each with a 60-human-player admission cap:
-- Server 1: UDP 7777
-- Server 2: UDP 7778
-- Server 3: UDP 7779
+The intended public fleet is three independent dedicated servers, with these human-player admission caps:
+- Server 1: UDP 7777 — 60 players
+- Server 2: UDP 7778 — 60 players
+- Server 3: UDP 7779 — 78 players
 
-The Android lobby reads the live registry and displays each room's current player count and 60-player capacity. Each dedicated process has its own registry ID and name and publishes heartbeats every 15 seconds. Bots are supplementary battlefield population only; an empty server does not spawn bots before real players arrive.
+The Android lobby reads the live registry and displays each room's current player count and configured room capacity. Each dedicated process has its own registry ID and name and publishes heartbeats every 15 seconds. Bots are supplementary battlefield population only; an empty server does not spawn bots before real players arrive.
 
 ## Deployment
 
@@ -21,4 +21,4 @@ The Android lobby reads the live registry and displays each room's current playe
 4. Open UDP ports 7777-7779.
 5. Start the auth API and all three rooms using the commands in deploy/README.md.
 
-Three 60-slot rooms provide up to 180 configured human slots. This is not a load-tested capacity claim. A public Linux host, HTTPS reverse proxy/DNS, valid server build artifact and 60-client load tests per room are required before calling the fleet operational.
+The three rooms provide up to 198 configured human slots (60 + 60 + 78). This is not a load-tested capacity claim. A public Linux host, HTTPS reverse proxy/DNS, valid server build artifact and 60-client load tests per room are required before calling the fleet operational.

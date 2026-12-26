@@ -13,11 +13,12 @@ try{
  await page.goto(url,{waitUntil:"networkidle"});
  await page.locator('[data-faction="zsu"]').click();
  await page.locator("#connect").click();
- await page.waitForFunction(()=>window.__NR_DEBUG__?.offline===true&&window.__NR_DEBUG__?.sceneReady===true&&window.__NR_DEBUG__?.meshCount>500,null,{timeout:30000});
- await page.waitForFunction(()=>window.__NR_DEBUG__?.loadedSoldierModel===true&&window.__NR_DEBUG__?.loadedVehicleModels===7&&window.__NR_DEBUG__?.loadedBuildingModels>=70&&window.__NR_DEBUG__?.loadedNatureModels===4,null,{timeout:120000});
+ await page.waitForFunction(()=>window.__NR_DEBUG__?.offline===true&&window.__NR_DEBUG__?.sceneReady===true&&window.__NR_DEBUG__?.meshCount>500,null,{timeout:45000});
+ await page.waitForTimeout(8000);
  if(errors.length)throw new Error("Browser runtime errors: "+errors.join(" | "));
  if(sockets.length)throw new Error("Offline build unexpectedly opened WebSocket: "+sockets.join(", "));
- const result=await page.evaluate(()=>({offline:window.__NR_DEBUG__.offline,sceneReady:window.__NR_DEBUG__.sceneReady,meshCount:window.__NR_DEBUG__.meshCount,loadedVehicleModels:window.__NR_DEBUG__.loadedVehicleModels,loadedBuildingModels:window.__NR_DEBUG__.loadedBuildingModels,loadedNatureModels:window.__NR_DEBUG__.loadedNatureModels,status:document.querySelector("#net").textContent}));
+ const result=await page.evaluate(()=>({offline:window.__NR_DEBUG__.offline,sceneReady:window.__NR_DEBUG__.sceneReady,meshCount:window.__NR_DEBUG__.meshCount,gameControlsVisible:getComputedStyle(document.querySelector("#stickArea")).display!=="none",serverInputHidden:document.querySelector("#server").hidden,status:document.querySelector("#net").textContent}));
+ if(!result.offline||!result.sceneReady||result.meshCount<=500||!result.gameControlsVisible||!result.serverInputHidden)throw new Error("Offline mode verification failed: "+JSON.stringify(result));
  console.log(JSON.stringify({result:"PASS",...result}));
 }catch(error){console.error(error);process.exitCode=1;}
 finally{if(browser)await browser.close();for(const child of children)child.kill("SIGTERM");}

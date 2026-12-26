@@ -206,6 +206,7 @@ namespace NezlamnyiRubizh.EditorTools
                         Transform soldierVisual = npcPrefab.transform.Find("RIGGED_SOLDIER_VISUAL");
                         bool hasRifle = false, hasHelmet = false, hasCarrier = false;
                         bool hasBackpack = false, hasRadio = false, hasFactionTape = false;
+                        bool hasFactionUniform = false;
                         if (soldierVisual != null)
                         {
                             foreach (Transform child in soldierVisual.GetComponentsInChildren<Transform>(true))
@@ -219,11 +220,22 @@ namespace NezlamnyiRubizh.EditorTools
                                     ? child.name.StartsWith("ZSU_")
                                     : child.name.StartsWith("OCCUPIER_");
                             }
+                            foreach (Renderer renderer in soldierVisual.GetComponentsInChildren<Renderer>(true))
+                                foreach (Material material in renderer.sharedMaterials)
+                                {
+                                    if (material == null) continue;
+                                    string materialName = material.name;
+                                    hasFactionUniform |= factionLabel == "ZSU"
+                                        ? materialName.StartsWith("ZSU_MM14_Pixel")
+                                        : materialName.StartsWith("Occupier_Field");
+                                }
                         }
                         if (!hasRifle)
                             errors.Add("Tactical " + factionLabel + " NPC has no attached 3D rifle visual.");
                         if (!hasHelmet || !hasCarrier || !hasBackpack || !hasRadio || !hasFactionTape)
                             errors.Add("Tactical " + factionLabel + " NPC is missing 3D helmet, plate carrier, backpack, radio or faction identification tape.");
+                        if (!hasFactionUniform)
+                            errors.Add("Tactical " + factionLabel + " NPC has no applied faction-specific textile material.");
                     }
                 }
                 SerializedProperty zsuPoints = npcSettings.FindProperty("zsuSpawnPoints");

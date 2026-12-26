@@ -181,10 +181,10 @@ namespace NezlamnyiRubizh.EditorTools
                 TacticalWorldGenerator terrain = terrainGenerators[0];
                 MeshFilter terrainFilter = terrain.GetComponent<MeshFilter>();
                 MeshCollider terrainCollider = terrain.GetComponent<MeshCollider>();
-                if (terrain.worldSize != 2048)
-                    errors.Add("Playable tactical world must retain its 2048 metre terrain dimensions.");
-                if (terrain.resolution != 384)
-                    errors.Add("Playable tactical terrain must use the authored 384-cell resolution.");
+                if (terrain.worldSize != 4096)
+                    errors.Add("Playable tactical world must use the expanded 4096 metre terrain dimensions.");
+                if (terrain.resolution != 512)
+                    errors.Add("Playable tactical terrain must use the authored 512-cell resolution.");
                 if (terrainFilter == null || terrainFilter.sharedMesh == null)
                     errors.Add("Generated terrain mesh is missing after scene reload.");
                 else

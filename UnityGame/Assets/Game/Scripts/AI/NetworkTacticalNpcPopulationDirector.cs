@@ -14,7 +14,11 @@ namespace NezlamnyiRubizh.AI
         [SerializeField] private NetworkObject[] factionPrefabs = new NetworkObject[2];
         [SerializeField] private Transform[] zsuSpawnPoints = new Transform[3];
         [SerializeField] private Transform[] occupierSpawnPoints = new Transform[3];
-        [SerializeField, Range(1, 12)] private int soldiersPerFaction = 4;
+        [Header("Population balancing")]
+        [SerializeField, Range(0, 100)] private int targetBattlefieldPopulation = 100;
+        [SerializeField, Range(0, 64)] private int maxBots = 32;
+        [SerializeField] private bool fillEmptySlotsWithBots = true;
+        [SerializeField, Range(0, 12)] private int minimumPatrolPerFaction = 4;
         [SerializeField, Min(1f)] private float spawnRadius = 14f;
 
         public override void OnNetworkSpawn()
@@ -33,12 +37,76 @@ namespace NezlamnyiRubizh.AI
 
             while (IsSpawned && IsServer)
             {
+                NetworkManager manager = NetworkManager.Singleton;
+                if (manager == null || manager.ConnectedClientsIds.Count == 0)
+                {
+                    // An empty server must not fill itself with bots before real players arrive.
+                    yield return new WaitForSeconds(5f);
+                    continue;
+                }
+
+                int zsuPlayers;
+                int occupierPlayers;
+                CountHumanPlayers(manager, out zsuPlayers, out occupierPlayers);
+
+                int zsuTarget = minimumPatrolPerFaction;
+                int occupierTarget = minimumPatrolPerFaction;
+                if (fillEmptySlotsWithBots)
+                    CalculateBotTargets(manager.ConnectedClientsIds.Count,
+                        zsuPlayers, occupierPlayers, out zsuTarget, out occupierTarget);
+
                 int spawned = 0;
-                spawned += SpawnFaction(factionPrefabs[0], zsuSpawnPoints, soldiersPerFaction);
-                spawned += SpawnFaction(factionPrefabs[1], occupierSpawnPoints, soldiersPerFaction);
+                spawned += SpawnFaction(factionPrefabs[0], zsuSpawnPoints, zsuTarget);
+                spawned += SpawnFaction(factionPrefabs[1], occupierSpawnPoints, occupierTarget);
                 if (spawned > 0)
-                    Debug.Log("[TacticalNPC] Reinforced frontline with " + spawned + " networked armed soldiers.");
+                    Debug.Log("[TacticalNPC] Reinforced frontline with " + spawned +
+                              " networked soldiers. Targets: ZSU " + zsuTarget +
+                              ", occupiers " + occupierTarget + ".");
                 yield return new WaitForSeconds(5f);
+            }
+        }
+
+        private void CountHumanPlayers(NetworkManager manager, out int zsuPlayers, out int occupierPlayers)
+        {
+            zsuPlayers = 0;
+            occupierPlayers = 0;
+            foreach (NetworkClient client in manager.ConnectedClientsList)
+            {
+                NetworkObject player = client.PlayerObject;
+                if (player == null || !player.IsSpawned) continue;
+                FactionIdentity identity = player.GetComponent<FactionIdentity>();
+                if (identity == null) continue;
+                if (identity.Faction == CombatFaction.ZSU) zsuPlayers++;
+                else if (identity.Faction == CombatFaction.Occupier) occupierPlayers++;
+            }
+        }
+
+        private void CalculateBotTargets(int connectedPlayers, int zsuPlayers,
+            int occupierPlayers, out int zsuTarget, out int occupierTarget)
+        {
+            zsuTarget = 0;
+            occupierTarget = 0;
+            int openSlots = Mathf.Max(0, targetBattlefieldPopulation - connectedPlayers);
+            int botBudget = Mathf.Min(maxBots, openSlots);
+            int factionPopulationTarget = Mathf.CeilToInt(targetBattlefieldPopulation * 0.5f);
+            int zsuDeficit = Mathf.Max(minimumPatrolPerFaction, factionPopulationTarget - zsuPlayers);
+            int occupierDeficit = Mathf.Max(minimumPatrolPerFaction, factionPopulationTarget - occupierPlayers);
+
+            // Allocate bots to the more under-populated faction first, preserving
+            // a small patrol for each side while never exceeding the room population.
+            while (botBudget > 0 && (zsuDeficit > 0 || occupierDeficit > 0))
+            {
+                if (zsuDeficit >= occupierDeficit && zsuDeficit > 0)
+                {
+                    zsuTarget++;
+                    zsuDeficit--;
+                }
+                else if (occupierDeficit > 0)
+                {
+                    occupierTarget++;
+                    occupierDeficit--;
+                }
+                botBudget--;
             }
         }
 

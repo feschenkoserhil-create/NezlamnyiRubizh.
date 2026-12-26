@@ -4,7 +4,7 @@ This is a production target, not a claim about the current build. The repository
 
 ## Size target
 
-Target the complete installed game content at approximately **1.2–1.8 GB** after the full content download. The actual download size will depend on texture/audio compression and device-specific texture formats. Do not add padding files or duplicate assets to reach a number: every byte must be real game content.
+Target the complete installed game content at **15–20 GB**, with an absolute project ceiling of **27 GB**. The 1.12–1.47 GB table below is only the initial content subset, not the complete game target. The actual installed size depends on Android texture/audio compression and device-specific formats. Do not add padding files or duplicate assets to reach a number: every byte must be real, referenced game content.
 
 Indicative content budget (planning estimates, not measured files):
 
@@ -17,9 +17,9 @@ Indicative content budget (planning estimates, not measured files):
 | Weapons, attachments, first-person/third-person presentation and effects | 70–100 MB |
 | Environment, weapon, vehicle, radio and UI audio | 110–160 MB |
 | UI, icons, localization, shaders, lighting probes and miscellaneous content | 50–70 MB |
-| **Total indicative content** | **1.12–1.47 GB** |
+| **Initial subset only** | **1.12–1.47 GB** |
 
-The target range is a planning envelope. It must be revised using actual imported asset sizes and Android build reports. Higher fidelity may increase it; texture/mesh/audio optimization may reduce it without reducing visual quality.
+The initial-subset range is a planning envelope, not the complete 15–20 GB target. It must be expanded with real, referenced world, settlement, military, vehicle, animation, audio and optional HD content, then revised using actual imported asset sizes and Android build reports. The 27 GB ceiling is a hard maximum, not a size goal.
 
 ## Delivery formats
 

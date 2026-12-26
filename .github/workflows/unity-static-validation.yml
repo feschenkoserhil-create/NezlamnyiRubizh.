@@ -367,6 +367,39 @@ jobs:
               ])
 
           require("UnityGame/Assets/Game/Editor/TacticalSettlementBuilder.cs", [
+              '"КИЇВ", -500, 1100',
+              '"ЗАПОРІЖЖЯ", 550, -500',
+              '"ХАРКІВ", 1200, 1050',
+              '"ДНІПРО", 0, 100',
+              '"ЛЬВІВ", -1500, 450',
+              '"ГУЛЯЙПОЛЕ", 950, -950',
+              '"БЕРДЯНСЬК", 1400, -1450',
+              '"ДОНЕЦЬК", 1500, -100',
+              '"ЛУГАНСЬК", 1750, 650',
+              'plotsPerAxis = 6',
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalBuildingAssetBuilder.cs", [
+              "GetMapOffset(placement.Name)",
+              'placementName.StartsWith("KYIV_")',
+              'placementName.StartsWith("ZAPORIZHZHIA_")',
+              'placementName.StartsWith("KHARKIV_")',
+              'placementName.StartsWith("DNIPRO_")',
+              'placementName.StartsWith("LVIV_")',
+              'placementName.StartsWith("HULIAIPOLE_")',
+              'placementName.StartsWith("BERDIANSK_")',
+              'placementName.StartsWith("DONETSK_")',
+              'placementName.StartsWith("LUHANSK_")',
+              'placementName.StartsWith("OCCUPIER_REGION_4_")',
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
+              "new Vector2(-500f, 1100f), new Vector2(550f, -500f)",
+              "new Vector2(1200f, 1050f), new Vector2(0f, 100f)",
+              "new Vector2(-1500f, 450f), new Vector2(950f, -950f)",
+              "new Vector2(1400f, -1450f), new Vector2(1500f, -100f)",
+              "new Vector2(1750f, 650f)",
+              "new Vector2(1850f, 1600f)",
+              "new Vector2(1850f, -1750f)",
+          ])
               'GetPlatformTextureSettings("Android")',
               "TextureImporterFormat.ASTC_6x6",
               "androidSettings.maxTextureSize = 2048",

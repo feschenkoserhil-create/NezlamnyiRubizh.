@@ -44,7 +44,8 @@ jobs:
             UnityGame/Assets/Game/Textures
             UnityGame/Assets/Game/Animations/CC0
             UnityGame/Assets/Game/Audio/Resources/CombatAudio
-          key: nezlamnyi-free-game-assets-v1
+            UnityGame/Assets/Game/Audio/Resources/CombatAudio
+          key: nezlamnyi-free-game-assets-v2
 
       - name: Download and verify free licensed game assets
         shell: bash

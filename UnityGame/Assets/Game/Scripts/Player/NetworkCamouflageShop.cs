@@ -79,17 +79,17 @@ namespace NezlamnyiRubizh.Player
             float h = Mathf.Clamp(Screen.height * 0.055f, 38f, 54f);
             float x = 14f;
             float y = Screen.height * 0.57f;
-            GUI.Box(new Rect(x, y - h - 8f, w, h), "МАГАЗИН МАСКХАЛАТІВ  |  " + Credits + " ₴");
+            GUI.Box(new Rect(x, y - h - 8f, w, h), "ІГРОВИЙ МАГАЗИН  |  " + Credits + " КРЕДИТІВ");
             DrawSuitButton(x, y, w, h, 1, "ЛІСОВИЙ", 350);
             DrawSuitButton(x, y + h + 5f, w, h, 2, "ОСІННІЙ", 500);
             DrawSuitButton(x, y + (h + 5f) * 2f, w, h, 3, "ЗИМОВИЙ", 650);
             float supplyY = y + (h + 5f) * 3f + 10f;
             GUI.Box(new Rect(x, supplyY - 4f, w, h * 2f + 10f), "ПОСТАЧАННЯ");
             if (GUI.Button(new Rect(x + 5f, supplyY + 20f, w - 10f, h - 4f),
-                "+5 ЦИГАРОК  [120 ₴]"))
+                "+5 ЦИГАРОК  [120 КРЕДИТІВ]"))
                 BuySupply(1);
             if (GUI.Button(new Rect(x + 5f, supplyY + h + 20f, w - 10f, h - 4f),
-                "+3 ЕНЕРГЕТИКИ  [180 ₴]"))
+                "+3 ЕНЕРГЕТИКИ  [180 КРЕДИТІВ]"))
                 BuySupply(2);
         }
 

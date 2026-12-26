@@ -309,24 +309,54 @@ namespace NezlamnyiRubizh.EditorTools
             district.transform.SetParent(root, false);
             district.transform.position = new Vector3(cx, terrain.SampleHeight(cx, cz), cz);
             var rng = new System.Random(24122026 + seed * 137);
-            for (int i = 0; i < count; i++)
-            {
-                float angle = i * 2.39996f + (float)rng.NextDouble() * 0.35f;
-                float radius = 28f + (float)rng.NextDouble() * 75f;
-                float x = cx + Mathf.Cos(angle) * radius;
-                float z = cz + Mathf.Sin(angle) * radius;
-                float w = (8f + (float)rng.NextDouble() * 8f) * scale;
-                float depth = (7f + (float)rng.NextDouble() * 9f) * scale;
-                float h = (4.5f + (float)rng.NextDouble() * 8.5f) * scale;
-                float yaw = Mathf.Round((float)rng.NextDouble() * 3f) * 90f;
-                Vector3 pos = new Vector3(x, terrain.SampleHeight(x, z), z);
-                BuildHouse(district.transform, "BUILDING_" + i, pos, w, depth, h, yaw,
-                    (i % 3 == 0 ? brick : concrete), roof, glass, i % 4 == 0);
-            }
             Material localRoad = MakeMaterial("LocalRoad_" + name, Asphalt);
             Material localShoulder = MakeMaterial("LocalShoulder_" + name, RoadEdge);
             ApplyRoadPbr(localRoad, "Asphalt016", new Vector2(4.4f, 15f));
             ApplyRoadPbr(localShoulder, "Ground002", new Vector2(5.5f, 13.3f));
+
+            // A repeatable six-by-six street district replaces the sparse ring of
+            // isolated houses. Roads run between plots, leaving collision-safe
+            // building footprints and navigable vehicle lanes through every city.
+            const int plotsPerAxis = 6;
+            const float plotSpacing = 30f;
+            const float firstPlotOffset = -75f;
+            int buildingIndex = 0;
+            for (int zIndex = 0; zIndex < plotsPerAxis; zIndex++)
+            for (int xIndex = 0; xIndex < plotsPerAxis; xIndex++)
+            {
+                float x = cx + firstPlotOffset + xIndex * plotSpacing +
+                          ((float)rng.NextDouble() - 0.5f) * 3f;
+                float z = cz + firstPlotOffset + zIndex * plotSpacing +
+                          ((float)rng.NextDouble() - 0.5f) * 3f;
+                float w = (9f + (float)rng.NextDouble() * 5.5f) * scale;
+                float depth = (8f + (float)rng.NextDouble() * 5.5f) * scale;
+                float h = (5f + (float)rng.NextDouble() * 10f) * scale;
+                float yaw = Mathf.Round((float)rng.NextDouble() * 3f) * 90f;
+                Vector3 pos = new Vector3(x, terrain.SampleHeight(x, z), z);
+                bool rural = (buildingIndex + seed) % 5 == 0;
+                BuildHouse(district.transform, "BUILDING_" + buildingIndex, pos, w, depth, h, yaw,
+                    (buildingIndex % 3 == 0 ? brick : concrete), roof, glass, rural);
+                buildingIndex++;
+            }
+
+            // Perpendicular local streets connect each block to the district's
+            // arterial road; the same terrain-conforming mesh is used by vehicles.
+            for (int lane = 0; lane < plotsPerAxis - 1; lane++)
+            {
+                float offset = firstPlotOffset + (lane + 1) * plotSpacing - plotSpacing * 0.5f;
+                AddRoadStrip(district.transform, terrain, "CITY_STREET_EW", localShoulder,
+                    new Vector2(cx - 112f, cz + offset), new Vector2(cx + 112f, cz + offset),
+                    9f, 0.045f);
+                AddRoadStrip(district.transform, terrain, "CITY_STREET_EW_ASPHALT", localRoad,
+                    new Vector2(cx - 112f, cz + offset), new Vector2(cx + 112f, cz + offset),
+                    5.5f, 0.10f);
+                AddRoadStrip(district.transform, terrain, "CITY_STREET_NS", localShoulder,
+                    new Vector2(cx + offset, cz - 112f), new Vector2(cx + offset, cz + 112f),
+                    9f, 0.045f);
+                AddRoadStrip(district.transform, terrain, "CITY_STREET_NS_ASPHALT", localRoad,
+                    new Vector2(cx + offset, cz - 112f), new Vector2(cx + offset, cz + 112f),
+                    5.5f, 0.10f);
+            }
             AddRoad(district.transform, terrain, localRoad, localShoulder,
                 new Vector2(cx - 110f, cz), new Vector2(cx + 110f, cz), 5.5f);
             BuildStreetLights(district.transform, terrain, cx, cz, name);

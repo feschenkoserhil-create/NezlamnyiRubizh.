@@ -33,6 +33,8 @@ namespace NezlamnyiRubizh.EditorTools
             Material sandbagMaterial = MakeMaterial("Sandbag_Olive", new Color(0.39f, 0.39f, 0.27f));
             Material barrierMaterial = MakeMaterial("Cover_Concrete", new Color(0.42f, 0.43f, 0.39f));
             Mesh treeMesh = LoadOrCreateTreeMesh();
+            Mesh brushMesh = BuildFieldBrushMesh();
+            GameObject rockSource = LoadNatureModel("MossyGraniteRocks_LOD1.glb");
             GameObject[] forestSpecies =
             {
                 LoadNatureModel("ScotsPine_LOD1.glb"),
@@ -84,7 +86,7 @@ namespace NezlamnyiRubizh.EditorTools
                 }
             }
 
-            BuildBrushAndRockBelts(root.transform, terrain, rng);
+            BuildBrushAndRockBelts(root.transform, terrain, rng, brushMesh, rockSource);
 
             SectorCapturePoint[] sectors = UnityEngine.Object.FindObjectsByType<SectorCapturePoint>(
                 FindObjectsSortMode.None);
@@ -101,7 +103,7 @@ namespace NezlamnyiRubizh.EditorTools
         // Dense low-cost undergrowth and rock outcrops break up the flat ground
         // between forest patches and provide readable visual landmarks at distance.
         private static void BuildBrushAndRockBelts(Transform root, TacticalWorldGenerator terrain,
-            System.Random rng)
+            System.Random rng, Mesh brushMesh, GameObject rockSource)
         {
             Material brushMaterial = MakeMaterial("Field_Brush_Green", new Color(0.19f, 0.27f, 0.16f));
             Material dryBrushMaterial = MakeMaterial("Field_Brush_Dry", new Color(0.34f, 0.31f, 0.20f));
@@ -126,20 +128,18 @@ namespace NezlamnyiRubizh.EditorTools
                     float x = Mathf.Clamp(center.x + Mathf.Cos(angle) * radius, -990f, 990f);
                     float z = Mathf.Clamp(center.z + Mathf.Sin(angle) * radius, -990f, 990f);
                     float y = terrain.SampleHeight(x, z);
-                    GameObject bush = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                    bush.name = "FIELD_BRUSH_" + bushCount.ToString("000");
+                    GameObject bush = new GameObject("FIELD_BRUSH_" + bushCount.ToString("000"));
                     bush.transform.SetParent(root, false);
-                    bush.transform.position = new Vector3(x, y + 0.45f, z);
+                    bush.transform.position = new Vector3(x, y + 0.34f, z);
                     bush.transform.rotation = Quaternion.Euler(
                         (float)rng.NextDouble() * 18f, (float)rng.NextDouble() * 360f, 0f);
                     float size = 0.65f + (float)rng.NextDouble() * 0.9f;
                     bush.transform.localScale = new Vector3(size * 1.4f, size, size * 1.2f);
-                    bush.GetComponent<Renderer>().sharedMaterial =
-                        (i % 4 == 0) ? dryBrushMaterial : brushMaterial;
-                    // Decorative brush is visual-only: avoid hundreds of tiny
-                    // colliders competing with player, vehicle and projectile physics.
-                    Collider brushCollider = bush.GetComponent<Collider>();
-                    if (brushCollider != null) UnityEngine.Object.DestroyImmediate(brushCollider);
+                    bush.AddComponent<MeshFilter>().sharedMesh = brushMesh;
+                    MeshRenderer bushRenderer = bush.AddComponent<MeshRenderer>();
+                    bushRenderer.sharedMaterial = (i % 4 == 0) ? dryBrushMaterial : brushMaterial;
+                    bushRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                    bushRenderer.receiveShadows = true;
                     GameObjectUtility.SetStaticEditorFlags(bush,
                         StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
                     bushCount++;
@@ -152,10 +152,21 @@ namespace NezlamnyiRubizh.EditorTools
                     float x = Mathf.Clamp(center.x + Mathf.Cos(angle) * radius, -990f, 990f);
                     float z = Mathf.Clamp(center.z + Mathf.Sin(angle) * radius, -990f, 990f);
                     float y = terrain.SampleHeight(x, z);
-                    GameObject rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    GameObject rock;
+                    if (rockSource != null)
+                    {
+                        rock = PrefabUtility.InstantiatePrefab(rockSource) as GameObject;
+                        if (rock == null) rock = UnityEngine.Object.Instantiate(rockSource);
+                    }
+                    else
+                    {
+                        rock = new GameObject("ROCK_OUTCROP_" + rockCount.ToString("000"));
+                        rock.AddComponent<MeshFilter>().sharedMesh = BuildFieldRockMesh();
+                        rock.AddComponent<MeshRenderer>().sharedMaterial = rockMaterial;
+                    }
                     rock.name = "ROCK_OUTCROP_" + rockCount.ToString("000");
                     rock.transform.SetParent(root, false);
-                    rock.transform.position = new Vector3(x, y + 0.35f, z);
+                    rock.transform.position = new Vector3(x, y + 0.18f, z);
                     rock.transform.rotation = Quaternion.Euler(
                         (float)rng.NextDouble() * 25f, (float)rng.NextDouble() * 360f,
                         (float)rng.NextDouble() * 12f);
@@ -163,7 +174,8 @@ namespace NezlamnyiRubizh.EditorTools
                     float sy = 0.45f + (float)rng.NextDouble() * 0.8f;
                     float sz = 0.8f + (float)rng.NextDouble() * 1.4f;
                     rock.transform.localScale = new Vector3(sx, sy, sz);
-                    rock.GetComponent<Renderer>().sharedMaterial = rockMaterial;
+                    foreach (Collider rockCollider in rock.GetComponentsInChildren<Collider>(true))
+                        UnityEngine.Object.DestroyImmediate(rockCollider);
                     GameObjectUtility.SetStaticEditorFlags(rock,
                         StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic);
                     rockCount++;
@@ -243,6 +255,82 @@ namespace NezlamnyiRubizh.EditorTools
             }
         }
 
+
+        private static Mesh BuildFieldBrushMesh()
+        {
+            const int segments = 8;
+            const int rings = 5;
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            Vector3[] centers =
+            {
+                new Vector3(-0.24f, 0.02f, 0f), new Vector3(0.22f, 0.04f, 0.08f),
+                new Vector3(0f, 0.12f, -0.20f), new Vector3(0.04f, -0.02f, 0.22f),
+                new Vector3(-0.02f, 0.20f, 0.02f)
+            };
+            Vector3[] scales =
+            {
+                new Vector3(0.72f, 0.66f, 0.68f), new Vector3(0.68f, 0.62f, 0.72f),
+                new Vector3(0.62f, 0.58f, 0.65f), new Vector3(0.62f, 0.55f, 0.62f),
+                new Vector3(0.54f, 0.52f, 0.54f)
+            };
+            for (int lobe = 0; lobe < centers.Length; lobe++)
+            {
+                int start = vertices.Count;
+                for (int ring = 0; ring <= rings; ring++)
+                {
+                    float theta = Mathf.PI * ring / rings;
+                    for (int segment = 0; segment <= segments; segment++)
+                    {
+                        float phi = 2f * Mathf.PI * segment / segments;
+                        Vector3 unit = new Vector3(
+                            Mathf.Sin(theta) * Mathf.Cos(phi),
+                            Mathf.Cos(theta),
+                            Mathf.Sin(theta) * Mathf.Sin(phi));
+                        vertices.Add(centers[lobe] + Vector3.Scale(unit, scales[lobe] * 0.5f));
+                    }
+                }
+                for (int ring = 0; ring < rings; ring++)
+                for (int segment = 0; segment < segments; segment++)
+                {
+                    int a = start + ring * (segments + 1) + segment;
+                    int b = a + segments + 1;
+                    triangles.Add(a); triangles.Add(a + 1); triangles.Add(b);
+                    triangles.Add(a + 1); triangles.Add(b + 1); triangles.Add(b);
+                }
+            }
+            Mesh mesh = new Mesh { name = "Shared_MultiLobed_FieldBrush" };
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh BuildFieldRockMesh()
+        {
+            Vector3[] vertices =
+            {
+                new Vector3(-0.50f, -0.18f, -0.38f), new Vector3(0.42f, -0.22f, -0.44f),
+                new Vector3(0.52f, -0.16f, 0.30f), new Vector3(-0.42f, -0.20f, 0.48f),
+                new Vector3(-0.34f, 0.28f, -0.22f), new Vector3(0.24f, 0.42f, -0.16f),
+                new Vector3(0.38f, 0.20f, 0.26f), new Vector3(-0.22f, 0.30f, 0.34f),
+                new Vector3(0.02f, 0.52f, 0.04f)
+            };
+            int[] triangles =
+            {
+                0, 4, 5, 0, 5, 1, 1, 5, 8, 1, 8, 6,
+                6, 8, 7, 6, 7, 2, 2, 7, 4, 2, 4, 3,
+                3, 4, 0, 4, 7, 8, 4, 8, 5, 7, 3, 8,
+                3, 0, 8, 0, 1, 8, 1, 6, 8, 6, 2, 8
+            };
+            Mesh mesh = new Mesh { name = "Fallback_Irregular_FieldRock" };
+            mesh.vertices = vertices;
+            mesh.triangles = triangles;
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
 
         private static GameObject LoadNatureModel(string fileName)
         {

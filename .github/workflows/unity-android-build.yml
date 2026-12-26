@@ -544,6 +544,9 @@ jobs:
     name: Preflight Unity Personal license
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout Unity project
+        uses: actions/checkout@v4
+
       - name: Verify project and required Unity license secret
         shell: bash
         env:

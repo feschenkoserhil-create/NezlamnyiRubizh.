@@ -69,18 +69,8 @@ namespace NezlamnyiRubizh.EditorTools
                     errors.Add("NetworkManager tick rate is below the configured 30 Hz target.");
             }
 
-            NetworkPlayerInterestManager interestManager =
-                Object.FindFirstObjectByType<NetworkPlayerInterestManager>();
-            if (interestManager == null)
-                errors.Add("Server-side player distance interest management is missing from the playable scene.");
-            else
-            {
-                SerializedObject interestSettings = new SerializedObject(interestManager);
-                float radius = interestSettings.FindProperty("visibilityRadius").floatValue;
-                float interval = interestSettings.FindProperty("updateInterval").floatValue;
-                if (radius < 500f || radius > 1500f || interval <= 0f || interval > 1.5f)
-                    errors.Add("Player interest management must use a practical 500-1500m radius and refresh within 1.5 seconds.");
-            }
+            if (Object.FindFirstObjectByType<NetworkPlayerInterestManager>() != null)
+                errors.Add("Distance-based NetworkHide/NetworkShow is disabled: connected players must use normal NGO replication.");
 
             OnlineSessionController onlineSession = Object.FindFirstObjectByType<OnlineSessionController>();
             if (onlineSession == null)

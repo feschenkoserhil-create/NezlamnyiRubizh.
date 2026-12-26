@@ -558,6 +558,8 @@ jobs:
               "CalculateBotTargets(manager.ConnectedClientsIds.Count",
               "int openSlots = Mathf.Max(0, targetBattlefieldPopulation - connectedPlayers)",
               "int botBudget = Mathf.Min(maxBots, openSlots)",
+              "int availableBotBudget = Mathf.Min(maxBots,",
+              "while (zsuTarget + occupierTarget > availableBotBudget)",
               "livingFactionBots.Sort",
               "networkObject.Despawn(true)",
           ])

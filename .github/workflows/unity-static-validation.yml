@@ -254,6 +254,12 @@ jobs:
               "BuildWeaponPartMesh",
               "part.AddComponent<MeshFilter>().sharedMesh = BuildWeaponPartMesh();",
           ])
+          require("UnityGame/Assets/Game/Editor/NetworkPlayerPrefabBuilder.cs", [
+              'AddPart(root.transform, "Magazine"',
+              'AddPart(root.transform, "MagazineFloorPlate"',
+              'AddPart(root.transform, "SafetyLever"',
+              'AddPart(root.transform, "Hammer"',
+          ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
               "LightHelicopter_LOD1.glb",
               "distance-based LODGroup",

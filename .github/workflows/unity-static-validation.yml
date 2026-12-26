@@ -388,6 +388,7 @@ jobs:
               "Reuse the server's spawn registry",
           ])
           require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcPopulationDirector.cs", [
+              "using System.Collections.Generic;",
               "NetworkTacticalNpcBrain.ActiveServerBrains",
               "new System.Collections.Generic.List<NetworkTacticalNpcBrain>(existing.Count)",
           ])

@@ -7,7 +7,14 @@ on:
       - unity-3d-foundation
     paths:
       - '.github/workflows/unity-android-build.yml'
-      - 'UnityGame/**'
+      - 'UnityGame/ProjectSettings/**'
+      - 'UnityGame/Packages/**'
+      - 'UnityGame/Assets/Game/Editor/**'
+      - 'UnityGame/Assets/Game/Scenes/**'
+      - 'UnityGame/Assets/Game/Models/**'
+      - 'UnityGame/Assets/Game/Textures/**'
+      - 'UnityGame/Assets/Game/Animations/**'
+      - 'UnityGame/Assets/Plugins/Android/**'
 
 permissions:
   contents: read

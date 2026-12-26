@@ -967,6 +967,7 @@ namespace NezlamnyiRubizh.EditorTools
             int importedModels = 0;
             int importedClips = 0;
             bool hasStandingIdle = false, hasStandingWalk = false, hasRun = false;
+            bool hasCrouchIdle = false, hasCrouchWalk = false;
             bool hasHit = false, hasDeath = false;
             foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { animationFolder }))
             {
@@ -1005,6 +1006,11 @@ namespace NezlamnyiRubizh.EditorTools
                     if (name.Contains("run") && !name.Contains("crouch") &&
                         !name.Contains("backward") && !name.Contains("sideways"))
                         hasRun = true;
+                    if (name.Contains("idle") && name.Contains("crouch"))
+                        hasCrouchIdle = true;
+                    if (name.Contains("walk") && name.Contains("crouch") &&
+                        (name.Contains("forward") || name.Contains("forwards")))
+                        hasCrouchWalk = true;
                     if (name.Contains("hit_to_the_chest") || name.Contains("hit_knockback") ||
                         name.Contains("hit_to_the_head")) hasHit = true;
                     if (name.Contains("death_fall_backwards") || name.Contains("death")) hasDeath = true;
@@ -1018,6 +1024,8 @@ namespace NezlamnyiRubizh.EditorTools
             if (!hasStandingIdle) errors.Add("Retargeted CC0 animation pack has no standing Idle clip distinct from crouch/lying/sitting.");
             if (!hasStandingWalk) errors.Add("Retargeted CC0 animation pack has no forward standing Walk clip distinct from crouched movement.");
             if (!hasRun) errors.Add("Retargeted CC0 animation pack has no Run clip.");
+            if (!hasCrouchIdle) errors.Add("Retargeted CC0 animation pack has no crouched Idle clip.");
+            if (!hasCrouchWalk) errors.Add("Retargeted CC0 animation pack has no forward crouched Walk clip.");
             if (!hasHit) errors.Add("Retargeted CC0 animation pack has no hit-reaction clip.");
             if (!hasDeath) errors.Add("Retargeted CC0 animation pack has no death-fall clip.");
         }
@@ -1106,7 +1114,7 @@ namespace NezlamnyiRubizh.EditorTools
             }
 
             bool idle = false, walk = false, run = false;
-            bool hasHitState = false, hasDeathState = false;
+            bool hasHitState = false, hasDeathState = false, hasCrouchState = false;
             foreach (ChildMotion child in locomotion.children)
             {
                 AnimationClip clip = child.motion as AnimationClip;
@@ -1124,12 +1132,32 @@ namespace NezlamnyiRubizh.EditorTools
                 string stateName = state.state.name.ToLowerInvariant();
                 hasHitState |= stateName == "hit_reaction";
                 hasDeathState |= stateName == "death_fall_backwards";
+                if (stateName == "crouching")
+                {
+                    BlendTree crouchBlend = state.state.motion as BlendTree;
+                    bool hasCrouchIdle = false;
+                    bool hasCrouchWalk = false;
+                    if (crouchBlend != null)
+                    {
+                        foreach (ChildMotion crouchChild in crouchBlend.children)
+                        {
+                            AnimationClip crouchClip = crouchChild.motion as AnimationClip;
+                            if (crouchClip == null || crouchClip.length <= 0f) continue;
+                            string crouchName = crouchClip.name.ToLowerInvariant();
+                            hasCrouchIdle |= crouchName.Contains("idle") && crouchName.Contains("crouch");
+                            hasCrouchWalk |= crouchName.Contains("walk") && crouchName.Contains("crouch");
+                        }
+                    }
+                    hasCrouchState = hasCrouchIdle && hasCrouchWalk;
+                }
             }
             if (!hasHitState) errors.Add("Soldier Animator Controller has no retargeted Hit_Reaction state.");
             if (!hasDeathState) errors.Add("Soldier Animator Controller has no persistent Death_Fall_Backwards state.");
             if (!idle) errors.Add("Soldier locomotion BlendTree has no standing Idle clip; crouched idle is not a substitute.");
             if (!walk) errors.Add("Soldier locomotion BlendTree has no forward standing Walk clip; crouched walk is not a substitute.");
             if (!run) errors.Add("Soldier locomotion BlendTree has no valid Run clip.");
+            if (!hasCrouchState)
+                errors.Add("Soldier Animator Controller must contain a Crouching BlendTree with both crouched Idle and forward crouched Walk clips.");
             if (locomotion.blendParameter != "MoveSpeed")
                 errors.Add("Soldier locomotion BlendTree must use MoveSpeed as its blend parameter.");
         }

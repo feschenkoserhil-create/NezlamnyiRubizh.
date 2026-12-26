@@ -808,7 +808,21 @@ namespace NezlamnyiRubizh.EditorTools
                     errors.Add("Utility 4x4 prefab has no valid visible 3D mesh geometry.");
                 if (vehiclePrefab.GetComponentsInChildren<WheelCollider>(true).Length < 4)
                     errors.Add("Vehicle prefab must have four WheelColliders.");
+                LODGroup vehicleLod = vehiclePrefab.GetComponent<LODGroup>();
+                if (vehicleLod == null)
+                    errors.Add("Utility 4x4 prefab is missing its distance-based LODGroup.");
+                else
+                {
+                    LOD[] levels = vehicleLod.GetLODs();
+                    if (levels.Length != 2 || levels[0].renderers == null || levels[0].renderers.Length == 0 ||
+                        levels[1].renderers == null || levels[1].renderers.Length == 0)
+                        errors.Add("Utility 4x4 prefab must contain populated high-detail LOD0 and optimized LOD1 levels.");
+                }
             }
+            GameObject utilityVehicleLod1 = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Game/Models/Vehicles/MilitaryUtilityVehicle_LOD1.glb");
+            if (!HasRenderable3DGeometry(utilityVehicleLod1))
+                errors.Add("Optimized MilitaryUtilityVehicle_LOD1.glb must import with renderable 3D geometry.");
 
             foreach (string lightVehiclePath in new[]
             {

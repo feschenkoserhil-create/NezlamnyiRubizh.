@@ -51,8 +51,12 @@ namespace NezlamnyiRubizh.AI
         private Vector3 lastThreatPosition;
         private Vector3 squadAnchor;
         private float nextPatrol;
+        // Reused physics query buffers avoid per-decision garbage on every server NPC.
+        private readonly Collider[] perceptionBuffer = new Collider[128];
+        private readonly Collider[] squadBuffer = new Collider[64];
+        private readonly RaycastHit[] visibilityBuffer = new RaycastHit[64];
 
-        public TacticalNpcState State => (TacticalNpcState)replicatedState.Value;
+        public TacticalNpcState => (TacticalNpcState)replicatedState.Value;
         public Vector3 LookPoint => replicatedLookPoint.Value;
 
         public override void OnNetworkSpawn()
@@ -171,12 +175,14 @@ namespace NezlamnyiRubizh.AI
 
         private Transform FindBestVisibleEnemy()
         {
-            Collider[] hits = Physics.OverlapSphere(transform.position, sightRange);
+            int hitCount = Physics.OverlapSphereNonAlloc(transform.position, sightRange,
+                perceptionBuffer, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             Transform best = null;
             float bestScore = float.MaxValue;
             Vector3 eye = transform.position + Vector3.up * 1.55f;
-            foreach (Collider hit in hits)
+            for (int hitIndex = 0; hitIndex < hitCount; hitIndex++)
             {
+                Collider hit = perceptionBuffer[hitIndex];
                 if (hit == null || hit.transform == transform || hit.transform.IsChildOf(transform)) continue;
                 FactionIdentity otherFaction = hit.GetComponentInParent<FactionIdentity>();
                 if (otherFaction == null || faction == null || otherFaction.Faction == faction.Faction) continue;
@@ -191,12 +197,13 @@ namespace NezlamnyiRubizh.AI
                 // Raycast can therefore report the shooter's own collider and make
                 // every enemy appear hidden. Inspect all contacts, ignore this NPC's
                 // hierarchy, then let the nearest remaining collider decide LOS.
-                RaycastHit[] visibilityHits = Physics.RaycastAll(eye, delta.normalized,
-                    distance, lineOfSightMask, QueryTriggerInteraction.Ignore);
+                int visibilityCount = Physics.RaycastNonAlloc(eye, delta.normalized,
+                    visibilityBuffer, distance, lineOfSightMask, QueryTriggerInteraction.Ignore);
                 float nearestBlocker = float.MaxValue;
                 Transform nearestTransform = null;
-                foreach (RaycastHit visibilityHit in visibilityHits)
+                for (int visibilityIndex = 0; visibilityIndex < visibilityCount; visibilityIndex++)
                 {
+                    RaycastHit visibilityHit = visibilityBuffer[visibilityIndex];
                     if (visibilityHit.collider == null ||
                         visibilityHit.collider.transform == transform ||
                         visibilityHit.collider.transform.IsChildOf(transform))
@@ -244,11 +251,14 @@ namespace NezlamnyiRubizh.AI
 
         private Transform FindNearbyFriendlyLeader()
         {
-            Collider[] nearby = Physics.OverlapSphere(transform.position, regroupDistance);
+            int nearbyCount = Physics.OverlapSphereNonAlloc(transform.position, regroupDistance,
+                squadBuffer, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             Transform best = null;
             float bestDistance = float.MaxValue;
-            foreach (Collider hit in nearby)
+            for (int nearbyIndex = 0; nearbyIndex < nearbyCount; nearbyIndex++)
             {
+                Collider hit = squadBuffer[nearbyIndex];
+                if (hit == null) continue;
                 FactionIdentity other = hit.GetComponentInParent<FactionIdentity>();
                 if (other == null || faction == null || other.Faction != faction.Faction || other.transform == transform) continue;
                 float distance = (other.transform.position - transform.position).sqrMagnitude;

@@ -113,35 +113,21 @@ namespace NezlamnyiRubizh.Networking
             zsu = 0;
             occupiers = 0;
             NetworkManager manager = NetworkManager.Singleton;
-            // A dedicated room with no connected humans must stay idle. Once at
-            // least one real player joins, server-owned patrols may fill the other
-            // side and let the frontline match run while more players connect.
+
+            // Only authenticated, connected NGO clients are real match participants.
+            // AI-controlled soldiers never fill slots, count toward faction presence,
+            // or allow a match to start without players on both opposing teams.
             if (manager == null || manager.ConnectedClientsIds.Count == 0) return;
 
             foreach (NetworkClient client in manager.ConnectedClientsList)
             {
-                NetworkObject player = client.PlayerObject;
-                if (player == null || !player.IsSpawned) continue;
-                CombatHealth health = player.GetComponent<CombatHealth>();
-                if (health != null && health.IsDead) continue;
-                FactionIdentity identity = player.GetComponent<FactionIdentity>();
-                if (identity == null) continue;
+                if (client == null || client.PlayerObject == null || !client.PlayerObject.IsSpawned)
+                    continue;
 
-                if (identity.Faction == CombatFaction.ZSU) zsu++;
-                else if (identity.Faction == CombatFaction.Occupier) occupiers++;
-            }
-
-            // NPCs are genuine server-authoritative combatants for match start and
-            // sector scoring. They never replace the requirement for at least one
-            // connected human player, and dead patrols cannot keep a match alive.
-            NetworkTacticalNpcBrain[] patrols =
-                Object.FindObjectsByType<NetworkTacticalNpcBrain>(FindObjectsSortMode.None);
-            foreach (NetworkTacticalNpcBrain patrol in patrols)
-            {
-                if (patrol == null || !patrol.IsSpawned) continue;
-                CombatHealth health = patrol.GetComponent<CombatHealth>();
+                CombatHealth health = client.PlayerObject.GetComponent<CombatHealth>();
                 if (health != null && health.IsDead) continue;
-                FactionIdentity identity = patrol.GetComponent<FactionIdentity>();
+
+                FactionIdentity identity = client.PlayerObject.GetComponent<FactionIdentity>();
                 if (identity == null) continue;
 
                 if (identity.Faction == CombatFaction.ZSU) zsu++;

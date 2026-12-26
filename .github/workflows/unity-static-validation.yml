@@ -137,6 +137,14 @@ jobs:
               "identity.Configure(CombatFaction.ZSU, identity.Callsign);",
               "identity.ConfigureBranch(UnitBranch.ZSU);",
           ])
+          require("UnityGame/Assets/Game/Scripts/Networking/OnlineConnectionPanel.cs", [
+              "RefreshServers()",
+              "UnityWebRequest.Get(url)",
+              ' + "/servers"',
+              "ServerListResponse",
+              "SetServerAddress(selected.host",
+              "ЗАРАЗ НЕМАЄ АКТИВНИХ ПУБЛІЧНИХ КІМНАТ",
+          ])
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
               "Mathf.Clamp(requestedMaxPlayers, 2, 100)",
           ])

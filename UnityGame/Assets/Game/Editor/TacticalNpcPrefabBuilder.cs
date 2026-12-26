@@ -1,11 +1,9 @@
 #if UNITY_EDITOR
 using UnityEditor;
-using UnityEditor.Animations;
 using UnityEngine;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine.AI;
-using System.Linq;
 using NezlamnyiRubizh.AI;
 using NezlamnyiRubizh.Combat;
 using NezlamnyiRubizh.Player;
@@ -30,51 +28,16 @@ namespace NezlamnyiRubizh.EditorTools
             if (rifle == null)
                 throw new System.InvalidOperationException("Missing AssaultRifle.glb for armed tactical NPCs.");
 
-            RuntimeAnimatorController controller = BuildLocomotionController(soldier);
+            RuntimeAnimatorController controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(
+                "Assets/Game/Animations/SoldierLocomotion.controller");
+            if (controller == null)
+                throw new System.InvalidOperationException("The player prefab builder must create the shared SoldierLocomotion.controller first.");
 
             return new[]
             {
                 BuildOne(soldier, rifle, controller, CombatFaction.ZSU, "ZSU"),
                 BuildOne(soldier, rifle, controller, CombatFaction.Occupier, "OCCUPIER")
             };
-        }
-
-        private static RuntimeAnimatorController BuildLocomotionController(GameObject soldierModel)
-        {
-            string controllerPath = "Assets/Game/Animations/SoldierLocomotion.controller";
-            EnsureFolder("Assets/Game/Animations");
-            AnimationClip[] clips = AssetDatabase.LoadAllAssetsAtPath(
-                AssetDatabase.GetAssetPath(soldierModel)).OfType<AnimationClip>().ToArray();
-            AnimationClip idle = clips.FirstOrDefault(x => x.name.IndexOf("idle", System.StringComparison.OrdinalIgnoreCase) >= 0);
-            AnimationClip walk = clips.FirstOrDefault(x => x.name.IndexOf("walk", System.StringComparison.OrdinalIgnoreCase) >= 0);
-            AnimationClip run = clips.FirstOrDefault(x => x.name.IndexOf("run", System.StringComparison.OrdinalIgnoreCase) >= 0);
-            if (idle == null || walk == null || run == null)
-                throw new System.InvalidOperationException(
-                    "InfantrySoldier.glb must import embedded Idle, Walk and Run animation clips.");
-
-            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath) != null)
-                AssetDatabase.DeleteAsset(controllerPath);
-            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
-            controller.AddParameter("MoveSpeed", AnimatorControllerParameterType.Float);
-
-            var locomotion = new BlendTree
-            {
-                name = "Soldier_Locomotion_1D",
-                blendType = BlendTreeType.Simple1D,
-                blendParameter = "MoveSpeed",
-                useAutomaticThresholds = false
-            };
-            locomotion.AddChild(idle, 0f);
-            locomotion.AddChild(walk, 0.5f);
-            locomotion.AddChild(run, 1f);
-            AssetDatabase.AddObjectToAsset(locomotion, controller);
-            AnimatorStateMachine stateMachine = controller.layers[0].stateMachine;
-            AnimatorState state = stateMachine.AddState("Idle_Walk_Run");
-            state.motion = locomotion;
-            stateMachine.defaultState = state;
-            EditorUtility.SetDirty(controller);
-            AssetDatabase.SaveAssets();
-            return controller;
         }
 
         private static GameObject BuildOne(GameObject modelAsset, GameObject rifleAsset,

@@ -144,7 +144,7 @@ async function handle(req, res) {
     if (!/^[a-zA-Z0-9_-]{8,80}$/.test(id) ||
         !/^[a-zA-Z0-9.:-]{3,253}$/.test(host) ||
         !Number.isInteger(port) || port < 1 || port > 65535 ||
-        !Number.isInteger(maxPlayers) || maxPlayers < 2 || maxPlayers > 100 ||
+        !Number.isInteger(maxPlayers) || maxPlayers < 2 || maxPlayers > 128 ||
         !Number.isInteger(players) || players < 0 || players > maxPlayers)
       return json(res, 400, { error: "Invalid server fields." });
     liveServers.set(id, { id, host, port, players, maxPlayers,

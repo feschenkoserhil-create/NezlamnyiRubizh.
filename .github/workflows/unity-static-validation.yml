@@ -176,6 +176,8 @@ jobs:
               "AwardFactionCredits(CombatFaction.ZSU, 25)",
               "AwardFactionCredits(CombatFaction.Occupier, 25)",
               "AwardFactionCredits(CombatFaction.ZSU, 250)",
+              "if (previousController == 0)",
+              "never grant credits for the map's starting ownership",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkThirdPersonInputRelay.cs", [
               "SubmitInputRpc(move, sprint, lean, stance, yaw, pitch, ++nextInputSequence)",

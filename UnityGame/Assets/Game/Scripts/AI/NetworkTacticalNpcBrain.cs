@@ -38,10 +38,13 @@ namespace NezlamnyiRubizh.AI
             NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<Vector3> replicatedLookPoint = new NetworkVariable<Vector3>(
             Vector3.zero, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<float> replicatedMoveSpeed = new NetworkVariable<float>(
+            0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private NavMeshAgent agent;
         private FactionIdentity faction;
         private CombatHealth health;
         private NetworkInfantryWeapon weapon;
+        private Animator animator;
         private Transform target;
         private float nextDecision;
         private float lastThreatTime = -1000f;
@@ -60,6 +63,9 @@ namespace NezlamnyiRubizh.AI
             faction = GetComponent<FactionIdentity>();
             health = GetComponent<CombatHealth>();
             weapon = GetComponentInChildren<NetworkInfantryWeapon>(true);
+            animator = GetComponentInChildren<Animator>(true);
+            replicatedMoveSpeed.OnValueChanged += OnReplicatedMoveSpeedChanged;
+            ApplyLocomotion(replicatedMoveSpeed.Value);
             agent.updateRotation = true;
             agent.updatePosition = true;
             agent.stoppingDistance = 1.6f;
@@ -71,6 +77,11 @@ namespace NezlamnyiRubizh.AI
                 squadAnchor = transform.position;
                 nextPatrol = Time.time + Random.Range(1f, 4f);
             }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            replicatedMoveSpeed.OnValueChanged -= OnReplicatedMoveSpeedChanged;
         }
 
         private void Update()
@@ -86,9 +97,16 @@ namespace NezlamnyiRubizh.AI
                     Think();
                 }
                 UpdateMovement();
+                if (animator != null && agent != null)
+                {
+                    float normalizedSpeed = Mathf.Clamp01(agent.velocity.magnitude / 3.25f) * 1.5f;
+                    if (Mathf.Abs(replicatedMoveSpeed.Value - normalizedSpeed) > 0.06f)
+                        replicatedMoveSpeed.Value = normalizedSpeed;
+                }
             }
             else
             {
+                ApplyLocomotion(replicatedMoveSpeed.Value);
                 // Target selection is server-only, so client-side target is always
                 // null. Remote facing must use the replicated look point.
                 Vector3 flat = replicatedLookPoint.Value - transform.position;
@@ -258,6 +276,25 @@ namespace NezlamnyiRubizh.AI
                     Vector3 aimPoint = target.position + Vector3.up * 1.2f +
                         Random.insideUnitSphere * 0.22f;
                     weapon.ServerFireAt(aimPoint);
+                }
+            }
+        }
+
+        private void OnReplicatedMoveSpeedChanged(float previous, float current)
+        {
+            ApplyLocomotion(current);
+        }
+
+        private void ApplyLocomotion(float speed)
+        {
+            if (animator == null || !animator.isActiveAndEnabled) return;
+            foreach (AnimatorControllerParameter parameter in animator.parameters)
+            {
+                if (parameter.name == "MoveSpeed" &&
+                    parameter.type == AnimatorControllerParameterType.Float)
+                {
+                    animator.SetFloat("MoveSpeed", speed, 0.12f, Time.deltaTime);
+                    return;
                 }
             }
         }

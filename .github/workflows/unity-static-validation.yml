@@ -178,7 +178,7 @@ jobs:
               "BuildFieldBrushMesh",
               "MossyGraniteRocks_LOD1.glb",
               "BuildFieldRockMesh",
-              "brushRenderer.sharedMaterial",
+              "bushRenderer.sharedMaterial",
           ])
           require("UnityGame/Assets/Game/Editor/NetworkVehiclePrefabBuilder.cs", [
               "MilitaryUtilityVehicle_LOD1.glb",

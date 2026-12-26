@@ -388,6 +388,11 @@ jobs:
               "knownTargetsByViewer",
               "NGO automatically spawns a newly joined player",
               "manager.IsServer",
+              "using NezlamnyiRubizh.AI;",
+              "NetworkTacticalNpcBrain[] npcs",
+              "Object.FindObjectsByType<NetworkTacticalNpcBrain>",
+              "networkObject.NetworkObjectId",
+              "CollectNetworkedSoldiers();",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
               "AddComponent<NetworkPlayerInterestManager>()",

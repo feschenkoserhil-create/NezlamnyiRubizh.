@@ -64,7 +64,7 @@ namespace NezlamnyiRubizh.EditorTools
                 if (manager.NetworkConfig.PlayerPrefab == null)
                     errors.Add("NetworkManager has no registered PlayerPrefab.");
                 if (!manager.NetworkConfig.ConnectionApproval)
-                    errors.Add("NetworkManager connection approval must be enabled for the 78-player admission ceiling.");
+                    errors.Add("NetworkManager connection approval must be enabled for the 100-player admission ceiling.");
                 if (manager.NetworkConfig.TickRate < 30)
                     errors.Add("NetworkManager tick rate is below the configured 30 Hz target.");
             }
@@ -72,8 +72,8 @@ namespace NezlamnyiRubizh.EditorTools
             OnlineSessionController onlineSession = Object.FindFirstObjectByType<OnlineSessionController>();
             if (onlineSession == null)
                 errors.Add("OnlineSessionController is missing from the playable scene.");
-            else if (onlineSession.MaxPlayers != 60)
-                errors.Add("OnlineSessionController must be configured for the default 60-player room.");
+            else if (onlineSession.MaxPlayers != 100)
+                errors.Add("OnlineSessionController must be configured for the default 100-player room.");
 
             // Joining a room is not enough: every authenticated player must be
             // placed at a faction-safe location by the authoritative server.

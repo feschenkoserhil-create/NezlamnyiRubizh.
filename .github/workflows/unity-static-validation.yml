@@ -202,6 +202,8 @@ jobs:
               "Mathf.Min(30f, 2f * loadAttempt)",
               "storedRepairKits",
               "Mathf.Min(30f, 2f * retries)",
+              "ConsumableInventoryLoaded?.Invoke()",
+              "RestoreConsumableInventoryServer(NetworkConsumableSystem inventory)",
               "public void AwardCreditsServer(int amount)",
               "SaveProfileServer();",
           ])
@@ -1060,8 +1062,6 @@ jobs:
               "LoadInventoryServer(int cigaretteCount, int energyDrinkCount, int repairKitCount)",
               "PersistInventoryServer();",
               "account.SaveConsumableInventoryServer",
-              "ConsumableInventoryLoaded?.Invoke()",
-              "RestoreConsumableInventoryServer(NetworkConsumableSystem inventory)",
               "account.ConsumableInventoryLoaded += RestoreProfileInventory",
               "account.ConsumableInventoryLoaded -= RestoreProfileInventory",
               "profileInventoryRestored",

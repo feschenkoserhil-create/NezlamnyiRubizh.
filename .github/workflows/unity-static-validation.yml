@@ -308,10 +308,19 @@ jobs:
           require("UnityGame/Assets/Game/Editor/TacticalNpcPrefabBuilder.cs", [
               "root.AddComponent<SoldierFootstepAudio>();",
               "root.AddComponent<SoldierCombatAnimationEvents>();",
+              "BuildFactionEquipment(model.transform, animator, faction);",
+              '"BALLISTIC_HELMET_SHELL"',
+              '"PLATE_CARRIER_FRONT"',
+              '"ASSAULT_BACKPACK"',
+              '"RADIO_HOUSING"',
+              '"ZSU_BLUE_TAPE"',
+              '"OCCUPIER_RED_TAPE"',
+              "AssetDatabase.CreateAsset(material, assetPath);",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
               "npcPrefab.GetComponent<SoldierFootstepAudio>() == null",
               "npcPrefab.GetComponent<SoldierCombatAnimationEvents>() == null",
+              "Tactical \" + factionLabel + \" NPC is missing 3D helmet, plate carrier, backpack, radio or faction identification tape.",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/SoldierCombatAnimationEvents.cs", [
               "health.Damaged += OnDamaged;",

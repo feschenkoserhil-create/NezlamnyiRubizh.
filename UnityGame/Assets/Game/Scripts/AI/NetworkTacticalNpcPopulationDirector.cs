@@ -56,6 +56,18 @@ namespace NezlamnyiRubizh.AI
                     CalculateBotTargets(manager.ConnectedClientsIds.Count,
                         zsuPlayers, occupierPlayers, out zsuTarget, out occupierTarget);
 
+                // Patrol-only mode must obey the same global cap as population-fill
+                // mode. A full 60/78-player room cannot gain extra NPC slots simply
+                // because the minimum patrol option is enabled.
+                int availableBotBudget = Mathf.Min(maxBots,
+                    Mathf.Max(0, targetBattlefieldPopulation - manager.ConnectedClientsIds.Count));
+                while (zsuTarget + occupierTarget > availableBotBudget)
+                {
+                    if (zsuTarget >= occupierTarget && zsuTarget > 0) zsuTarget--;
+                    else if (occupierTarget > 0) occupierTarget--;
+                    else break;
+                }
+
                 int spawned = 0;
                 spawned += SpawnFaction(factionPrefabs[0], zsuSpawnPoints, zsuTarget);
                 spawned += SpawnFaction(factionPrefabs[1], occupierSpawnPoints, occupierTarget);

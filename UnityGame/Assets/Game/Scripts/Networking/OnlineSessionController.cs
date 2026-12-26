@@ -2,6 +2,9 @@ using UnityEngine;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using System.Text;
+using System;
+using System.Collections;
+using UnityEngine.Networking;
 using NezlamnyiRubizh.Accounts;
 
 namespace NezlamnyiRubizh.Networking
@@ -68,23 +71,82 @@ namespace NezlamnyiRubizh.Networking
         private void ApproveConnection(NetworkManager.ConnectionApprovalRequest request,
             NetworkManager.ConnectionApprovalResponse response)
         {
-            if (!OnlineAccountToken.Validate(request.Payload, out string accountId, out string authReason))
+            string token = request.Payload == null ? "" : Encoding.UTF8.GetString(request.Payload);
+            if (string.IsNullOrWhiteSpace(token) || token.Length > 4096)
             {
-                response.Approved = false;
-                response.CreatePlayerObject = false;
-                response.Pending = false;
-                response.Reason = authReason;
-                Debug.LogWarning("[OnlineAuth] Rejected unauthenticated connection.");
+                Reject(response, "Увійдіть в акаунт перед підключенням до сервера.");
                 return;
             }
 
-            NetworkManager manager = NetworkManager.Singleton;
-            int connected = manager != null ? manager.ConnectedClientsIds.Count : maxPlayers;
-            int pending = manager != null ? manager.PendingClients.Count : 0;
-            response.Approved = connected + pending < maxPlayers;
-            response.CreatePlayerObject = response.Approved;
+            if (string.IsNullOrWhiteSpace(AccountAuthController.ServiceUrl) ||
+                !AccountAuthController.ServiceUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                Reject(response, "Сервер перевірки акаунтів недоступний.");
+                return;
+            }
+
+            // NGO supports deferred approval. Verify the signed token with the HTTPS auth
+            // service so no private signing secret is embedded in Android clients.
+            response.Approved = false;
+            response.CreatePlayerObject = false;
+            response.Pending = true;
+            StartCoroutine(VerifyAndApprove(token, response));
+        }
+
+        private IEnumerator VerifyAndApprove(string token,
+            NetworkManager.ConnectionApprovalResponse response)
+        {
+            string api = AccountAuthController.ServiceUrl.TrimEnd('/');
+            string json = JsonUtility.ToJson(new TokenVerificationRequest { token = token });
+            using (var request = new UnityWebRequest(api + "/auth/verify", "POST"))
+            {
+                request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
+                request.downloadHandler = new DownloadHandlerBuffer();
+                request.SetRequestHeader("Content-Type", "application/json");
+                request.timeout = 10;
+                yield return request.SendWebRequest();
+
+                TokenVerificationResponse result = null;
+                if (request.result == UnityWebRequest.Result.Success)
+                {
+                    try { result = JsonUtility.FromJson<TokenVerificationResponse>(request.downloadHandler.text); }
+                    catch { result = null; }
+                }
+
+                NetworkManager manager = NetworkManager.Singleton;
+                int connected = manager != null ? manager.ConnectedClientsIds.Count : maxPlayers;
+                int pending = manager != null ? manager.PendingClients.Count : maxPlayers;
+                bool authenticated = result != null && result.valid &&
+                    !string.IsNullOrWhiteSpace(result.userId);
+                bool capacityAvailable = connected + pending <= maxPlayers;
+
+                response.Pending = false;
+                response.Approved = authenticated && capacityAvailable;
+                response.CreatePlayerObject = response.Approved;
+                if (!authenticated)
+                    response.Reason = "Не вдалося підтвердити акаунт. Увійдіть знову та повторіть спробу.";
+                else if (!capacityAvailable)
+                    response.Reason = "Сервер заповнений. Спробуйте іншу кімнату.";
+                else
+                    Debug.Log("[OnlineAuth] Authenticated online player: " + result.userId);
+            }
+        }
+
+        private static void Reject(NetworkManager.ConnectionApprovalResponse response, string reason)
+        {
+            response.Approved = false;
+            response.CreatePlayerObject = false;
             response.Pending = false;
-            if (!response.Approved) response.Reason = "Сервер заповнений. Спробуйте іншу кімнату.";
+            response.Reason = reason;
+        }
+
+        [Serializable] private sealed class TokenVerificationRequest { public string token; }
+        [Serializable] private sealed class TokenVerificationResponse
+        {
+            public bool valid;
+            public string userId;
+            public string provider;
+            public string displayName;
         }
 
         private static bool TryGetAuthToken(out string token)

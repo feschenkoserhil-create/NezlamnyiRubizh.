@@ -241,11 +241,17 @@ jobs:
               "ApplyTerrainSurfaceWeather();",
               "terrainProperties.SetFloat(\"_Smoothness\"",
               "currentSnowCoverage",
+              "case WorldWeather.Rain: wetness = 0.72f;",
+              "case WorldWeather.Storm: wetness = 0.92f;",
+              "case WorldWeather.Snow: snowCoverage = 0.68f;",
+              "terrainProperties.SetColor(\"_BaseColor\", surfaceTint)",
           ])
           require("UnityGame/Assets/Game/Scripts/World/NetworkWorldTimeController.cs", [
               "NetworkManager.Singleton.ServerTime.Time",
               "public float DaylightFactor",
               "CreateStarField();",
+              "public WorldTimePhase Phase",
+              "ApplyLighting();",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs", [
               "CreateCustomVisualPart",
@@ -448,8 +454,15 @@ jobs:
               'android:screenOrientation="landscape"',
           ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkFactionSelection.cs", [
+              "FactionChoiceRequest.Sbu",
               "identity.Configure(CombatFaction.ZSU, identity.Callsign);",
               "identity.ConfigureBranch(UnitBranch.ZSU);",
+              "identity.ConfigureBranch(UnitBranch.SBU);",
+              "identity.ConfigureBranch(UnitBranch.Occupier);",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/FactionIdentity.cs", [
+              "public enum UnitBranch : byte { ZSU = 1, SBU = 2, Occupier = 3 }",
+              "public bool IsFriendlyTo(FactionIdentity other)",
           ])
           require("UnityGame/Assets/Game/Scripts/UI/NetworkSessionMenu.cs", [
               "private void Update()",
@@ -529,6 +542,20 @@ jobs:
               "public TacticalNpcState State => (TacticalNpcState)replicatedState.Value;",
               "private void Think()",
               "private Transform FindBestVisibleEnemy()",
+              "weapon.ServerFireAt",
+              "agent.enabled = IsServer",
+          ])
+          require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcPopulationDirector.cs", [
+              "CalculateBotTargets(manager.ConnectedClientsIds.Count",
+              "int openSlots = Mathf.Max(0, targetBattlefieldPopulation - connectedPlayers)",
+              "int botBudget = Mathf.Min(maxBots, openSlots)",
+              "livingFactionBots.Sort",
+              "surplus.Despawn(true)",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs", [
+              "Only authenticated, connected NGO clients are real match participants.",
+              "AI-controlled soldiers never fill slots",
+              "manager.ConnectedClientsIds.Count == 0",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs", [
               "WeaponCasingEjector casingEjector = activeWeapon.GetComponent<WeaponCasingEjector>();",
@@ -632,11 +659,43 @@ jobs:
               "PlayWeaponReport",
               "source.spatialBlend = 1f;",
           ])
+          require("UnityGame/Assets/Game/Scripts/Vehicles/VehicleAudio.cs", [
+              "public void SetEngineRunning(bool running)",
+              "engine.spatialBlend = 1f",
+              "public void Honk()",
+              "horn.spatialBlend = 1f",
+          ])
           require("UnityGame/Assets/Game/Scripts/Combat/CombatHealth.cs", [
               "public event Action<float> Damaged;",
               "public event Action Revived;",
               "health.OnValueChanged += HandleReplicatedHealthChanged;",
               "Died?.Invoke();",
+              "BeginSpawnProtection();",
+              "spawnProtected.Value",
+              "public bool IsSpawnProtected => spawnProtected.Value;",
+              "if (!IsServer || dead || amount <= 0f || float.IsNaN(amount) ||",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkPlayerRespawn.cs", [
+              "yield return new WaitForSeconds(respawnDelay);",
+              "spawnCoordinator.RefreshPlayerSpawn(OwnerClientId)",
+              "health.RestoreServerHealth();",
+              "campaign.CanAffordRespawn",
+              "campaign.TrySpendRespawn",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Networking/NetworkPlayerSpawnCoordinator.cs", [
+              "enemySpawnSafetyRadius = 55f",
+              "PickSpawn(identity.Faction)",
+              "nearestEnemySquared >= safetyRadiusSquared",
+              "bestFallbackEnemyDistance",
+              "SBU is represented by the ZSU combat faction",
+          ])
+          require("UnityGame/Assets/Game/Scripts/World/SectorCapturePoint.cs", [
+              "private readonly NetworkVariable<float> progress",
+              "private readonly NetworkVariable<byte> controller",
+              "CombatHealth health = player.GetComponent<CombatHealth>();",
+              "if (health != null && health.IsDead) continue;",
+              "float rate = elapsed / secondsToCapture",
+              "controller.Value = controller.Value == 1 ? (byte)2 : (byte)1;",
           ])
           require("UnityGame/Assets/Game/Scripts/Combat/CombatHealth.cs", [
               "GetComponent<NezlamnyiRubizh.AI.NetworkTacticalNpcBrain>() != null;",

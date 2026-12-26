@@ -317,11 +317,12 @@ namespace NezlamnyiRubizh.Combat
                     obstruction.collider.GetComponentInParent<FactionIdentity>();
                 CombatHealth blockingHealth =
                     obstruction.collider.GetComponentInParent<CombatHealth>();
-                // Terrain and structures block fire. Friendly soldiers also block
-                // the shot instead of letting an NPC waste ammunition into its squad.
-                if ((blockingFaction == null && blockingHealth == null) ||
-                    (blockingFaction != null && faction != null &&
-                     blockingFaction.Faction == faction.Faction))
+                // Only an actual hostile combatant may be the first contact.
+                // Terrain, structures, neutral actors and friendly soldiers all
+                // stop the shot; NPCs must never fire through a non-hostile body.
+                bool hostileBlocker = blockingFaction != null && faction != null &&
+                    !faction.IsFriendlyTo(blockingFaction);
+                if (!hostileBlocker)
                     return false;
             }
 

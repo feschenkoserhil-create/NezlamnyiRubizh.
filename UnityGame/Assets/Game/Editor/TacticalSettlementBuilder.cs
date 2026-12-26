@@ -119,6 +119,13 @@ namespace NezlamnyiRubizh.EditorTools
             AddRoad(root.transform, terrain, road, edge, new Vector2(-820, -650), new Vector2(820, -700), 10f);
             AddRoad(root.transform, terrain, road, edge, new Vector2(-520, 900), new Vector2(-520, -900), 9f);
             AddRoad(root.transform, terrain, road, edge, new Vector2(520, 900), new Vector2(520, -900), 9f);
+            // Long-distance connectors carry the road network beyond the original city cluster
+            // into the expanded 4 km operational area.
+            AddRoad(root.transform, terrain, road, edge, new Vector2(-1850, -1450), new Vector2(1850, 1450), 12f);
+            AddRoad(root.transform, terrain, road, edge, new Vector2(-1850, 1320), new Vector2(1850, 1320), 8f);
+            AddRoad(root.transform, terrain, road, edge, new Vector2(-1750, -1320), new Vector2(1750, -1320), 8f);
+            AddRoad(root.transform, terrain, road, edge, new Vector2(-1450, 1850), new Vector2(-1450, -1850), 7f);
+            AddRoad(root.transform, terrain, road, edge, new Vector2(1450, 1850), new Vector2(1450, -1850), 7f);
 
             // Each settlement is a playable visual landmark. Coordinates are local
             // game-world metres, intentionally not real-world GPS positions.
@@ -136,6 +143,12 @@ namespace NezlamnyiRubizh.EditorTools
             Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВНІЧ", -80, 760, 1);
             Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ЗАХІД", -720, -250, 2);
             Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВДЕНЬ", 120, -820, 3);
+            // Outlying villages make the larger terrain playable instead of leaving
+            // the expanded map as empty decorative acreage.
+            Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВНІЧНИЙ_РУБІЖ", -1450, 1480, 11);
+            Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_СХІДНИЙ_РУБІЖ", 1510, 1040, 12);
+            Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВДЕННО_СХІДНЕ", 1450, -1450, 13);
+            Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ЗАХІДНИЙ_РУБІЖ", -1510, -1080, 14);
             AssetDatabase.SaveAssets();
         }
 

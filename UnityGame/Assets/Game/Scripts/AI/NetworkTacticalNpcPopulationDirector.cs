@@ -116,11 +116,12 @@ namespace NezlamnyiRubizh.AI
             FactionIdentity prefabFaction = prefab.GetComponent<FactionIdentity>();
             if (prefabFaction == null) return 0;
 
-            NetworkTacticalNpcBrain[] existing =
-                Object.FindObjectsByType<NetworkTacticalNpcBrain>(FindObjectsSortMode.None);
-            var livingFactionBots = new System.Collections.Generic.List<NetworkTacticalNpcBrain>();
-            foreach (NetworkTacticalNpcBrain brain in existing)
+            IReadOnlyList<NetworkTacticalNpcBrain> existing =
+                NetworkTacticalNpcBrain.ActiveServerBrains;
+            var livingFactionBots = new System.Collections.Generic.List<NetworkTacticalNpcBrain>(existing.Count);
+            for (int existingIndex = 0; existingIndex < existing.Count; existingIndex++)
             {
+                NetworkTacticalNpcBrain brain = existing[existingIndex];
                 if (brain == null || !brain.IsSpawned) continue;
                 FactionIdentity identity = brain.GetComponent<FactionIdentity>();
                 CombatHealth health = brain.GetComponent<CombatHealth>();

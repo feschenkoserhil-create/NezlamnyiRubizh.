@@ -684,6 +684,10 @@ jobs:
               "PlayWeaponReport",
               "source.spatialBlend = 1f;",
           ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
+              "Object.FindObjectsByType<WorldAmbienceAudio>(FindObjectsSortMode.None).Length != 1",
+              'Resources.Load<AudioClip>("Ambience/" + ambience)',
+          ])
           require("UnityGame/Assets/Game/Scripts/World/WorldAmbienceAudio.cs", [
               'Resources.Load<AudioClip>("Ambience/Forest")',
               'Resources.Load<AudioClip>("Ambience/Night")',

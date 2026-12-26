@@ -115,6 +115,7 @@ namespace NezlamnyiRubizh.EditorTools
             muzzleProperty.objectReferenceValue = authoredMuzzle;
             weaponSettings.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<NetworkTacticalNpcBrain>();
+            root.AddComponent<SoldierFootstepAudio>();
 
             GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);

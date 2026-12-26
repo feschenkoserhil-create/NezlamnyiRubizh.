@@ -53,8 +53,11 @@ jobs:
       - name: Install game dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Download and verify free licensed 3D assets
+      - name: Download free licensed 3D assets
         run: npm run assets:download
+
+      - name: Verify every GLB against SHA-256 manifest
+        run: npm run assets:verify
 
       - name: Test authoritative online server
         run: npm test

@@ -26,4 +26,4 @@ Open the configured UDP port (default 7777) in the host firewall/security group.
 
 ## Deployment boundary
 
-These files prepare the services; they do not provision a public VM, DNS name, HTTPS certificate or OAuth developer applications. A reachable Linux host and valid Google/Facebook application credentials are still required. The 100-player room value is an admission ceiling, not a measured capacity guarantee.
+These files prepare the services; they do not provision a public VM, DNS name, HTTPS certificate or OAuth developer applications. A reachable Linux host and valid Google/Facebook application credentials are still required. The 128-player room value is an admission ceiling, not a measured capacity guarantee.

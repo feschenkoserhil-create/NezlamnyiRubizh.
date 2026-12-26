@@ -45,12 +45,15 @@ namespace NezlamnyiRubizh.Vehicles
         public override void OnNetworkSpawn()
         {
             body.isKinematic = !IsServer;
+            pilotId.OnValueChanged += OnPilotChanged;
             if (IsServer && NetworkManager != null)
                 NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
+            ApplyPilotControlState();
         }
 
         public override void OnNetworkDespawn()
         {
+            pilotId.OnValueChanged -= OnPilotChanged;
             if (NetworkManager != null)
                 NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
         }
@@ -175,6 +178,20 @@ namespace NezlamnyiRubizh.Vehicles
             yaw = Mathf.Clamp(newYaw, -1f, 1f);
             roll = Mathf.Clamp(newRoll, -1f, 1f);
             lastInputAt = Time.unscaledTime;
+        }
+
+        private void OnPilotChanged(ulong previousPilot, ulong newPilot)
+        {
+            ApplyPilotControlState();
+        }
+
+        private void ApplyPilotControlState()
+        {
+            if (NetworkManager == null || NetworkManager.LocalClient == null) return;
+            NetworkObject localPlayer = NetworkManager.LocalClient.PlayerObject;
+            if (localPlayer == null) return;
+            bool canWalk = pilotId.Value != NetworkManager.LocalClientId;
+            SetPlayerControl(localPlayer, canWalk);
         }
 
         private void OnClientDisconnected(ulong clientId)

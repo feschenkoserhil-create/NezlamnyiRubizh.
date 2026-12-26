@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -13,6 +14,7 @@ namespace NezlamnyiRubizh.EditorTools
     public static class NetworkVehiclePrefabBuilder
     {
         private const string ModelPath = "Assets/Game/Models/Vehicles/MilitaryUtilityVehicle.glb";
+        private const string LowDetailModelPath = "Assets/Game/Models/Vehicles/MilitaryUtilityVehicle_LOD1.glb";
         private const string PrefabFolder = "Assets/Game/Prefabs";
         private const string PrefabPath = PrefabFolder + "/NetworkMilitaryUtilityVehicle.prefab";
         private const int SampleRate = 22050;
@@ -29,6 +31,12 @@ namespace NezlamnyiRubizh.EditorTools
                 Debug.LogError("Military utility vehicle GLB is missing or failed to import: " + ModelPath);
                 return null;
             }
+            if (!File.Exists(LowDetailModelPath))
+                throw new FileNotFoundException("Optimized military utility vehicle LOD1 is missing: " + LowDetailModelPath, LowDetailModelPath);
+            AssetDatabase.ImportAsset(LowDetailModelPath, ImportAssetOptions.ForceSynchronousImport);
+            GameObject lowDetailPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(LowDetailModelPath);
+            if (lowDetailPrefab == null)
+                throw new System.InvalidOperationException("Military utility vehicle LOD1 failed to import: " + LowDetailModelPath);
 
             var root = new GameObject("NetworkMilitaryUtilityVehicle");
             root.AddComponent<NetworkObject>();
@@ -46,6 +54,26 @@ namespace NezlamnyiRubizh.EditorTools
             model.transform.localPosition = Vector3.zero;
             model.transform.localRotation = Quaternion.identity;
             model.transform.localScale = Vector3.one;
+
+            GameObject lowDetailModel = (GameObject)PrefabUtility.InstantiatePrefab(lowDetailPrefab);
+            lowDetailModel.name = "MILITARY_UTILITY_VEHICLE_LOD1";
+            lowDetailModel.transform.SetParent(root.transform, false);
+            lowDetailModel.transform.localPosition = Vector3.zero;
+            lowDetailModel.transform.localRotation = Quaternion.identity;
+            lowDetailModel.transform.localScale = Vector3.one;
+
+            Renderer[] highDetailRenderers = model.GetComponentsInChildren<Renderer>(true);
+            Renderer[] lowDetailRenderers = lowDetailModel.GetComponentsInChildren<Renderer>(true);
+            if (highDetailRenderers.Length == 0 || lowDetailRenderers.Length == 0)
+                throw new System.InvalidOperationException("Military utility vehicle LOD0 and LOD1 must both contain renderable meshes.");
+            LODGroup lodGroup = root.AddComponent<LODGroup>();
+            lodGroup.fadeMode = LODFadeMode.CrossFade;
+            lodGroup.SetLODs(new[]
+            {
+                new LOD(0.16f, highDetailRenderers),
+                new LOD(0.025f, lowDetailRenderers)
+            });
+            lodGroup.RecalculateBounds();
 
             string[] wheelNames = { "wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR" };
             Transform[] wheelMeshes = wheelNames.Select(n => FindDeep(model.transform, n)).ToArray();

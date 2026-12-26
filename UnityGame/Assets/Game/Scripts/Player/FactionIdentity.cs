@@ -26,6 +26,7 @@ namespace NezlamnyiRubizh.Player
                 NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         public event Action<CombatFaction, CombatFaction> OnFactionChanged;
+        public event Action<UnitBranch, UnitBranch> OnBranchChanged;
         public CombatFaction Faction => IsSpawned ? (CombatFaction)networkFaction.Value : faction;
         public UnitBranch Branch => IsSpawned ? (UnitBranch)networkBranch.Value : branch;
         public string Callsign => IsSpawned ? networkCallsign.Value.ToString() : callsign;
@@ -34,6 +35,7 @@ namespace NezlamnyiRubizh.Player
         public override void OnNetworkSpawn()
         {
             networkFaction.OnValueChanged += HandleFactionChanged;
+            networkBranch.OnValueChanged += HandleBranchChanged;
             if (!IsServer) return;
             networkFaction.Value = (byte)faction;
             networkBranch.Value = (byte)branch;
@@ -44,11 +46,17 @@ namespace NezlamnyiRubizh.Player
         public override void OnNetworkDespawn()
         {
             networkFaction.OnValueChanged -= HandleFactionChanged;
+            networkBranch.OnValueChanged -= HandleBranchChanged;
         }
 
         private void HandleFactionChanged(byte previous, byte current)
         {
             OnFactionChanged?.Invoke((CombatFaction)previous, (CombatFaction)current);
+        }
+
+        private void HandleBranchChanged(byte previous, byte current)
+        {
+            OnBranchChanged?.Invoke((UnitBranch)previous, (UnitBranch)current);
         }
 
         /// <summary>Call on the server before spawning the player's NetworkObject.</summary>

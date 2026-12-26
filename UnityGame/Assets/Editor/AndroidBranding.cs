@@ -14,7 +14,7 @@ namespace NezlamnyiRubizh.EditorTools
 
         public void OnPreprocessBuild(BuildReport report)
         {
-            PlayerSettings.productName = "Незламний рубіж";
+            PlayerSettings.productName = "НЕЗЛАМНИЙ РУБІЖ";
             PlayerSettings.companyName = "Незламний рубіж";
             PlayerSettings.SetApplicationIdentifier(
                 NamedBuildTarget.Android, "ua.nezlamnyi.rubizh");

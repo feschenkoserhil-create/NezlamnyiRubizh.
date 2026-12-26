@@ -64,7 +64,7 @@ namespace NezlamnyiRubizh.EditorTools
                 if (manager.NetworkConfig.PlayerPrefab == null)
                     errors.Add("NetworkManager has no registered PlayerPrefab.");
                 if (!manager.NetworkConfig.ConnectionApproval)
-                    errors.Add("NetworkManager connection approval must be enabled for the 128-player admission cap.");
+                    errors.Add("NetworkManager connection approval must be enabled for the 60-player admission cap.");
                 if (manager.NetworkConfig.TickRate < 30)
                     errors.Add("NetworkManager tick rate is below the configured 30 Hz target.");
             }
@@ -72,8 +72,8 @@ namespace NezlamnyiRubizh.EditorTools
             OnlineSessionController onlineSession = Object.FindFirstObjectByType<OnlineSessionController>();
             if (onlineSession == null)
                 errors.Add("OnlineSessionController is missing from the playable scene.");
-            else if (onlineSession.MaxPlayers != 128)
-                errors.Add("OnlineSessionController must be configured for the target 128-player room.");
+            else if (onlineSession.MaxPlayers != 60)
+                errors.Add("OnlineSessionController must be configured for the target 60-player room.");
 
             // Joining a room is not enough: every authenticated player must be
             // placed at a faction-safe location by the authoritative server.
@@ -176,7 +176,7 @@ namespace NezlamnyiRubizh.EditorTools
                 SerializedProperty botLimit = npcSettings.FindProperty("maxBots");
                 SerializedProperty botFillEnabled = npcSettings.FindProperty("fillEmptySlotsWithBots");
                 SerializedProperty minimumPatrol = npcSettings.FindProperty("minimumPatrolPerFaction");
-                if (battlefieldPopulation == null || battlefieldPopulation.intValue != 128 ||
+                if (battlefieldPopulation == null || battlefieldPopulation.intValue != 60 ||
                     botLimit == null || botLimit.intValue != 32 ||
                     botFillEnabled == null || !botFillEnabled.boolValue ||
                     minimumPatrol == null || minimumPatrol.intValue != 4)

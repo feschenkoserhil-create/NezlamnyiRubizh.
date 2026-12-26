@@ -47,6 +47,7 @@ namespace NezlamnyiRubizh.Items
         private Material energyCanAccentMaterial;
         private ParticleSystem smokeParticles;
         private Coroutine smokeRoutine;
+        private Coroutine drinkRoutine;
         private double nextCigaretteAt;
         private double nextEnergyAt;
         private bool localSmokeVisual;
@@ -93,6 +94,7 @@ namespace NezlamnyiRubizh.Items
         {
             smoking.OnValueChanged -= OnSmokingChanged;
             if (smokeRoutine != null) StopCoroutine(smokeRoutine);
+            if (drinkRoutine != null) StopCoroutine(drinkRoutine);
             if (cigaretteVisual != null) Destroy(cigaretteVisual);
             if (drinkVisual != null) Destroy(drinkVisual);
             if (smokeParticles != null) Destroy(smokeParticles.gameObject);
@@ -156,8 +158,44 @@ namespace NezlamnyiRubizh.Items
         {
             if (drinkVisual == null) ResolveVisuals();
             if (drinkVisual == null) return;
+            if (drinkRoutine != null) StopCoroutine(drinkRoutine);
+            drinkRoutine = StartCoroutine(AnimateDrinkCan());
+        }
+
+        private IEnumerator AnimateDrinkCan()
+        {
             drinkVisual.SetActive(true);
-            StartCoroutine(HideAfter(drinkVisual, 2.4f));
+            Transform can = drinkVisual.transform;
+            Vector3 restPosition = can.localPosition;
+            Quaternion restRotation = can.localRotation;
+            Vector3 mouthPosition = restPosition + new Vector3(-0.018f, 0.045f, -0.012f);
+            Quaternion mouthRotation = restRotation * Quaternion.Euler(0f, 0f, -72f);
+            const float liftDuration = 0.42f;
+            float elapsed = 0f;
+            while (elapsed < liftDuration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / liftDuration));
+                can.localPosition = Vector3.Lerp(restPosition, mouthPosition, t);
+                can.localRotation = Quaternion.Slerp(restRotation, mouthRotation, t);
+                yield return null;
+            }
+            can.localPosition = mouthPosition;
+            can.localRotation = mouthRotation;
+            yield return new WaitForSeconds(0.72f);
+            elapsed = 0f;
+            while (elapsed < liftDuration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / liftDuration));
+                can.localPosition = Vector3.Lerp(mouthPosition, restPosition, t);
+                can.localRotation = Quaternion.Slerp(mouthRotation, restRotation, t);
+                yield return null;
+            }
+            can.localPosition = restPosition;
+            can.localRotation = restRotation;
+            drinkVisual.SetActive(false);
+            drinkRoutine = null;
         }
 
         private IEnumerator ServerSmokeRoutine()

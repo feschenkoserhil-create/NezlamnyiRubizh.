@@ -135,7 +135,21 @@ async function saveProfiles() {
 }
 function defaultProfile() {
   return { credits: 500, ownedHair: 1, equippedHair: 0,
-    ownedVehiclePaints: 1, equippedVehiclePaint: 0 };
+    ownedVehiclePaints: 1, equippedVehiclePaint: 0,
+    ownedCamouflageSuits: 1, equippedCamouflageSuit: 0 };
+}
+function normalizeProfile(value) {
+  const defaults = defaultProfile();
+  const profile = { ...defaults, ...(value && typeof value === "object" ? value : {}) };
+  // Migrate profiles created before persistent ghillie/camouflage suit inventory.
+  if (!Number.isInteger(profile.ownedCamouflageSuits) ||
+      profile.ownedCamouflageSuits < 1 || profile.ownedCamouflageSuits > 15)
+    profile.ownedCamouflageSuits = 1;
+  if (!Number.isInteger(profile.equippedCamouflageSuit) ||
+      profile.equippedCamouflageSuit < 0 || profile.equippedCamouflageSuit > 3 ||
+      (profile.ownedCamouflageSuits & (1 << profile.equippedCamouflageSuit)) === 0)
+    profile.equippedCamouflageSuit = 0;
+  return profile;
 }
 function validProfile(value) {
   return value && Number.isSafeInteger(value.credits) && value.credits >= 0 && value.credits <= 999999 &&
@@ -145,7 +159,12 @@ function validProfile(value) {
     Number.isInteger(value.ownedVehiclePaints) && value.ownedVehiclePaints >= 1 && value.ownedVehiclePaints <= 31 &&
     Number.isInteger(value.equippedVehiclePaint) && value.equippedVehiclePaint >= 0 &&
     value.equippedVehiclePaint <= 4 &&
-    (value.ownedVehiclePaints & (1 << value.equippedVehiclePaint)) !== 0;
+    (value.ownedVehiclePaints & (1 << value.equippedVehiclePaint)) !== 0 &&
+    Number.isInteger(value.ownedCamouflageSuits) && value.ownedCamouflageSuits >= 1 &&
+    value.ownedCamouflageSuits <= 15 &&
+    Number.isInteger(value.equippedCamouflageSuit) && value.equippedCamouflageSuit >= 0 &&
+    value.equippedCamouflageSuit <= 3 &&
+    (value.ownedCamouflageSuits & (1 << value.equippedCamouflageSuit)) !== 0;
 }
 function bearerClaims(req) {
   const header = String(req.headers.authorization || "");
@@ -214,22 +233,32 @@ async function handle(req, res) {
     if (!claims) return json(res, 401, { error: "Valid account token required." });
     const profiles = await loadProfiles();
     if (req.method === "GET") {
-      if (!profiles[claims.sub]) {
-        profiles[claims.sub] = defaultProfile();
+      const previous = profiles[claims.sub];
+      const normalized = normalizeProfile(previous);
+      if (!previous || JSON.stringify(previous) !== JSON.stringify(normalized)) {
+        profiles[claims.sub] = normalized;
         await saveProfiles();
       }
-      return json(res, 200, { profile: profiles[claims.sub] });
+      return json(res, 200, { profile: normalized });
     }
     let body;
     try { body = JSON.parse(await readBody(req)); }
     catch { return json(res, 400, { error: "Invalid profile payload." }); }
-    if (!validProfile(body))
-      return json(res, 400, { error: "Profile fields are outside allowed ranges." });
-    profiles[claims.sub] = {
-      credits: body.credits, ownedHair: body.ownedHair, equippedHair: body.equippedHair,
-      ownedVehiclePaints: body.ownedVehiclePaints,
-      equippedVehiclePaint: body.equippedVehiclePaint
+    const previous = normalizeProfile(profiles[claims.sub]);
+    // Older game clients may omit the newer camouflage fields; preserve the
+    // server-stored inventory rather than wiping it during a legacy profile save.
+    const next = {
+      credits: body.credits ?? previous.credits,
+      ownedHair: body.ownedHair ?? previous.ownedHair,
+      equippedHair: body.equippedHair ?? previous.equippedHair,
+      ownedVehiclePaints: body.ownedVehiclePaints ?? previous.ownedVehiclePaints,
+      equippedVehiclePaint: body.equippedVehiclePaint ?? previous.equippedVehiclePaint,
+      ownedCamouflageSuits: body.ownedCamouflageSuits ?? previous.ownedCamouflageSuits,
+      equippedCamouflageSuit: body.equippedCamouflageSuit ?? previous.equippedCamouflageSuit
     };
+    if (!validProfile(next))
+      return json(res, 400, { error: "Profile fields are outside allowed ranges." });
+    profiles[claims.sub] = next;
     await saveProfiles();
     return json(res, 200, { ok: true });
   }

@@ -879,10 +879,11 @@ namespace NezlamnyiRubizh.Player
             {
                 int a = ring * (segments + 1) + i, b = a + 1;
                 int d = a + segments + 1, e = d + 1;
-                triangles.Add(a); triangles.Add(b); triangles.Add(d);
-                triangles.Add(b); triangles.Add(e); triangles.Add(d);
+                triangles.Add(a); triangles.Add(d); triangles.Add(b);
+                triangles.Add(b); triangles.Add(d); triangles.Add(e);
             }
             Mesh mesh = new Mesh();
+            mesh.name = "SHAPED_BALLISTIC_HELMET_SHELL";
             mesh.SetVertices(vertices);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();
@@ -905,17 +906,29 @@ namespace NezlamnyiRubizh.Player
                     vertices.Add(new Vector3(Mathf.Cos(a) * radius, y, Mathf.Sin(a) * radius));
                 }
             }
+            int stride = segments + 1;
             for (int i = 0; i < segments; i++)
             {
-                int a = i, b = i + 1, c = segments + 1 + i, d = c + 1;
-                int e = 2 * (segments + 1) + i, f = e + 1;
-                int g = 3 * (segments + 1) + i, h = g + 1;
-                triangles.Add(a); triangles.Add(c); triangles.Add(b); triangles.Add(b); triangles.Add(c); triangles.Add(d);
-                triangles.Add(e); triangles.Add(g); triangles.Add(f); triangles.Add(f); triangles.Add(g); triangles.Add(h);
-                triangles.Add(a); triangles.Add(e); triangles.Add(b); triangles.Add(b); triangles.Add(e); triangles.Add(f);
-                triangles.Add(c); triangles.Add(d); triangles.Add(g); triangles.Add(d); triangles.Add(h); triangles.Add(g);
+                int ot = i, otN = i + 1;
+                int ob = stride + i, obN = ob + 1;
+                int ib = 2 * stride + i, ibN = ib + 1;
+                int it = 3 * stride + i, itN = it + 1;
+
+                // Outside, inside, top and bottom surfaces have correct outward normals.
+                triangles.Add(ot); triangles.Add(otN); triangles.Add(ob);
+                triangles.Add(otN); triangles.Add(obN); triangles.Add(ob);
+
+                triangles.Add(ib); triangles.Add(it); triangles.Add(ibN);
+                triangles.Add(it); triangles.Add(itN); triangles.Add(ibN);
+
+                triangles.Add(ot); triangles.Add(it); triangles.Add(otN);
+                triangles.Add(it); triangles.Add(itN); triangles.Add(otN);
+
+                triangles.Add(ob); triangles.Add(obN); triangles.Add(ib);
+                triangles.Add(obN); triangles.Add(ibN); triangles.Add(ib);
             }
             Mesh mesh = new Mesh();
+            mesh.name = "TAILORED_FACTION_ARM_BAND";
             mesh.SetVertices(vertices);
             mesh.SetTriangles(triangles, 0);
             mesh.RecalculateNormals();

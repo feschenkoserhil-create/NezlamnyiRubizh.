@@ -20,9 +20,9 @@ using NezlamnyiRubizh.Accounts;
 namespace NezlamnyiRubizh.EditorTools
 {
     /// <summary>
-    /// Creates the first authored tactical-world scene from the existing runtime systems.
-    /// This deliberately does not invent a capsule soldier or pretend missing character
-    /// assets exist. A real network player prefab must still be assigned before play.
+    /// Generates the playable tactical-world scene and its network player prefab
+    /// from the project's imported, licensed 3D assets and runtime systems.
+    /// The generated prefab is assigned directly to NetworkManager before validation.
     /// </summary>
     public static class TacticalWorldSceneBootstrap
     {

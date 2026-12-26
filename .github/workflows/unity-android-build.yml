@@ -399,6 +399,9 @@ jobs:
           License policy: CC0 assets and CC BY assets with in-game attribution.
           Packs contain unique referenced assets; no filler files or duplicate padding.
           EOF
+          python3 UnityGame/Tools/GenerateResourceManifest.py --root . --output release/RESOURCE_PACK_MANIFEST.json
+          python3 -m json.tool release/RESOURCE_PACK_MANIFEST.json >/dev/null
+          test -s release/RESOURCE_PACK_MANIFEST.json
           test -s release/RESOURCE_PACK_MANIFEST.txt
           sha256sum release/NezlamnyiRubizh-ModelsPack.tar.gz release/NezlamnyiRubizh-TexturesPack.tar.gz release/NezlamnyiRubizh-AnimationsPack.tar.gz
           du -h release/NezlamnyiRubizh-ModelsPack.tar.gz release/NezlamnyiRubizh-TexturesPack.tar.gz release/NezlamnyiRubizh-AnimationsPack.tar.gz

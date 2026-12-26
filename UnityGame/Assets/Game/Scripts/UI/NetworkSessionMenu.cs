@@ -166,14 +166,21 @@ namespace NezlamnyiRubizh.UI
                 ServerListing server = availableServers[i];
                 if (server == null) continue;
                 float rowY = i * 38f;
+                bool joinable = !string.IsNullOrWhiteSpace(server.host) &&
+                    server.port > 0 && server.port <= 65535 &&
+                    server.players >= 0 && server.maxPlayers >= 2 &&
+                    server.players < server.maxPlayers;
                 string label = server.name + "  " + server.players + "/" + server.maxPlayers +
-                    "  •  " + server.region + "  •  " + server.host + ":" + server.port;
+                    "  •  " + server.region + "  •  " + server.host + ":" + server.port +
+                    (joinable ? "" : "  •  ЗАПОВНЕНИЙ / НЕДОСТУПНИЙ");
+                GUI.enabled = joinable;
                 if (GUI.Button(new Rect(0f, rowY, viewport.width - 22f, 34f), label))
                 {
                     serverAddress = server.host;
                     portText = server.port.ToString();
                     StartSession(false);
                 }
+                GUI.enabled = true;
             }
             GUI.EndScrollView();
         }

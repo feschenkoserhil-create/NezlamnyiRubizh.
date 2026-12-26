@@ -1,0 +1,78 @@
+import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const port = 18000 + Math.floor(Math.random() * 10000);
+const base = "http://127.0.0.1:" + port;
+const dataDir = mkdtempSync(join(tmpdir(), "nr-auth-test-"));
+const secret = "ci-only-test-secret-not-for-production-2026";
+const registrationKey = "ci-only-server-registration-key";
+const child = spawn(process.execPath, ["server.mjs"], {
+  cwd: new URL(".", import.meta.url),
+  env: { ...process.env, PORT: String(port), DATA_DIR: dataDir,
+    NR_AUTH_JWT_SECRET: secret, NR_SERVER_REGISTRATION_KEY: registrationKey },
+  stdio: "ignore"
+});
+
+async function waitForApi() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const response = await fetch(base + "/health");
+      if (response.ok) return await response.json();
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  throw new Error("Auth API did not become healthy");
+}
+async function post(path, body, headers = {}) {
+  return fetch(base + path, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body)
+  });
+}
+try {
+  const health = await waitForApi();
+  if (!health.ok || !health.providers.email || !health.providers.guest)
+    throw new Error("Health check did not report ready auth service");
+
+  const guestResponse = await post("/auth/guest", {});
+  const guest = await guestResponse.json();
+  if (!guestResponse.ok || !guest.token) throw new Error("Guest login failed");
+  const guestVerify = await post("/auth/verify", { token: guest.token });
+  if (!(await guestVerify.json()).valid) throw new Error("Guest token verification failed");
+
+  const email = "ci-" + Date.now() + "@example.test";
+  const password = "Correct-Horse-Battery-42";
+  const registerResponse = await post("/auth/register", { email, password });
+  const registered = await registerResponse.json();
+  if (registerResponse.status !== 201 || !registered.token)
+    throw new Error("Email registration failed: " + JSON.stringify(registered));
+  const loginResponse = await post("/auth/login", { email, password });
+  const loggedIn = await loginResponse.json();
+  if (!loginResponse.ok || !loggedIn.token) throw new Error("Email login failed");
+  const badLogin = await post("/auth/login", { email, password: "incorrect-password" });
+  if (badLogin.status !== 401) throw new Error("Invalid password was not rejected");
+
+  const heartbeat = await post("/servers/heartbeat", {
+    id: "ci-room-12345678", name: "CI test room", host: "203.0.113.10",
+    port: 7777, players: 1, maxPlayers: 100, map: "Test", region: "CI"
+  }, { "x-server-key": registrationKey });
+  if (!heartbeat.ok) throw new Error("Server heartbeat registration failed");
+  const listing = await fetch(base + "/servers").then(r => r.json());
+  if (!listing.servers || listing.servers.length !== 1 ||
+      listing.servers[0].id !== "ci-room-12345678")
+    throw new Error("Live room listing failed");
+  const rejectedHeartbeat = await post("/servers/heartbeat", {
+    id: "ci-room-87654321", host: "203.0.113.11", port: 7777,
+    players: 0, maxPlayers: 100
+  }, { "x-server-key": "wrong-key" });
+  if (rejectedHeartbeat.status !== 403) throw new Error("Unauthenticated server registration was accepted");
+
+  console.log("PASS: guest auth, persistent email registration/login, JWT verification and protected live-server discovery");
+} finally {
+  child.kill("SIGTERM");
+  await new Promise(resolve => setTimeout(resolve, 100));
+  rmSync(dataDir, { recursive: true, force: true });
+}

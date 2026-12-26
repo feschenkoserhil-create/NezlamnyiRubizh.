@@ -64,6 +64,7 @@ namespace NezlamnyiRubizh.Player
         }
 
         public event Action<byte> EquippedHairChanged;
+        public event Action ConsumableInventoryLoaded;
         public int Credits => credits.Value;
         public bool IsProfileLoaded => profileLoaded.Value;
         public event Action<byte> EquippedCamouflageSuitChanged;
@@ -123,6 +124,12 @@ namespace NezlamnyiRubizh.Player
             inventory.LoadInventoryServer(storedCigarettes, storedEnergyDrinks, storedRepairKits);
             SaveProfileServer();
             return true;
+        }
+
+        public void RestoreConsumableInventoryServer(NetworkConsumableSystem inventory)
+        {
+            if (!IsServer || !IsSpawned || !profileLoaded.Value || inventory == null) return;
+            inventory.LoadInventoryServer(storedCigarettes, storedEnergyDrinks, storedRepairKits);
         }
 
         public void SaveConsumableInventoryServer(int cigarettes, int energyDrinks, int repairKits)
@@ -263,6 +270,7 @@ namespace NezlamnyiRubizh.Player
                             if (inventory != null)
                                 inventory.LoadInventoryServer(storedCigarettes, storedEnergyDrinks, storedRepairKits);
                             profileLoaded.Value = true;
+                            ConsumableInventoryLoaded?.Invoke();
                             if (pendingCredits > 0)
                             {
                                 credits.Value = Mathf.Min(999999, credits.Value + pendingCredits);

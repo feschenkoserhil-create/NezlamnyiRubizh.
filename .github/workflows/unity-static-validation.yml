@@ -164,6 +164,14 @@ jobs:
               "AwardFactionCredits(CombatFaction.Occupier, 25)",
               "AwardFactionCredits(CombatFaction.ZSU, 250)",
           ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkThirdPersonInputRelay.cs", [
+              "SubmitInputRpc(move, sprint, lean, stance, yaw, pitch, ++nextInputSequence)",
+              "if (jump) SubmitJumpRpc();",
+              "[Rpc(SendTo.Server, RequireOwnership = true, Delivery = RpcDelivery.Unreliable)]",
+              "[Rpc(SendTo.Server, RequireOwnership = true, Delivery = RpcDelivery.Reliable)]",
+              "private void SubmitJumpRpc(RpcParams rpcParams = default)",
+              "motor.QueueJump();",
+          ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkAccountCosmetics.cs", [
               "public bool IsProfileLoaded => profileLoaded.Value;",
               "public bool TrySpendCreditsServer(int amount)",

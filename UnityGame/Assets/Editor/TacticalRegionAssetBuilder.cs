@@ -7,7 +7,7 @@ namespace NezlamnyiRubizh.World.Editor
 {
     /// <summary>
     /// Creates the initial, editable region data assets for the fictional tactical map.
-    /// Coordinates are local metres on the 2 km terrain foundation, not real-world GPS.
+    /// Coordinates are local metres on the expanded 4 km terrain, not real-world GPS.
     /// Re-running the command updates the same assets instead of making duplicates.
     /// </summary>
     public static class TacticalRegionAssetBuilder

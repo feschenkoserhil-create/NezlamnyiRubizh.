@@ -10,6 +10,7 @@ on:
       - 'services/auth/**'
       - 'deploy/**'
       - '.github/workflows/unity-static-validation.yml'
+      - '.github/workflows/unity-android-build.yml'
 
 permissions:
   contents: read

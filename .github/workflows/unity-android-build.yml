@@ -145,7 +145,6 @@ jobs:
           export -f download_hd_material
           # Four parallel downloads keep the full 4K library inside the 60-minute
           printf '%s\n' "${HD_MATERIALS[@]}" | xargs -r -P 4 -I '{}' bash -c 'download_hd_material "$@"' _ '{}'
-          printf '%s\\n' "${HD_MATERIALS[@]}" | xargs -r -P 4 -I '{}' bash -c 'download_hd_material "$@"' _ '{}'
           HD_BYTES="$(du -sb "$HD_TEXTURES" | cut -f1)"
           HD_MATERIAL_COUNT="$(find "$HD_TEXTURES" -mindepth 1 -maxdepth 1 -type d | wc -l)"
           echo "HD world materials unpacked: $HD_BYTES bytes across $HD_MATERIAL_COUNT verified material sets"

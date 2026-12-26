@@ -385,6 +385,8 @@ jobs:
               "target.Value.NetworkShow(viewerId)",
               "visibilityRadius * visibilityRadius",
               "visibleTargetsByViewer",
+              "knownTargetsByViewer",
+              "NGO automatically spawns a newly joined player",
               "manager.IsServer",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [

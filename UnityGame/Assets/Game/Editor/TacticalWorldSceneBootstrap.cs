@@ -59,6 +59,18 @@ namespace NezlamnyiRubizh.EditorTools
         {
             // Set the Android player default before the first frame/splash screen;
             // the runtime bootstrap also locks orientation once the app starts.
+            PlayerSettings.productName = "НЕЗЛАМНИЙ РУБІЖ";
+            PlayerSettings.companyName = "Незламний рубіж";
+            PlayerSettings.SetApplicationIdentifier(
+                NamedBuildTarget.Android, "ua.nezlamnyi.rubizh");
+            PlayerSettings.SetScriptingBackend(
+                NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
+            PlayerSettings.Android.forceInternetPermission = true;
+            PlayerSettings.Android.forceSDCardPermission = false;
+
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;

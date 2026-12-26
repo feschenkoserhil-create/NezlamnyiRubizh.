@@ -9,7 +9,7 @@ The Android scene now has a sign-in gate with:
 - Android deep-link return to the game using nezlamnyirubizh://auth.
 - Short-lived HMAC-signed account tokens stored locally by the client.
 
-The auth API lives in services/auth/server.mjs. It uses Node.js built-in modules and has no paid SDK dependency. It validates the provider callback on the server and signs a game JWT. Provider secrets never belong in the APK.
+The auth API lives in services/auth/server.mjs. It uses Node.js built-in modules and has no paid SDK dependency. It supports persistent email/password accounts (salted scrypt hashes), guest accounts, Google OAuth and Facebook Login. It validates provider callbacks on the server and signs a 12-hour game JWT. Email verification and password reset are not implemented yet. Provider secrets never belong in the APK.
 
 ## Deploy the auth service
 

@@ -47,6 +47,9 @@ namespace NezlamnyiRubizh.World
         [ContextMenu("Generate terrain")]
         public void Generate()
         {
+            // Keep serialized scene overrides inside the supported mesh budget.
+            worldSize = Mathf.Max(128, worldSize);
+            resolution = Mathf.Clamp(resolution, 64, 512);
             int side = resolution + 1;
             var vertices = new Vector3[side * side];
             var colors = new Color[vertices.Length];

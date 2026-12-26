@@ -186,9 +186,12 @@ namespace NezlamnyiRubizh.EditorTools
 
                 instance.name = placement.Name;
                 instance.transform.SetParent(root.transform, false);
-                float height = terrain.SampleHeight(placement.X, placement.Z);
+                Vector2 mapOffset = GetMapOffset(placement.Name);
+                float mapX = placement.X + mapOffset.x;
+                float mapZ = placement.Z + mapOffset.y;
+                float height = terrain.SampleHeight(mapX, mapZ);
                 instance.transform.position = terrain.transform.TransformPoint(
-                    new Vector3(placement.X, height, placement.Z));
+                    new Vector3(mapX, height, mapZ));
                 instance.transform.rotation = terrain.transform.rotation *
                     Quaternion.Euler(0f, placement.Yaw, 0f);
 
@@ -254,6 +257,27 @@ namespace NezlamnyiRubizh.EditorTools
                 " CC0 building models with LOD1/LOD2 and placed " + Placements.Length +
                 " city/industrial buildings with " + colliderCount +
                 " mesh colliders and distance-based LODGroups.");
+        }
+
+        private static Vector2 GetMapOffset(string placementName)
+        {
+            // Imported landmark buildings move with their matching settlement districts.
+            if (placementName.StartsWith("KYIV_")) return new Vector2(20f, 680f);
+            if (placementName.StartsWith("ZAPORIZHZHIA_")) return new Vector2(130f, -340f);
+            if (placementName.StartsWith("KHARKIV_")) return new Vector2(550f, 530f);
+            if (placementName.StartsWith("DNIPRO_")) return new Vector2(-260f, -20f);
+            if (placementName.StartsWith("LVIV_")) return new Vector2(-680f, -70f);
+            if (placementName.StartsWith("HULIAIPOLE_")) return new Vector2(410f, -560f);
+            if (placementName.StartsWith("BERDIANSK_")) return new Vector2(580f, -760f);
+            if (placementName.StartsWith("DONETSK_")) return new Vector2(720f, -230f);
+            if (placementName.StartsWith("LUHANSK_")) return new Vector2(850f, 290f);
+
+            // Four fictional occupier regions form a separated eastern border belt.
+            if (placementName.StartsWith("OCCUPIER_REGION_1_")) return new Vector2(1090f, 725f);
+            if (placementName.StartsWith("OCCUPIER_REGION_2_")) return new Vector2(930f, -445f);
+            if (placementName.StartsWith("OCCUPIER_REGION_3_")) return new Vector2(960f, -250f);
+            if (placementName.StartsWith("OCCUPIER_REGION_4_")) return new Vector2(1100f, -740f);
+            return Vector2.zero;
         }
 
         private static void BuildWalkableInterior(Transform parent, float centerX, float floorY,

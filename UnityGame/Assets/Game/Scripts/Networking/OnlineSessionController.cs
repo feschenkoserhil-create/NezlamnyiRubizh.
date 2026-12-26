@@ -92,11 +92,11 @@ namespace NezlamnyiRubizh.Networking
             response.Approved = false;
             response.CreatePlayerObject = false;
             response.Pending = true;
-            StartCoroutine(VerifyAndApprove(token, response));
+            StartCoroutine(VerifyAndApprove(token, response, request.ClientNetworkId));
         }
 
         private IEnumerator VerifyAndApprove(string token,
-            NetworkManager.ConnectionApprovalResponse response)
+            NetworkManager.ConnectionApprovalResponse response, ulong clientNetworkId)
         {
             string api = AccountAuthController.ServiceUrl.TrimEnd('/');
             string json = JsonUtility.ToJson(new TokenVerificationRequest { token = token });
@@ -119,7 +119,7 @@ namespace NezlamnyiRubizh.Networking
                 int connected = manager != null ? manager.ConnectedClientsIds.Count : maxPlayers;
                 int pending = manager != null ? manager.PendingClients.Count : maxPlayers;
                 bool requestAlreadyPending = manager != null &&
-                    manager.PendingClients.ContainsKey(response.ClientNetworkId);
+                    manager.PendingClients.ContainsKey(clientNetworkId);
                 int pendingIncludingRequest = pending + (requestAlreadyPending ? 0 : 1);
                 bool authenticated = result != null && result.valid &&
                     !string.IsNullOrWhiteSpace(result.userId);

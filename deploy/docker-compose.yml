@@ -27,6 +27,7 @@ services:
       NR_SERVER_REGISTRATION_KEY: ${NR_SERVER_REGISTRATION_KEY}
       NR_SERVER_PUBLIC_ADDRESS: ${NR_SERVER_PUBLIC_ADDRESS}
       NR_SERVER_ID: "nr-ukraine-01"
+      NR_SERVER_PUBLIC_PORT: "7777"
       NR_SERVER_NAME: "Незламний рубіж — Сервер 1"
       NR_SERVER_REGION: "EU"
     ports:
@@ -43,6 +44,7 @@ services:
       NR_SERVER_REGISTRATION_KEY: ${NR_SERVER_REGISTRATION_KEY}
       NR_SERVER_PUBLIC_ADDRESS: ${NR_SERVER_PUBLIC_ADDRESS}
       NR_SERVER_ID: "nr-ukraine-02"
+      NR_SERVER_PUBLIC_PORT: "7778"
       NR_SERVER_NAME: "Незламний рубіж — Сервер 2"
       NR_SERVER_REGION: "EU"
     ports:
@@ -59,6 +61,7 @@ services:
       NR_SERVER_REGISTRATION_KEY: ${NR_SERVER_REGISTRATION_KEY}
       NR_SERVER_PUBLIC_ADDRESS: ${NR_SERVER_PUBLIC_ADDRESS}
       NR_SERVER_ID: "nr-ukraine-03"
+      NR_SERVER_PUBLIC_PORT: "7779"
       NR_SERVER_NAME: "Незламний рубіж — Сервер 3"
       NR_SERVER_REGION: "EU"
     ports:

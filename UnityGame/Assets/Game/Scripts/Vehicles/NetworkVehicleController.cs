@@ -2,6 +2,7 @@ using Unity.Netcode;
 using UnityEngine;
 using NezlamnyiRubizh.Player;
 using NezlamnyiRubizh.Combat;
+using NezlamnyiRubizh.Items;
 
 namespace NezlamnyiRubizh.Vehicles
 {
@@ -126,6 +127,35 @@ namespace NezlamnyiRubizh.Vehicles
         public void RequestHorn()
         {
             if (IsLocalDriver) RequestHornRpc();
+        }
+
+        public void RequestRepair()
+        {
+            if (IsSpawned && IsClient) RequestRepairRpc();
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = false)]
+        private void RequestRepairRpc(RpcParams rpcParams = default)
+        {
+            ulong sender = rpcParams.Receive.SenderClientId;
+            if (!IsServer || IsOccupied ||
+                !NetworkManager.ConnectedClients.TryGetValue(sender, out NetworkClient client) ||
+                client.PlayerObject == null || !client.PlayerObject.IsSpawned) return;
+
+            float distanceSquared =
+                (client.PlayerObject.transform.position - transform.position).sqrMagnitude;
+            if (distanceSquared > 4f * 4f) return;
+
+            CombatHealth playerHealth = client.PlayerObject.GetComponent<CombatHealth>();
+            if (playerHealth != null && playerHealth.IsDead) return;
+            NetworkVehicleHealth vehicleHealth = GetComponent<NetworkVehicleHealth>();
+            NetworkConsumableSystem supplies = client.PlayerObject.GetComponent<NetworkConsumableSystem>();
+            if (vehicleHealth == null || supplies == null ||
+                vehicleHealth.CurrentHealth >= vehicleHealth.MaximumHealth) return;
+
+            // Consume only after every server-side validation succeeds.
+            if (!supplies.TryConsumeRepairKitServer()) return;
+            vehicleHealth.ServerRepair(400f);
         }
 
         private void Update()

@@ -297,21 +297,21 @@ jobs:
               "nextServerRefreshTime = Time.unscaledTime + 30f",
               "Array.Sort(availableServers",
               "server.players < server.maxPlayers",
-              "[SerializeField, Range(2, 78)] private int maxPlayers = 60",
-              'private string capacityText = "60";',
-              '"ГРАВЦІ 2–78"',
-              "requestedCapacity > 78",
-              "Кількість гравців має бути від 2 до 78.",
+              "[SerializeField, Range(2, 100)] private int maxPlayers = 100",
+              'private string capacityText = "100";',
+              '"ГРАВЦІ 2–100"',
+              "requestedCapacity > 100",
+              "Кількість гравців має бути від 2 до 100.",
               "ЗАПОВНЕНИЙ / НЕДОСТУПНИЙ",
               'api.TrimEnd(\'/\') + "/servers"',
           ])
           require(".github/workflows/unity-android-build.yml", [
               '--max-clients=${2:-60}',
               "Start: ./run-server.sh 7777 60",
-              "second is max clients (2-78, default 60).",
+              "second is max clients (2-100, default 100).",
           ])
           require("services/auth/server.mjs", [
-              "maxPlayers > 78",
+              "maxPlayers > 100",
               'url.pathname === "/profile"',
               "async function loadProfiles()",
               "async function saveProfiles()",
@@ -320,16 +320,16 @@ jobs:
           require("services/auth/smoke-test.mjs", [
               "persistent account profiles",
               "rejectedClientWrite.status !== 403",
-              "maxPlayers: 78",
-              "listing.servers[0].maxPlayers !== 78",
-              "maxPlayers: 79",
+              "maxPlayers: 100",
+              "listing.servers[0].maxPlayers !== 100",
+              "maxPlayers: 101",
               "rejectedOversizeRoom.status !== 400",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
               "AccountSessionTokenRegistry.Set(clientNetworkId, token)",
               "AccountSessionTokenRegistry.Remove(clientId)",
               "[SerializeField, Range(2, 78)] private int maxPlayers = 60",
-              "Mathf.Clamp(requestedMaxPlayers, 2, 78)",
+              "Mathf.Clamp(requestedMaxPlayers, 2, 100)",
               "manager.PendingClients.ContainsKey(clientNetworkId)",
               "request.ClientNetworkId",
               "capacityAvailable = connected + pendingIncludingRequest <= maxPlayers",
@@ -341,8 +341,8 @@ jobs:
               "profileLoaded.Value",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/DedicatedServerAutoStart.cs", [
-              "requestedMaxPlayers = 60",
-              "Mathf.Clamp(parsedMax, 2, 78)",
+              "requestedMaxPlayers = 100",
+              "Mathf.Clamp(parsedMax, 2, 100)",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs", [
               "sectorsForMajority = 13",
@@ -543,8 +543,8 @@ jobs:
               '"7777:7777/udp"',
               '"7778:7777/udp"',
               '"7779:7777/udp"',
-              'command: ["7777", "60"]',
-              'command: ["7777", "78"]',
+              'command: ["7777", "100"]',
+              'command: ["7777", "100"]',
               'NR_SERVER_PUBLIC_PORT: "7777"',
               'NR_SERVER_PUBLIC_PORT: "7778"',
               'NR_SERVER_PUBLIC_PORT: "7779"',
@@ -559,7 +559,7 @@ jobs:
           ])
           require("deploy/README.md", [
               "three independent rooms with per-room human connection caps",
-              "up to 198 human player slots (60 + 60 + 78)",
+              "up to 300 configured human player slots (100 + 100 + 100)",
           ])
           require("UnityGame/Assets/Game/Scripts/Platform/MobileLandscapeOrientationLock.cs", [
               "Screen.autorotateToPortrait = false;",
@@ -575,7 +575,7 @@ jobs:
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
               "Expected exactly 16 networked sector capture points.",
               "drivableVehicleCount != 22",
-              "onlineSession.MaxPlayers != 60",
+              "onlineSession.MaxPlayers != 100",
               "Android movement joystick is missing.",
               "Android right-side camera look area is missing.",
               "Android soldier action buttons are missing.",
@@ -771,7 +771,7 @@ jobs:
               "a19b7458a593598211c95ec46ef4eb4b6d1f94d7",
               "CC0 public domain",
           ])
-          print("PASS: ZSU default, 60/60/78-player server fleet, 4 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, Android helicopter touch flight controls, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–27 GB resource-pack ceiling are guarded.")
+          print("PASS: ZSU default, 100/100/100-player configured server fleet, 4 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, Android helicopter touch flight controls, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–27 GB resource-pack ceiling are guarded.")
           PY
 
       - name: State build boundary

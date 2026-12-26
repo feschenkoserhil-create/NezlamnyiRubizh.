@@ -16,7 +16,6 @@ namespace NezlamnyiRubizh.AI
         [SerializeField] private Transform[] occupierSpawnPoints = new Transform[3];
         [SerializeField, Range(1, 12)] private int soldiersPerFaction = 4;
         [SerializeField, Min(1f)] private float spawnRadius = 14f;
-        [SerializeField, Min(0f)] private float spawnInterval = 0.12f;
 
         public override void OnNetworkSpawn()
         {

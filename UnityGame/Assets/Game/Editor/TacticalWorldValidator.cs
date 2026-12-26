@@ -541,6 +541,34 @@ namespace NezlamnyiRubizh.EditorTools
                 if (GameObject.Find(settlement) == null)
                     errors.Add("Expanded-world rural settlement is missing: " + settlement);
 
+            GameObject environmentRoot = GameObject.Find("TACTICAL FORESTS AND COVER");
+            if (environmentRoot == null)
+            {
+                errors.Add("Tactical forest and cover environment is missing.");
+            }
+            else
+            {
+                int treeCount = 0;
+                int brushCount = 0;
+                int rockCount = 0;
+                for (int i = 0; i < environmentRoot.transform.childCount; i++)
+                {
+                    string childName = environmentRoot.transform.GetChild(i).name;
+                    if (childName.StartsWith("IMPORTED_TREE_") || childName.StartsWith("PINE_TREE_"))
+                        treeCount++;
+                    else if (childName.StartsWith("FIELD_BRUSH_"))
+                        brushCount++;
+                    else if (childName.StartsWith("ROCK_OUTCROP_"))
+                        rockCount++;
+                }
+                if (treeCount < 800)
+                    errors.Add("Expanded 4 km battlefield requires at least 800 forest trees; found " + treeCount + ".");
+                if (brushCount < 500)
+                    errors.Add("Expanded battlefield requires at least 500 field brush clusters; found " + brushCount + ".");
+                if (rockCount < 90)
+                    errors.Add("Expanded battlefield requires at least 90 rock outcrops; found " + rockCount + ".");
+            }
+
             if (Object.FindFirstObjectByType<NetworkSquadRoster>() == null)
                 errors.Add("NetworkSquadRoster scene object is missing.");
             if (Object.FindFirstObjectByType<NetworkMatchDirector>() == null)

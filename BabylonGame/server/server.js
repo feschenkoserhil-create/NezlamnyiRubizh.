@@ -114,7 +114,7 @@ function moveBotToward(bot,targetX,targetZ,distance){
 function tickBots(now){
  for(const bot of bots){
   if(!bot.alive){
-   if(now>=bot.respawnAt){bot.health=100;bot.alive=true;const spawn=findSpawnPosition(bot.faction,bot.id);bot.x=spawn.x;bot.z=spawn.z;bot.ammo=30;bot.reserveAmmo=90;bot.pathSide=undefined;bot.stuckTicks=0;}
+   if(now>=bot.respawnAt){bot.health=100;bot.alive=true;const spawn=findSpawnPosition(bot.faction,bot.id);bot.x=spawn.x;bot.z=spawn.z;const magazine=weapons[bot.weapon]?.magazine??30;bot.ammo=magazine;bot.reserveAmmo=magazine*3;bot.ammoByWeapon[bot.weapon]=bot.ammo;bot.reserveByWeapon[bot.weapon]=bot.reserveAmmo;bot.lastSupport=0;bot.pathSide=undefined;bot.stuckTicks=0;}
    continue;
   }
   if(bot.role==="medic"&&now-(bot.lastSupport||0)>=12000){

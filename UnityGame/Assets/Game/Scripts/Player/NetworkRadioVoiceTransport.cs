@@ -44,6 +44,9 @@ namespace NezlamnyiRubizh.Player
         private int playbackWritePosition;
         private int playbackCount;
         private uint packetSequence;
+        private uint lastServerSequence;
+        private bool hasServerSequence;
+        private float nextServerVoicePacketAt;
         private bool microphoneReady;
 
         public override void OnNetworkSpawn()
@@ -184,8 +187,18 @@ namespace NezlamnyiRubizh.Player
             if (!IsServer || rpcParams.Receive.SenderClientId != OwnerClientId ||
                 transmitter == null || !transmitter.IsTransmitting ||
                 (health != null && health.IsDead) ||
-                pcm16 == null || pcm16.Length != BytesPerPacket)
+                pcm16 == null || pcm16.Length != BytesPerPacket ||
+                Time.unscaledTime < nextServerVoicePacketAt)
                 return;
+
+            // Enforce the expected 20 ms cadence on the authoritative server.
+            // This prevents a modified client from flooding every squad member.
+            nextServerVoicePacketAt = Time.unscaledTime + 0.018f;
+            if (hasServerSequence &&
+                unchecked((int)(sequence - lastServerSequence)) <= 0)
+                return;
+            lastServerSequence = sequence;
+            hasServerSequence = true;
 
             if (!TryGetSquadMembership(OwnerClientId, out byte transmittingFaction,
                 out byte transmittingSquad))

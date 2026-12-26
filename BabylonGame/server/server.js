@@ -142,7 +142,7 @@ function tickBots(now){
    if(wounded){
     const distance=Math.hypot(wounded.x-bot.x,wounded.z-bot.z);
     if(distance<=9&&!shotPathBlocked(bot.x,bot.z,wounded.x,wounded.z,.4)&&now-(bot.lastSupport||0)>=12000){wounded.health=Math.min(100,wounded.health+35);bot.lastSupport=now;wounded.lastBotHeal=now;const woundedSocket=[...clients.entries()].find(([,p])=>p===wounded)?.[0];if(woundedSocket)send(woundedSocket,{type:"combat",health:wounded.health,ammo:wounded.ammo,reserveAmmo:wounded.reserveAmmo,kills:wounded.kills,healed:true});}
-    else if(distance>9)supportTarget={x:wounded.x,z:wounded.z};
+    else if(distance>9||shotPathBlocked(bot.x,bot.z,wounded.x,wounded.z,.4))supportTarget={x:wounded.x,z:wounded.z};
    }
   }
   if(bot.role==="engineer"){
@@ -150,7 +150,7 @@ function tickBots(now){
    if(damaged){
     const distance=Math.hypot(damaged.x-bot.x,damaged.z-bot.z);
     if(distance<=10&&!shotPathBlocked(bot.x,bot.z,damaged.x,damaged.z,.5,damaged.id)&&now-(bot.lastSupport||0)>=18000){damaged.health=Math.min(damaged.maxHealth,damaged.health+90);damaged.parts??={engine:100,mobility:100,steering:100};for(const part of Object.keys(damaged.parts))damaged.parts[part]=Math.min(100,damaged.parts[part]+25);damaged.lastBotRepair=now;bot.lastSupport=now;}
-    else if(distance>10)supportTarget={x:damaged.x,z:damaged.z};
+    else if(distance>10||shotPathBlocked(bot.x,bot.z,damaged.x,damaged.z,.5,damaged.id))supportTarget={x:damaged.x,z:damaged.z};
    }
   }
   const squadmates=allPlayers().filter(p=>p.isBot&&p.alive&&p.faction===bot.faction&&p.squad===bot.squad);

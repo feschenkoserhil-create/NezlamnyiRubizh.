@@ -6,7 +6,7 @@ namespace NezlamnyiRubizh.Player
 {
     public enum WeaponTouchAction : byte { Fire, Reload }
 
-    /// <summary>Mobile fire/reload button. Fire is continuous while pressed; reload triggers once on release.</summary>
+    /// <summary>Mobile fire/reload button. Fire is continuous while pressed; reload triggers once on click.</summary>
     public sealed class TouchWeaponButton : MonoBehaviour,
         IPointerDownHandler, IPointerUpHandler, IPointerClickHandler, IPointerExitHandler
     {
@@ -19,24 +19,31 @@ namespace NezlamnyiRubizh.Player
 
         private void ResolveWeaponInput()
         {
-            if (weaponInput != null && weaponInput.isActiveAndEnabled && weaponInput.IsLocalOwner) return;
+            // A respawn replaces the owned network player and its weapon bridge.
+            // Do not retain a bridge belonging to a despawned/non-owned player.
+            if (weaponInput != null && weaponInput.isActiveAndEnabled && weaponInput.IsLocalOwner)
+                return;
+
+            weaponInput = null;
             WeaponInputBridge[] bridges = FindObjectsByType<WeaponInputBridge>(FindObjectsSortMode.None);
             foreach (WeaponInputBridge bridge in bridges)
             {
-                if (bridge != null && bridge.IsLocalOwner)
+                if (bridge != null && bridge.isActiveAndEnabled && bridge.IsLocalOwner)
                 {
                     weaponInput = bridge;
                     return;
                 }
             }
-            weaponInput = null;
         }
 
         public void OnPointerDown(PointerEventData eventData)
         {
-            if (pressed) return;
+            if (eventData == null || eventData.button != PointerEventData.InputButton.Left ||
+                pressed || action != WeaponTouchAction.Fire)
+                return;
+
             ResolveWeaponInput();
-            if (action != WeaponTouchAction.Fire || weaponInput == null) return;
+            if (weaponInput == null) return;
             pressed = true;
             activePointerId = eventData.pointerId;
             weaponInput.SetFire(true);
@@ -44,12 +51,14 @@ namespace NezlamnyiRubizh.Player
 
         public void OnPointerUp(PointerEventData eventData)
         {
-            if (eventData.pointerId == activePointerId) ReleaseFire();
+            if (eventData != null && eventData.pointerId == activePointerId)
+                ReleaseFire();
         }
 
         public void OnPointerExit(PointerEventData eventData)
         {
-            if (eventData.pointerId == activePointerId) ReleaseFire();
+            if (eventData != null && eventData.pointerId == activePointerId)
+                ReleaseFire();
         }
 
         private void ReleaseFire()
@@ -57,7 +66,9 @@ namespace NezlamnyiRubizh.Player
             if (!pressed) return;
             pressed = false;
             activePointerId = int.MinValue;
-            if (weaponInput != null) weaponInput.SetFire(false);
+            if (weaponInput != null && weaponInput.isActiveAndEnabled && weaponInput.IsLocalOwner)
+                weaponInput.SetFire(false);
+            weaponInput = null;
         }
 
         private void OnApplicationFocus(bool hasFocus)
@@ -72,9 +83,12 @@ namespace NezlamnyiRubizh.Player
 
         public void OnPointerClick(PointerEventData eventData)
         {
-            if (action != WeaponTouchAction.Reload) return;
+            if (eventData == null || eventData.button != PointerEventData.InputButton.Left ||
+                action != WeaponTouchAction.Reload)
+                return;
+
             ResolveWeaponInput();
-            weaponInput?.Reload();
+            if (weaponInput != null) weaponInput.Reload();
         }
 
         private void OnDisable() => ReleaseFire();

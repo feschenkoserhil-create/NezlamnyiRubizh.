@@ -156,6 +156,11 @@ jobs:
               "This is a real-player-only online battlefield.",
               "Do not create AI soldiers to impersonate connected users",
           ])
+          require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
+              "manager.NetworkConfig.MaxConnectedClients = maxPlayers;",
+              "int connected = manager.ConnectedClientsIds.Count;",
+              "int pending = manager.PendingClients.Count",
+          ])
           require("UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs", [
               "Only authenticated, connected NGO clients are real match participants.",
               "manager.ConnectedClientsIds.Count == 0",

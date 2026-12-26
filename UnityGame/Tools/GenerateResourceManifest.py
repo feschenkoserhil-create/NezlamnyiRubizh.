@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import tempfile
 from pathlib import Path
 
 PACKS = (
@@ -48,11 +49,32 @@ def describe_pack(root: Path, pack_id: str, archive_name: str, source: Path) -> 
     }
 
 
+def self_test() -> None:
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        (root / "release").mkdir()
+        for pack_id, archive_name, source in PACKS:
+            source_dir = root / source
+            source_dir.mkdir(parents=True)
+            (source_dir / "fixture.bin").write_bytes(pack_id.encode("utf-8"))
+            (root / "release" / archive_name).write_bytes((pack_id + "-archive").encode("utf-8"))
+        packs = [describe_pack(root, *entry) for entry in PACKS]
+        assert len(packs) == 3
+        assert all(pack["source_file_count"] == 1 for pack in packs)
+        assert all(len(pack["sha256"]) == 64 for pack in packs)
+        assert len({pack["id"] for pack in packs}) == 3
+    print("PASS: resource manifest inventory, byte counts and SHA-256 self-test")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--output", type=Path, default=Path("release/RESOURCE_PACK_MANIFEST.json"))
     args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        return
     root = args.root.resolve()
     packs = [describe_pack(root, *entry) for entry in PACKS]
     total_archive_bytes = sum(pack["archive_bytes"] for pack in packs)

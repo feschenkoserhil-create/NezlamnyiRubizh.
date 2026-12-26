@@ -942,6 +942,11 @@ namespace NezlamnyiRubizh.EditorTools
                 errors.Add("Expected exactly one shared network day/night controller.");
             if (Object.FindObjectsByType<NetworkWeatherController>(FindObjectsSortMode.None).Length != 1)
                 errors.Add("Expected exactly one shared deterministic weather controller.");
+            if (Object.FindObjectsByType<WorldAmbienceAudio>(FindObjectsSortMode.None).Length != 1)
+                errors.Add("Generated world must contain exactly one day/night and weather ambience audio controller.");
+            foreach (string ambience in new[] { "Forest", "Night", "CityNight", "Rain", "RainRoof", "Wind" })
+                if (Resources.Load<AudioClip>("Ambience/" + ambience) == null)
+                    errors.Add("Required CC0 world ambience audio is missing: Ambience/" + ambience);
 
             GameObject environment = GameObject.Find("TACTICAL FORESTS AND COVER");
             if (environment == null)

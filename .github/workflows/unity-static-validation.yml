@@ -173,6 +173,11 @@ jobs:
               "main_rotor_blades",
               "tail_rotor_blades",
               "DETAILED_CC0_HELICOPTER_MODEL",
+              "LightHelicopter_LOD1.glb",
+              "OPTIMIZED_CC0_HELICOPTER_LOD1",
+              "new LOD(0.18f, highDetailRenderers)",
+              "new LOD(0.035f, lowDetailRenderers)",
+              "lodGroup.RecalculateBounds();",
           ])
           helicopter_builder = Path("UnityGame/Assets/Game/Editor/NetworkHelicopterPrefabBuilder.cs").read_text(encoding="utf-8")
           if "GameObject.CreatePrimitive" in helicopter_builder:

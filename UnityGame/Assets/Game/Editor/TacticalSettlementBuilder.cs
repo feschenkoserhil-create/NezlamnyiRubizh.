@@ -258,9 +258,29 @@ namespace NezlamnyiRubizh.EditorTools
                     importer.anisoLevel = 8;
                     changed = true;
                 }
+                // Keep the 4K source maps for desktop-quality authoring, but ship
+                // a mobile-specific Android override. ASTC 6x6 at 2K cuts texture
+                // memory and APK payload dramatically versus uncompressed 4K RGBA.
                 if (importer.maxTextureSize != 4096)
                 {
                     importer.maxTextureSize = 4096;
+                    changed = true;
+                }
+
+                TextureImporterPlatformSettings androidSettings =
+                    importer.GetPlatformTextureSettings("Android");
+                if (!androidSettings.overridden ||
+                    androidSettings.maxTextureSize != 2048 ||
+                    androidSettings.format != TextureImporterFormat.ASTC_6x6 ||
+                    androidSettings.compressionQuality != 50)
+                {
+                    androidSettings.name = "Android";
+                    androidSettings.overridden = true;
+                    androidSettings.maxTextureSize = 2048;
+                    androidSettings.format = TextureImporterFormat.ASTC_6x6;
+                    androidSettings.compressionQuality = 50;
+                    androidSettings.crunchedCompression = false;
+                    importer.SetPlatformTextureSettings(androidSettings);
                     changed = true;
                 }
                 if (changed) importer.SaveAndReimport();

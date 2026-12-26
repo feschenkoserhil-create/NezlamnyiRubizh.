@@ -60,6 +60,9 @@ namespace NezlamnyiRubizh.World
             currentFogDensity = clearFogDensity;
             currentFogColor = clearFog;
             currentParticleColor = new Color(0.72f, 0.82f, 0.95f, 0.58f);
+            transitionFromFogDensity = currentFogDensity;
+            transitionFromFogColor = currentFogColor;
+            transitionFromParticleColor = currentParticleColor;
             worldTime = FindFirstObjectByType<NetworkWorldTimeController>();
             currentWeather = WorldWeather.Clear;
             previousWeather = WorldWeather.Clear;

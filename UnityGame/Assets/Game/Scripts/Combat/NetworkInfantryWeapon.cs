@@ -353,6 +353,20 @@ namespace NezlamnyiRubizh.Combat
             return true;
         }
 
+        /// <summary>
+        /// Starts a reload for server-owned AI. This is deliberately separate from
+        /// the owner-only player RPC so NPCs use the same authoritative ammo routine.
+        /// </summary>
+        public bool ServerRequestReload()
+        {
+            if (!IsServer || !IsSpawned || reloading.Value ||
+                magazine.Value >= GetMagazineCapacity(SelectedWeapon) || reserve.Value <= 0 ||
+                (ownerHealth != null && ownerHealth.IsDead) || reloadRoutine != null)
+                return false;
+            reloadRoutine = StartCoroutine(ServerReloadRoutine());
+            return true;
+        }
+
         [Rpc(SendTo.Server, RequireOwnership = true)]
         private void ReloadRequestRpc(RpcParams rpcParams = default)
         {

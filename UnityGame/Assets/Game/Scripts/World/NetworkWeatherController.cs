@@ -44,6 +44,11 @@ namespace NezlamnyiRubizh.World
         private float currentWind;
         private float currentPrecipitation;
         private Color currentParticleColor;
+        private float transitionFromFogDensity;
+        private Color transitionFromFogColor;
+        private float transitionFromWind;
+        private float transitionFromPrecipitation;
+        private Color transitionFromParticleColor;
         private double nextLightningAt;
         private double lightningEndsAt;
         private long lightningWindow = long.MinValue;
@@ -92,6 +97,11 @@ namespace NezlamnyiRubizh.World
                 previousWeather = currentWeather;
                 currentWeather = target;
                 transitionStartedAt = (float)sharedTime;
+                transitionFromFogDensity = currentFogDensity;
+                transitionFromFogColor = currentFogColor;
+                transitionFromWind = currentWind;
+                transitionFromPrecipitation = currentPrecipitation;
+                transitionFromParticleColor = currentParticleColor;
             }
 
             float blend = transitionSeconds <= 0f
@@ -127,17 +137,13 @@ namespace NezlamnyiRubizh.World
             GetWeatherTargets(weather, out float targetFog, out Color targetFogColor,
                 out float targetWind, out float targetPrecipitation, out Color targetParticleColor);
 
-            // Start values are captured when the weather changes, so transitions
-            // are smooth even when two consecutive windows have very different weather.
-            if (blend <= 0.001f)
-                GetWeatherTargets(previousWeather, out currentFogDensity, out currentFogColor,
-                    out currentWind, out currentPrecipitation, out currentParticleColor);
-
-            currentFogDensity = Mathf.Lerp(currentFogDensity, targetFog, blend);
-            currentFogColor = Color.Lerp(currentFogColor, targetFogColor, blend);
-            currentWind = Mathf.Lerp(currentWind, targetWind, blend);
-            currentPrecipitation = Mathf.Lerp(currentPrecipitation, targetPrecipitation, blend);
-            currentParticleColor = Color.Lerp(currentParticleColor, targetParticleColor, blend);
+            // Interpolate from one captured snapshot. Repeatedly lerping the already
+            // interpolated value makes the transition finish much earlier than configured.
+            currentFogDensity = Mathf.Lerp(transitionFromFogDensity, targetFog, blend);
+            currentFogColor = Color.Lerp(transitionFromFogColor, targetFogColor, blend);
+            currentWind = Mathf.Lerp(transitionFromWind, targetWind, blend);
+            currentPrecipitation = Mathf.Lerp(transitionFromPrecipitation, targetPrecipitation, blend);
+            currentParticleColor = Color.Lerp(transitionFromParticleColor, targetParticleColor, blend);
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;

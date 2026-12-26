@@ -94,43 +94,29 @@ jobs:
           curl -fL --retry 3 "https://github.com/Kinemiq/free-game-animations/releases/download/v1.0/KinemIQ_Free_Animations_CC0_FBX.zip" -o /tmp/kinemiq-animations.zip
           echo "4ecea37e2117a762c8d2be10c7e0f06d9c7c9005af0f9caa64c8ce5d424efb0e  /tmp/kinemiq-animations.zip" | sha256sum -c -
           unzip -q /tmp/kinemiq-animations.zip -d "$ANIMATIONS"
-          # Keep the 15 gameplay-relevant soldier clips; discard the mannequin and unrelated zombie/sword/punch/dance/formal clips.
+          # Retain the full 35-clip CC0 humanoid library; remove only the mannequin mesh.
+          # The locomotion builder selects standing idle/walk/run separately from crouch clips.
           python3 - "$ANIMATIONS/FBX" <<'PY'
           from pathlib import Path
           import sys
 
           folder = Path(sys.argv[1])
-          keep = {
-              "Action_interact",
-              "Action_pick_up_from_a_table",
-              "Death_fall_backwards",
-              "Dodge_roll",
-              "Hit_knockback",
-              "Hit_to_the_chest",
-              "Hit_to_the_head",
-              "Idle_crouching",
-              "Jump_in_the_air",
-              "Jump_landing",
-              "Jump_take_off",
-              "Move_get_up_from_the_ground",
-              "Run_sprint",
-              "Walk_carrying",
-              "Walk_crouched_forwards",
-          }
-          missing = sorted(name for name in keep if not (folder / (name + ".fbx")).is_file())
-          if missing:
-              raise SystemExit("Missing required soldier animation FBX files: " + ", ".join(missing))
-          for path in folder.glob("*.fbx"):
-              if path.stem not in keep:
-                  path.unlink()
-          # The source archive also stores a mannequin at the animation root.
-          # It is not a gameplay clip and must not be shipped.
+          clips = sorted(folder.glob("*.fbx"))
+          if len(clips) != 35:
+              raise SystemExit(f"Expected 35 CC0 gameplay animation FBX files; found {len(clips)}: " +
+                               ", ".join(path.stem for path in clips))
           for path in folder.parent.glob("*.fbx"):
               path.unlink()
-          actual = {path.stem for path in folder.glob("*.fbx")}
-          if actual != keep:
-              raise SystemExit(f"Expected exactly 15 selected soldier animations; found {len(actual)}")
-          print("PASS: retained exactly 15 relevant soldier animation clips")
+          names = {path.stem.lower() for path in clips}
+          if not any("idle" in name and "crouch" not in name and "lying" not in name and "sit" not in name for name in names):
+              raise SystemExit("CC0 animation pack has no standing idle clip")
+          if not any("walk" in name and "crouch" not in name for name in names):
+              raise SystemExit("CC0 animation pack has no standing walk clip")
+          if not any("run" in name for name in names):
+              raise SystemExit("CC0 animation pack has no run clip")
+          print("PASS: retained all 35 CC0 soldier animations:")
+          for path in clips:
+              print("  " + path.name)
           PY
           # Thirty 4K CC0 PBR sets used by the actual settlement and road material builders.
           # Keep this bundle aligned with unity-android-build.yml; retain color and OpenGL normal maps.

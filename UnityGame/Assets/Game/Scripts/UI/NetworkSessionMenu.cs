@@ -26,10 +26,21 @@ namespace NezlamnyiRubizh.UI
         private ServerListing[] availableServers = Array.Empty<ServerListing>();
         private Vector2 serverListScroll;
         private bool refreshingServers;
+        private float nextServerRefreshTime;
 
         private void Awake()
         {
             if (session == null) session = FindFirstObjectByType<OnlineSessionController>();
+        }
+
+        private void Update()
+        {
+            if (!AccountAuthController.IsAuthenticated || refreshingServers || collapsed ||
+                (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening))
+                return;
+            if (Time.unscaledTime < nextServerRefreshTime) return;
+            nextServerRefreshTime = Time.unscaledTime + 30f;
+            StartCoroutine(RefreshServers());
         }
 
         private void OnGUI()
@@ -176,6 +187,7 @@ namespace NezlamnyiRubizh.UI
                 yield break;
             }
             refreshingServers = true;
+            nextServerRefreshTime = Time.unscaledTime + 30f;
             using (UnityWebRequest request = UnityWebRequest.Get(api.TrimEnd('/') + "/servers"))
             {
                 request.timeout = 12;
@@ -191,6 +203,18 @@ namespace NezlamnyiRubizh.UI
                 catch { response = null; }
                 availableServers = response != null && response.servers != null
                     ? response.servers : Array.Empty<ServerListing>();
+                Array.Sort(availableServers, (a, b) =>
+                {
+                    bool aValid = a != null && !string.IsNullOrWhiteSpace(a.host) &&
+                        a.port > 0 && a.port <= 65535 && a.players >= 0 && a.maxPlayers >= 2 &&
+                        a.players < a.maxPlayers;
+                    bool bValid = b != null && !string.IsNullOrWhiteSpace(b.host) &&
+                        b.port > 0 && b.port <= 65535 && b.players >= 0 && b.maxPlayers >= 2 &&
+                        b.players < b.maxPlayers;
+                    if (aValid != bValid) return aValid ? -1 : 1;
+                    if (a == null || b == null) return a == null ? (b == null ? 0 : 1) : -1;
+                    return b.players.CompareTo(a.players);
+                });
                 message = availableServers.Length == 0
                     ? "Зараз немає активних публічних кімнат."
                     : "Знайдено серверів: " + availableServers.Length;

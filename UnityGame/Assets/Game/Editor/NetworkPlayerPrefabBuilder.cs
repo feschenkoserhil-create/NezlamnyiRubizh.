@@ -393,7 +393,11 @@ namespace NezlamnyiRubizh.EditorTools
             AnimationClip kneel = FindClip(clips, "kneel", "kneeling");
             AnimationClip crouchIdle = FindClip(clips, "idle_crouching", "crouch_idle");
             AnimationClip crouchWalk = FindClip(clips, "walk_crouched_forwards", "crouch_walk");
-            AnimationClip crouch = crouchIdle != null ? crouchIdle : FindClip(clips, "crouch", "crouching");
+            if (crouchIdle == null || crouchWalk == null)
+                throw new System.InvalidOperationException(
+                    "Both a crouched idle and forward crouched walk animation are required; crouched movement cannot silently fall back to standing or an incomplete stance. Found: " +
+                    string.Join(", ", clips.Select(clip => clip.name)));
+            AnimationClip crouch = crouchIdle;
             AnimationClip prone = FindClip(clips, "prone_idle", "lying_idle", "lie_idle");
             const string folder = "Assets/Game/Animations";
             if (!AssetDatabase.IsValidFolder(folder))

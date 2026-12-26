@@ -297,6 +297,33 @@ jobs:
               "Cigarette_Ember",
               "CreateCigaretteSegment",
           ])
+          require("UnityGame/Assets/Game/Scripts/Items/NetworkConsumableSystem.cs", [
+              "EnergyCan_Anodised_Blue",
+              "EnergyCan_Brushed_Aluminium",
+              "CAN_TOP_RIM",
+              "CAN_BOTTOM_RIM",
+              "CAN_PULL_TAB",
+              "CAN_LABEL_STRIPE",
+              "CreateCanDetail",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs", [
+              "FACTION_CLOTH_TAPE_",
+              "WrappedClothFactionTape",
+              "BALLISTIC_HELMET_SHELL",
+              "PLATE_CARRIER_FRONT",
+              "RIFLE_MAG_POUCH_",
+              "ASSAULT_BACKPACK",
+              "SHOULDER_RADIO_HOUSING",
+              "CombineEquipmentMeshes",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
+              "CAN_TOP_RIM",
+              "CAN_PULL_TAB",
+              "CAN_BRAND_STRIPE",
+              "CIGARETTE_PACK_LID",
+              "CIGARETTE_PACK_FRONT_BAND",
+              "CreateLootDetail",
+          ])
           require(".github/workflows/unity-android-build.yml", [
               "NezlamnyiRubizh-ModelsPack.tar.gz",
               "NezlamnyiRubizh-TexturesPack.tar.gz",

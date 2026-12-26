@@ -44,30 +44,30 @@ namespace NezlamnyiRubizh.Accounts
         {
             if (IsAuthenticated) return;
             float width = Mathf.Min(430f, Screen.width - 28f);
-            float height = 470f;
+            float height = Mathf.Min(360f, Screen.height - 20f);
             float x = (Screen.width - width) * 0.5f;
             float y = Mathf.Max(12f, (Screen.height - height) * 0.5f);
-            GUI.Box(new Rect(x, y, width, height), "НЕЗЛАМНИЙ РУБІЖ — ВХІД / РЕЄСТРАЦІЯ");
-            GUI.Label(new Rect(x + 16f, y + 34f, width - 32f, 24f), "АДРЕСА СЕРВІСУ АВТОРИЗАЦІЇ (HTTPS)");
-            authApiBaseUrl = GUI.TextField(new Rect(x + 16f, y + 58f, width - 32f, 34f), authApiBaseUrl);
-            GUI.Label(new Rect(x + 16f, y + 96f, width - 32f, 22f), "ЕЛЕКТРОННА ПОШТА");
-            emailInput = GUI.TextField(new Rect(x + 16f, y + 118f, width - 32f, 34f), emailInput);
-            GUI.Label(new Rect(x + 16f, y + 154f, width - 32f, 22f), "ПАРОЛЬ (МІНІМУМ 10 СИМВОЛІВ)");
-            passwordInput = GUI.PasswordField(new Rect(x + 16f, y + 176f, width - 32f, 34f), passwordInput, '*');
+            GUI.Box(new Rect(x, y, width, height), "НЕЗЛАМНИЙ РУБІЖ — ВХІД");
+            GUI.Label(new Rect(x + 16f, y + 30f, width - 32f, 20f), "HTTPS-СЕРВІС АВТОРИЗАЦІЇ");
+            authApiBaseUrl = GUI.TextField(new Rect(x + 16f, y + 50f, width - 32f, 30f), authApiBaseUrl);
+            GUI.Label(new Rect(x + 16f, y + 82f, width - 32f, 20f), "ЕЛЕКТРОННА ПОШТА");
+            emailInput = GUI.TextField(new Rect(x + 16f, y + 102f, width - 32f, 30f), emailInput);
+            GUI.Label(new Rect(x + 16f, y + 134f, width - 32f, 20f), "ПАРОЛЬ — ВІД 10 СИМВОЛІВ");
+            passwordInput = GUI.PasswordField(new Rect(x + 16f, y + 154f, width - 32f, 30f), passwordInput, '*');
             GUI.enabled = !busy;
-            if (GUI.Button(new Rect(x + 16f, y + 216f, (width - 40f) * 0.5f, 40f), "СТВОРИТИ АКАУНТ"))
+            if (GUI.Button(new Rect(x + 16f, y + 190f, (width - 40f) * 0.5f, 32f), "РЕЄСТРАЦІЯ"))
                 StartCoroutine(EmailAccount(true));
-            if (GUI.Button(new Rect(x + 24f + (width - 40f) * 0.5f, y + 216f,
-                (width - 40f) * 0.5f, 40f), "УВІЙТИ ПО ПОШТІ"))
+            if (GUI.Button(new Rect(x + 24f + (width - 40f) * 0.5f, y + 190f,
+                (width - 40f) * 0.5f, 32f), "ВХІД ПО ПОШТІ"))
                 StartCoroutine(EmailAccount(false));
-            if (GUI.Button(new Rect(x + 16f, y + 262f, width - 32f, 38f), "УВІЙТИ ЧЕРЕЗ GOOGLE"))
+            if (GUI.Button(new Rect(x + 16f, y + 226f, width - 32f, 30f), "GOOGLE"))
                 BeginOAuth("google");
-            if (GUI.Button(new Rect(x + 16f, y + 306f, width - 32f, 38f), "УВІЙТИ ЧЕРЕЗ FACEBOOK"))
+            if (GUI.Button(new Rect(x + 16f, y + 260f, width - 32f, 30f), "FACEBOOK"))
                 BeginOAuth("facebook");
-            if (GUI.Button(new Rect(x + 16f, y + 350f, width - 32f, 38f), busy ? "ЗАЧЕКАЙТЕ..." : "ПРОДОВЖИТИ ЯК ГОСТЬ"))
+            if (GUI.Button(new Rect(x + 16f, y + 294f, width - 32f, 30f), busy ? "ЗАЧЕКАЙТЕ..." : "УВІЙТИ ЯК ГОСТЬ"))
                 StartCoroutine(CreateGuestAccount());
             GUI.enabled = true;
-            GUI.Label(new Rect(x + 16f, y + 394f, width - 32f, 62f), status);
+            GUI.Label(new Rect(x + 16f, y + 326f, width - 32f, 28f), status);
             if (GUI.changed)
             {
                 PlayerPrefs.SetString(ApiKey, authApiBaseUrl);

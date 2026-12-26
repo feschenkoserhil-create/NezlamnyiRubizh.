@@ -19,6 +19,8 @@ namespace NezlamnyiRubizh.Networking
 
         private readonly Dictionary<ulong, HashSet<ulong>> visibleTargetsByViewer =
             new Dictionary<ulong, HashSet<ulong>>();
+        private readonly Dictionary<ulong, HashSet<ulong>> knownTargetsByViewer =
+            new Dictionary<ulong, HashSet<ulong>>();
         private NetworkManager manager;
         private Coroutine updateRoutine;
 
@@ -69,7 +71,10 @@ namespace NezlamnyiRubizh.Networking
             foreach (ulong viewerId in visibleTargetsByViewer.Keys)
                 if (!activeIds.Contains(viewerId)) staleViewers.Add(viewerId);
             foreach (ulong viewerId in staleViewers)
+            {
                 visibleTargetsByViewer.Remove(viewerId);
+                knownTargetsByViewer.Remove(viewerId);
+            }
 
             float radiusSquared = visibilityRadius * visibilityRadius;
             foreach (KeyValuePair<ulong, NetworkObject> viewer in playerObjects)
@@ -79,11 +84,18 @@ namespace NezlamnyiRubizh.Networking
                 if (!visibleTargetsByViewer.TryGetValue(viewerId, out HashSet<ulong> visible))
                 {
                     visible = new HashSet<ulong>();
-                    // Newly connected clients initially receive the normal NGO spawn set.
-                    // Reconciliation below hides only targets outside their visibility radius.
-                    foreach (ulong targetId in activeIds)
-                        if (targetId != viewerId) visible.Add(targetId);
                     visibleTargetsByViewer.Add(viewerId, visible);
+                    knownTargetsByViewer.Add(viewerId, new HashSet<ulong>());
+                }
+
+                HashSet<ulong> known = knownTargetsByViewer[viewerId];
+                // NGO automatically spawns a newly joined player's NetworkObject to
+                // existing clients. Seed that default-visible state exactly once.
+                foreach (ulong targetId in activeIds)
+                {
+                    if (targetId == viewerId || known.Contains(targetId)) continue;
+                    known.Add(targetId);
+                    visible.Add(targetId);
                 }
 
                 foreach (KeyValuePair<ulong, NetworkObject> target in playerObjects)
@@ -110,6 +122,7 @@ namespace NezlamnyiRubizh.Networking
 
                 // Remove disconnected/despawned target IDs from this viewer's cache.
                 visible.RemoveWhere(targetId => !activeIds.Contains(targetId) || targetId == viewerId);
+                known.RemoveWhere(targetId => !activeIds.Contains(targetId) || targetId == viewerId);
             }
         }
 
@@ -128,6 +141,7 @@ namespace NezlamnyiRubizh.Networking
                 }
             }
             visibleTargetsByViewer.Clear();
+            knownTargetsByViewer.Clear();
         }
     }
 }

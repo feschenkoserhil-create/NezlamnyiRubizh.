@@ -92,15 +92,21 @@ namespace NezlamnyiRubizh.EditorTools
             rifleVisual.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             rifleVisual.transform.localScale = Vector3.one * 0.72f;
 
-            var muzzle = new GameObject("SERVER_NPC_MUZZLE");
-            muzzle.transform.SetParent(rifleVisual.transform, false);
-            muzzle.transform.localPosition = new Vector3(0f, 0f, 0.52f);
+            Transform authoredMuzzle = FindNamedBone(rifleVisual.transform,
+                "muzzle", "muzzlepoint", "muzzleflash", "barrelend");
+            if (authoredMuzzle == null)
+            {
+                var fallbackMuzzle = new GameObject("SERVER_NPC_MUZZLE");
+                fallbackMuzzle.transform.SetParent(rifleVisual.transform, false);
+                fallbackMuzzle.transform.localPosition = new Vector3(0f, 0f, 0.52f);
+                authoredMuzzle = fallbackMuzzle.transform;
+            }
             NetworkInfantryWeapon weapon = root.AddComponent<NetworkInfantryWeapon>();
             var weaponSettings = new SerializedObject(weapon);
             SerializedProperty muzzleProperty = weaponSettings.FindProperty("serverMuzzle");
             if (muzzleProperty == null)
                 throw new System.InvalidOperationException("NetworkInfantryWeapon.serverMuzzle field was not found.");
-            muzzleProperty.objectReferenceValue = muzzle.transform;
+            muzzleProperty.objectReferenceValue = authoredMuzzle;
             weaponSettings.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<NetworkTacticalNpcBrain>();
 

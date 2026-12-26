@@ -206,11 +206,11 @@ jobs:
               "nextServerRefreshTime = Time.unscaledTime + 30f",
               "Array.Sort(availableServers",
               "server.players < server.maxPlayers",
-              "[SerializeField, Range(2, 60)] private int maxPlayers = 60",
+              "[SerializeField, Range(2, 78)] private int maxPlayers = 60",
               'private string capacityText = "60";',
-              '"ГРАВЦІ 2–60"',
-              "requestedCapacity > 60",
-              "Кількість гравців має бути від 2 до 60.",
+              '"ГРАВЦІ 2–78"',
+              "requestedCapacity > 78",
+              "Кількість гравців має бути від 2 до 78.",
               "ЗАПОВНЕНИЙ / НЕДОСТУПНИЙ",
               'api.TrimEnd(\'/\') + "/servers"',
           ])
@@ -220,24 +220,24 @@ jobs:
               "second is max clients (2-60, default 60).",
           ])
           require("services/auth/server.mjs", [
-              "maxPlayers > 60",
+              "maxPlayers > 78",
           ])
           require("services/auth/smoke-test.mjs", [
-              "maxPlayers: 60",
-              "listing.servers[0].maxPlayers !== 60",
-              "maxPlayers: 61",
+              "maxPlayers: 78",
+              "listing.servers[0].maxPlayers !== 78",
+              "maxPlayers: 79",
               "rejectedOversizeRoom.status !== 400",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
               "[SerializeField, Range(2, 60)] private int maxPlayers = 60",
-              "Mathf.Clamp(requestedMaxPlayers, 2, 60)",
+              "Mathf.Clamp(requestedMaxPlayers, 2, 78)",
               "manager.PendingClients.ContainsKey(clientNetworkId)",
               "request.ClientNetworkId",
               "capacityAvailable = connected + pendingIncludingRequest <= maxPlayers",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/DedicatedServerAutoStart.cs", [
               "requestedMaxPlayers = 60",
-              "Mathf.Clamp(parsedMax, 2, 60)",
+              "Mathf.Clamp(parsedMax, 2, 78)",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs", [
               "sectorsForMajority = 9",
@@ -437,6 +437,7 @@ jobs:
               '"7778:7777/udp"',
               '"7779:7777/udp"',
               'command: ["7777", "60"]',
+              'command: ["7777", "78"]',
               'NR_SERVER_PUBLIC_PORT: "7777"',
               'NR_SERVER_PUBLIC_PORT: "7778"',
               'NR_SERVER_PUBLIC_PORT: "7779"',
@@ -450,8 +451,8 @@ jobs:
               "port = publicPort,",
           ])
           require("deploy/README.md", [
-              "three independent rooms, each capped at 60 human connections",
-              "up to 180 human player slots",
+              "three independent rooms with per-room human connection caps",
+              "up to 198 human player slots (60 + 60 + 78)",
           ])
           require("UnityGame/Assets/Game/Scripts/Platform/MobileLandscapeOrientationLock.cs", [
               "Screen.autorotateToPortrait = false;",
@@ -591,7 +592,7 @@ jobs:
               "a19b7458a593598211c95ec46ef4eb4b6d1f94d7",
               "CC0 public domain",
           ])
-          print("PASS: ZSU default, 60-player admission target, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–27 GB resource-pack ceiling are guarded.")
+          print("PASS: ZSU default, 60/60/78-player server fleet, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–27 GB resource-pack ceiling are guarded.")
           PY
 
       - name: State build boundary

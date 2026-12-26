@@ -16,7 +16,8 @@ services:
       interval: 20s
       timeout: 5s
       retries: 5
-  game-server:
+
+  game-server-1:
     profiles: ["game"]
     build:
       context: ./server
@@ -25,11 +26,44 @@ services:
       NR_AUTH_API_URL: ${PUBLIC_BASE_URL}
       NR_SERVER_REGISTRATION_KEY: ${NR_SERVER_REGISTRATION_KEY}
       NR_SERVER_PUBLIC_ADDRESS: ${NR_SERVER_PUBLIC_ADDRESS}
-      NR_SERVER_NAME: ${NR_SERVER_NAME:-Nezlamnyi Rubizh}
-      NR_SERVER_REGION: ${NR_SERVER_REGION:-EU}
+      NR_SERVER_ID: "nr-ukraine-01"
+      NR_SERVER_NAME: "Незламний рубіж — Сервер 1"
+      NR_SERVER_REGION: "EU"
     ports:
-      - "${GAME_SERVER_PORT:-7777}:${GAME_SERVER_PORT:-7777}/udp"
-    command: ["${GAME_SERVER_PORT:-7777}", "${GAME_SERVER_MAX_CLIENTS:-128}"]
+      - "7777:7777/udp"
+    command: ["7777", "60"]
+
+  game-server-2:
+    profiles: ["game"]
+    build:
+      context: ./server
+    restart: unless-stopped
+    environment:
+      NR_AUTH_API_URL: ${PUBLIC_BASE_URL}
+      NR_SERVER_REGISTRATION_KEY: ${NR_SERVER_REGISTRATION_KEY}
+      NR_SERVER_PUBLIC_ADDRESS: ${NR_SERVER_PUBLIC_ADDRESS}
+      NR_SERVER_ID: "nr-ukraine-02"
+      NR_SERVER_NAME: "Незламний рубіж — Сервер 2"
+      NR_SERVER_REGION: "EU"
+    ports:
+      - "7778:7777/udp"
+    command: ["7777", "60"]
+
+  game-server-3:
+    profiles: ["game"]
+    build:
+      context: ./server
+    restart: unless-stopped
+    environment:
+      NR_AUTH_API_URL: ${PUBLIC_BASE_URL}
+      NR_SERVER_REGISTRATION_KEY: ${NR_SERVER_REGISTRATION_KEY}
+      NR_SERVER_PUBLIC_ADDRESS: ${NR_SERVER_PUBLIC_ADDRESS}
+      NR_SERVER_ID: "nr-ukraine-03"
+      NR_SERVER_NAME: "Незламний рубіж — Сервер 3"
+      NR_SERVER_REGION: "EU"
+    ports:
+      - "7779:7777/udp"
+    command: ["7777", "60"]
 
 volumes:
   auth-data:

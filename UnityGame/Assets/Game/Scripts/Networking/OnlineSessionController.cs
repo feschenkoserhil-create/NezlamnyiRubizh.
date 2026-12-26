@@ -90,6 +90,10 @@ namespace NezlamnyiRubizh.Networking
 
         private void ConfigureServer(NetworkManager manager)
         {
+            // Apply the same configured room limit to NGO itself and the approval
+            // callback. Approval-only limits can otherwise leave transport/session
+            // capacity dependent on the prefab's inspector default.
+            manager.NetworkConfig.MaxConnectedClients = maxPlayers;
             manager.NetworkConfig.ConnectionApproval = true;
             manager.ConnectionApprovalCallback -= ApproveConnection;
             manager.ConnectionApprovalCallback += ApproveConnection;

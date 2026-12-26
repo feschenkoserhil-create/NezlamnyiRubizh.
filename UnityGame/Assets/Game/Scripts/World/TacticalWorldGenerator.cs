@@ -3,15 +3,15 @@ using UnityEngine;
 namespace NezlamnyiRubizh.World
 {
     /// <summary>
-    /// Deterministic 2 km tactical terrain with layered macro, ridge and erosion-like
+    /// Deterministic 4 km tactical terrain with layered macro, ridge and erosion-like
     /// detail. The generated mesh is persisted by the editor scene builder.
     /// </summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer), typeof(MeshCollider))]
     public sealed class TacticalWorldGenerator : MonoBehaviour
     {
         [Header("Terrain dimensions (metres)")]
-        [Min(128)] public int worldSize = 2048;
-        [Range(64, 512)] public int resolution = 256;
+        [Min(128)] public int worldSize = 4096;
+        [Range(64, 512)] public int resolution = 512;
         [Min(1f)] public float heightScale = 34f;
         [Min(0.0001f)] public float noiseScale = 0.0018f;
         [Range(0f, 1f)] public float roughness = 0.42f;

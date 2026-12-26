@@ -359,15 +359,23 @@ namespace NezlamnyiRubizh.EditorTools
 
             ConfigureAnimationImports(soldierAvatar);
             AnimationClip[] clips = FindAvailableAnimationClips(modelPath);
-            AnimationClip idle = clips.FirstOrDefault(clip => clip.name.ToLowerInvariant().Contains("idle"));
-            AnimationClip walk = clips.FirstOrDefault(clip => clip.name.ToLowerInvariant().Contains("walk"));
-            AnimationClip run = clips.FirstOrDefault(clip => clip.name.ToLowerInvariant().Contains("run"));
+            AnimationClip idle = FindLocomotionClip(clips,
+                new[] { "idle_relaxed", "idle_standing", "idle_neutral", "idle" },
+                new[] { "crouch", "lying", "sit", "sword", "zombie", "fight", "talk",
+                    "phone", "torch", "water", "folded", "hands", "holding", "leaning" });
+            AnimationClip walk = FindLocomotionClip(clips,
+                new[] { "walk_forward", "walk" },
+                new[] { "crouch", "backward", "sideways", "zombie", "drunk", "robot" });
+            if (walk == null)
+                walk = FindClip(clips, "walk_carrying");
+            AnimationClip run = FindLocomotionClip(clips,
+                new[] { "run_sprint", "run_forward", "run" },
+                new[] { "crouch", "backward", "sideways", "zombie", "drunk", "robot",
+                    "fighting_stance" });
             if (idle == null || walk == null || run == null)
-            {
-                Debug.LogWarning("Soldier model needs Idle, Walk and Run clips. Found: " +
+                throw new System.InvalidOperationException(
+                    "A standing Idle, forward Walk and Run animation are required; crouched clips cannot substitute. Found: " +
                     string.Join(", ", clips.Select(clip => clip.name)));
-                return null;
-            }
 
             AnimationClip kneel = FindClip(clips, "kneel", "kneeling");
             AnimationClip crouchIdle = FindClip(clips, "idle_crouching", "crouch_idle");
@@ -497,6 +505,22 @@ namespace NezlamnyiRubizh.EditorTools
             }
             return found.Where(clip => clip != null && !clip.name.StartsWith("__preview__"))
                 .GroupBy(clip => clip.name).Select(group => group.First()).ToArray();
+        }
+
+        private static AnimationClip FindLocomotionClip(AnimationClip[] clips,
+            string[] preferredTerms, string[] excludedTerms)
+        {
+            foreach (string term in preferredTerms)
+            {
+                AnimationClip match = clips.FirstOrDefault(clip =>
+                {
+                    string name = clip.name.ToLowerInvariant();
+                    return name.Contains(term) &&
+                        !excludedTerms.Any(excluded => name.Contains(excluded));
+                });
+                if (match != null) return match;
+            }
+            return null;
         }
 
         private static AnimationClip FindClip(AnimationClip[] clips, params string[] terms)

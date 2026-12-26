@@ -148,6 +148,8 @@ jobs:
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
               "[SerializeField, Range(2, 128)] private int maxPlayers = 128",
               "Mathf.Clamp(requestedMaxPlayers, 2, 128)",
+              "manager.PendingClients.ContainsKey(clientNetworkId)",
+              "request.ClientNetworkId",
               "capacityAvailable = connected + pendingIncludingRequest <= maxPlayers",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/DedicatedServerAutoStart.cs", [

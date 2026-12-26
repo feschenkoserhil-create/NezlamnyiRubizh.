@@ -15,6 +15,8 @@ namespace NezlamnyiRubizh.Accounts
 
         [SerializeField] private string authApiBaseUrl = "";
         private string status = "Увійдіть, щоб грати онлайн.";
+        private string emailInput = "";
+        private string passwordInput = "";
         private bool busy;
         private static string accessToken = "";
 
@@ -42,25 +44,35 @@ namespace NezlamnyiRubizh.Accounts
         {
             if (IsAuthenticated) return;
             float width = Mathf.Min(430f, Screen.width - 28f);
-            float height = 300f;
+            float height = 470f;
             float x = (Screen.width - width) * 0.5f;
             float y = Mathf.Max(12f, (Screen.height - height) * 0.5f);
             GUI.Box(new Rect(x, y, width, height), "НЕЗЛАМНИЙ РУБІЖ — ВХІД / РЕЄСТРАЦІЯ");
-            GUI.Label(new Rect(x + 16f, y + 34f, width - 32f, 28f), "АДРЕСА СЕРВІСУ АВТОРИЗАЦІЇ (HTTPS)");
-            authApiBaseUrl = GUI.TextField(new Rect(x + 16f, y + 60f, width - 32f, 36f), authApiBaseUrl);
-            if (GUI.Button(new Rect(x + 16f, y + 102f, width - 32f, 42f), "УВІЙТИ ЧЕРЕЗ GOOGLE"))
-                BeginOAuth("google");
-            if (GUI.Button(new Rect(x + 16f, y + 150f, width - 32f, 42f), "УВІЙТИ ЧЕРЕЗ FACEBOOK"))
-                BeginOAuth("facebook");
+            GUI.Label(new Rect(x + 16f, y + 34f, width - 32f, 24f), "АДРЕСА СЕРВІСУ АВТОРИЗАЦІЇ (HTTPS)");
+            authApiBaseUrl = GUI.TextField(new Rect(x + 16f, y + 58f, width - 32f, 34f), authApiBaseUrl);
+            GUI.Label(new Rect(x + 16f, y + 96f, width - 32f, 22f), "ЕЛЕКТРОННА ПОШТА");
+            emailInput = GUI.TextField(new Rect(x + 16f, y + 118f, width - 32f, 34f), emailInput);
+            GUI.Label(new Rect(x + 16f, y + 154f, width - 32f, 22f), "ПАРОЛЬ (МІНІМУМ 10 СИМВОЛІВ)");
+            passwordInput = GUI.PasswordField(new Rect(x + 16f, y + 176f, width - 32f, 34f), passwordInput, '*');
             GUI.enabled = !busy;
-            if (GUI.Button(new Rect(x + 16f, y + 198f, width - 32f, 42f), busy ? "ЗАЧЕКАЙТЕ..." : "ПРОДОВЖИТИ ЯК ГОСТЬ"))
+            if (GUI.Button(new Rect(x + 16f, y + 216f, (width - 40f) * 0.5f, 40f), "СТВОРИТИ АКАУНТ"))
+                StartCoroutine(EmailAccount(true));
+            if (GUI.Button(new Rect(x + 24f + (width - 40f) * 0.5f, y + 216f,
+                (width - 40f) * 0.5f, 40f), "УВІЙТИ ПО ПОШТІ"))
+                StartCoroutine(EmailAccount(false));
+            if (GUI.Button(new Rect(x + 16f, y + 262f, width - 32f, 38f), "УВІЙТИ ЧЕРЕЗ GOOGLE"))
+                BeginOAuth("google");
+            if (GUI.Button(new Rect(x + 16f, y + 306f, width - 32f, 38f), "УВІЙТИ ЧЕРЕЗ FACEBOOK"))
+                BeginOAuth("facebook");
+            if (GUI.Button(new Rect(x + 16f, y + 350f, width - 32f, 38f), busy ? "ЗАЧЕКАЙТЕ..." : "ПРОДОВЖИТИ ЯК ГОСТЬ"))
                 StartCoroutine(CreateGuestAccount());
             GUI.enabled = true;
-            GUI.Label(new Rect(x + 16f, y + 246f, width - 32f, 42f), status);
+            GUI.Label(new Rect(x + 16f, y + 394f, width - 32f, 62f), status);
             if (GUI.changed)
             {
                 PlayerPrefs.SetString(ApiKey, authApiBaseUrl);
                 ServiceUrl = (authApiBaseUrl ?? "").Trim().TrimEnd('/');
+                PlayerPrefs.Save();
             }
         }
 
@@ -71,6 +83,50 @@ namespace NezlamnyiRubizh.Accounts
             status = "Відкриваємо безпечний вхід " + provider + "...";
             PlayerPrefs.SetString(ApiKey, authApiBaseUrl);
             Application.OpenURL(url);
+        }
+
+        private IEnumerator EmailAccount(bool register)
+        {
+            if (!TryGetApi(out string api)) yield break;
+            if (string.IsNullOrWhiteSpace(emailInput) || string.IsNullOrEmpty(passwordInput))
+            {
+                status = "Вкажіть електронну пошту та пароль.";
+                yield break;
+            }
+            busy = true;
+            status = register ? "Створюємо акаунт..." : "Перевіряємо дані...";
+            string body = JsonUtility.ToJson(new EmailAuthRequest {
+                email = emailInput.Trim(), password = passwordInput
+            });
+            using (var request = new UnityWebRequest(api + (register ? "/auth/register" : "/auth/login"), "POST"))
+            {
+                request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
+                request.downloadHandler = new DownloadHandlerBuffer();
+                request.SetRequestHeader("Content-Type", "application/json");
+                request.timeout = 20;
+                yield return request.SendWebRequest();
+                busy = false;
+                if (request.result != UnityWebRequest.Result.Success)
+                {
+                    AuthError error = null;
+                    try { error = JsonUtility.FromJson<AuthError>(request.downloadHandler.text); }
+                    catch { }
+                    status = error != null && !string.IsNullOrEmpty(error.error)
+                        ? error.error : "Не вдалося виконати вхід: " + request.error;
+                    yield break;
+                }
+                AuthResponse response;
+                try { response = JsonUtility.FromJson<AuthResponse>(request.downloadHandler.text); }
+                catch { response = null; }
+                if (response == null || string.IsNullOrEmpty(response.token))
+                {
+                    status = "Сервіс не повернув токен акаунта.";
+                    yield break;
+                }
+                SaveToken(response.token);
+                passwordInput = "";
+                status = "Вхід виконано.";
+            }
         }
 
         private IEnumerator CreateGuestAccount()
@@ -151,6 +207,12 @@ namespace NezlamnyiRubizh.Accounts
             return false;
         }
 
+        [Serializable] private sealed class EmailAuthRequest
+        {
+            public string email;
+            public string password;
+        }
+        [Serializable] private sealed class AuthError { public string error; }
         [Serializable] private sealed class AuthResponse
         {
             public string token;

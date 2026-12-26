@@ -126,6 +126,13 @@ jobs:
               if missing:
                   raise SystemExit(f"{path}: required game configuration missing: {missing}")
 
+          require("UnityGame/Assets/Plugins/Android/AndroidManifest.xml", [
+              'android:label="НЕЗЛАМНИЙ РУБІЖ"',
+              'android.intent.action.MAIN',
+              'android.intent.category.LAUNCHER',
+              'android.intent.action.VIEW',
+              'android:screenOrientation="landscape"',
+          ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkFactionSelection.cs", [
               "identity.Configure(CombatFaction.ZSU, identity.Callsign);",
               "identity.ConfigureBranch(UnitBranch.ZSU);",

@@ -150,6 +150,15 @@ jobs:
               "ЗАПОВНЕНИЙ / НЕДОСТУПНИЙ",
               'api.TrimEnd(\'/\') + "/servers"',
           ])
+          require("services/auth/server.mjs", [
+              "maxPlayers > 128",
+          ])
+          require("services/auth/smoke-test.mjs", [
+              "maxPlayers: 128",
+              "listing.servers[0].maxPlayers !== 128",
+              "maxPlayers: 129",
+              "rejectedOversizeRoom.status !== 400",
+          ])
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
               "[SerializeField, Range(2, 128)] private int maxPlayers = 128",
               "Mathf.Clamp(requestedMaxPlayers, 2, 128)",

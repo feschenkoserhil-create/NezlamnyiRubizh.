@@ -144,12 +144,17 @@ namespace NezlamnyiRubizh.EditorTools
                     Material original = materials[i];
                     if (original == null) continue;
                     string name = original.name.ToLowerInvariant();
-                    bool uniformSlot = name.Contains("camo") || name.Contains("uniform") ||
-                        name.Contains("shirt") || name.Contains("jacket") ||
-                        name.Contains("pants") || name.Contains("trousers") ||
-                        name.Contains("field") || name.Contains("cloth") ||
-                        name.Contains("dress_olive") || name.Contains("shirt_khaki");
-                    if (!uniformSlot) continue;
+                    bool clothing = name.Contains("cloth") || name.Contains("uniform") ||
+                        name.Contains("fabric") || name.Contains("shirt") || name.Contains("pants") ||
+                        name.Contains("trouser") || name.Contains("body") || name.Contains("jacket") ||
+                        name.Contains("camo") || name.Contains("dress") || name.Contains("snow") ||
+                        name.Contains("knit") || name.Contains("scarf") || name.Contains("desert") ||
+                        name.Contains("jungle") || name.Contains("tie");
+                    bool protectedPart = name.Contains("skin") || name.Contains("face") ||
+                        name.Contains("eye") || name.Contains("boot") || name.Contains("shoe") ||
+                        name.Contains("metal") || name.Contains("weapon") || name.Contains("helmet") ||
+                        name.Contains("vest") || name.Contains("pouch") || name.Contains("gear");
+                    if (!clothing || protectedPart) continue;
                     materials[i] = selected;
                     changed = true;
                 }

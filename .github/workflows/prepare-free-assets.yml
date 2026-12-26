@@ -9,7 +9,7 @@ on:
       - ".github/workflows/prepare-free-assets.yml"
 
 concurrency:
-  group: nezlamnyi-android-assets-${{ github.ref }}
+  group: nezlamnyi-assets-prep-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:

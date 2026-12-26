@@ -1075,6 +1075,20 @@ namespace NezlamnyiRubizh.Player
             return material;
         }
 
+        public void PlayWeaponMechanismShot()
+        {
+            if (activeWeapon == null) return;
+            WeaponMechanismAnimator mechanism = activeWeapon.GetComponent<WeaponMechanismAnimator>();
+            if (mechanism != null) mechanism.PlayShot();
+        }
+
+        public void PlayWeaponMechanismReload()
+        {
+            if (activeWeapon == null) return;
+            WeaponMechanismAnimator mechanism = activeWeapon.GetComponent<WeaponMechanismAnimator>();
+            if (mechanism != null) mechanism.PlayReload();
+        }
+
         private void AttachWeapon()
         {
             if (activeWeapon != null) Destroy(activeWeapon);
@@ -1096,6 +1110,9 @@ namespace NezlamnyiRubizh.Player
 
             activeWeapon = Instantiate(selectedModel, socket, false);
             activeWeapon.name = selected + "_VISUAL";
+            WeaponMechanismAnimator mechanism = activeWeapon.GetComponent<WeaponMechanismAnimator>();
+            if (mechanism == null) mechanism = activeWeapon.AddComponent<WeaponMechanismAnimator>();
+            mechanism.Configure(selected);
             weaponRecoilOffset = Vector3.zero;
             weaponRecoilRotation = Quaternion.identity;
             activeWeapon.transform.localPosition = weaponLocalPosition;

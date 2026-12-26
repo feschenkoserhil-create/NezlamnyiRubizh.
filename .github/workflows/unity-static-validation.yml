@@ -306,8 +306,8 @@ jobs:
               'api.TrimEnd(\'/\') + "/servers"',
           ])
           require(".github/workflows/unity-android-build.yml", [
-              '--max-clients=${2:-60}',
-              "Start: ./run-server.sh 7777 60",
+              '--max-clients=${2:-100}',
+              "Start: ./run-server.sh 7777 100",
               "second is max clients (2-100, default 100).",
           ])
           require("services/auth/server.mjs", [

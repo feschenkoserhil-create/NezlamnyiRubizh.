@@ -176,6 +176,11 @@ jobs:
               "activePointerId = eventData.pointerId",
               "eventData.pointerId != activePointerId",
           ])
+          require("UnityGame/Assets/Game/Scripts/Vehicles/NetworkVehicleController.cs", [
+              "if (!client.PlayerObject.TrySetParent(NetworkObject, true))",
+              "if (playerHealth != null) playerHealth.ClearSpawnProtection();",
+              "rejected distance/seat/parent requests",
+          ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
               'FindProperty("targetBattlefieldPopulation").intValue = 100',
               'FindProperty("maxBots").intValue = 32',

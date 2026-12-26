@@ -56,6 +56,34 @@ try {
   const badLogin = await post("/auth/login", { email, password: "incorrect-password" });
   if (badLogin.status !== 401) throw new Error("Invalid password was not rejected");
 
+  const profileHeaders = { authorization: "Bearer " + guest.token, "x-server-key": registrationKey };
+  const initialProfileResponse = await fetch(base + "/profile", { headers: profileHeaders });
+  const initialProfile = await initialProfileResponse.json();
+  if (!initialProfileResponse.ok || initialProfile.profile.credits !== 500 ||
+      initialProfile.profile.ownedHair !== 1 || initialProfile.profile.ownedVehiclePaints !== 1)
+    throw new Error("Default account profile initialization failed");
+
+  const savedProfile = { credits: 1375, ownedHair: 5, equippedHair: 2,
+    ownedVehiclePaints: 9, equippedVehiclePaint: 3 };
+  const saveProfileResponse = await post("/profile", savedProfile, profileHeaders);
+  if (!saveProfileResponse.ok) throw new Error("Trusted server profile save failed");
+  const loadedProfileResponse = await fetch(base + "/profile", { headers: profileHeaders });
+  const loadedProfile = await loadedProfileResponse.json();
+  if (!loadedProfileResponse.ok || JSON.stringify(loadedProfile.profile) !== JSON.stringify(savedProfile))
+    throw new Error("Account profile did not persist across API requests");
+
+  const rejectedClientWrite = await post("/profile", savedProfile, {
+    authorization: "Bearer " + guest.token
+  });
+  if (rejectedClientWrite.status !== 403)
+    throw new Error("Android client without dedicated-server key could write account currency");
+  const rejectedInvalidProfile = await post("/profile", {
+    credits: 99999999, ownedHair: 1, equippedHair: 0,
+    ownedVehiclePaints: 1, equippedVehiclePaint: 0
+  }, profileHeaders);
+  if (rejectedInvalidProfile.status !== 400)
+    throw new Error("Profile API accepted out-of-range account data");
+
   const heartbeat = await post("/servers/heartbeat", {
     id: "ci-room-12345678", name: "CI test room", host: "203.0.113.10",
     port: 7777, players: 1, maxPlayers: 78, map: "Test", region: "CI"
@@ -78,7 +106,7 @@ try {
   }, { "x-server-key": "wrong-key" });
   if (rejectedHeartbeat.status !== 403) throw new Error("Unauthenticated server registration was accepted");
 
-  console.log("PASS: guest auth, persistent email registration/login, JWT verification and protected live-server discovery");
+  console.log("PASS: guest/email auth, JWT verification, persistent account profiles, trusted-server-only profile writes and protected live-server discovery");
 } finally {
   child.kill("SIGTERM");
   await new Promise(resolve => setTimeout(resolve, 100));

@@ -595,21 +595,26 @@ jobs:
               "terrainCollider.sharedMesh != terrainFilter.sharedMesh",
           ])
           require("deploy/docker-compose.yml", [
-              "game-server-1:",
-              "game-server-2:",
-              "game-server-3:",
-              '"7777:7777/udp"',
-              '"7778:7777/udp"',
-              '"7779:7777/udp"',
-              'command: ["7777", "100"]',
-              'command: ["7777", "100"]',
-              'NR_SERVER_PUBLIC_PORT: "7777"',
-              'NR_SERVER_PUBLIC_PORT: "7778"',
-              'NR_SERVER_PUBLIC_PORT: "7779"',
+              "game-server:",
+              "NR_SERVER_ID: ${NR_SERVER_ID:-nr-global-eu-01}",
+              "NR_SERVER_REGION: ${NR_SERVER_REGION:-EU}",
+              '"${NR_SERVER_PUBLIC_PORT:-7777}:${NR_SERVER_BIND_PORT:-7777}/udp"',
+              'command: ["${NR_SERVER_BIND_PORT:-7777}", "${NR_SERVER_MAX_PLAYERS:-100}"]',
           ])
           require("deploy/.env.example", [
               "NR_SERVER_PUBLIC_ADDRESS=",
               "NR_SERVER_REGISTRATION_KEY=",
+              "NR_SERVER_REGION=EU",
+              "NR_SERVER_ID=nr-global-eu-01",
+              "NR_SERVER_MAX_PLAYERS=100",
+          ])
+          require("deploy/README.md", [
+              "Global online services and regional dedicated servers",
+              "Players anywhere can browse and join any advertised region.",
+              "NR_SERVER_REGION",
+              "North America",
+              "Asia",
+              "100-client",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/DedicatedServerRegistryHeartbeat.cs", [
               'Environment.GetEnvironmentVariable("NR_SERVER_PUBLIC_PORT")',

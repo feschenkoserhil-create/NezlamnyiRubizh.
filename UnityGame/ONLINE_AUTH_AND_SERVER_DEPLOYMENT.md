@@ -29,8 +29,8 @@ The Unity Android workflow already builds a Linux headless server, packages it, 
 
 docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile game up -d --build game-server
 
-Open the configured UDP port (default 7777). The dedicated server verifies the account JWT signature, issuer, audience and expiry during NGO connection approval. The same NR_AUTH_JWT_SECRET must be supplied to the auth service and game-server container.
+Open the configured UDP port (default 7777). The dedicated server checks every joining player's signed account token by calling the auth API over HTTPS during deferred NGO connection approval. The JWT signing secret stays only on the auth service; it is not embedded in the APK or exposed to the game server. The game-server container receives PUBLIC_BASE_URL as NR_AUTH_API_URL.
 
 ## Honest deployment status
 
-Source code and container definitions do not create a public cloud host. A reachable Linux host, HTTPS reverse proxy/DNS, Google/Facebook developer credentials and a successful Unity build artifact are required. The 100-player setting remains an admission cap, not a tested capacity guarantee.
+Source code and container definitions do not create a public cloud host. A reachable Linux host, HTTPS reverse proxy/DNS, Google/Facebook developer credentials, NR_AUTH_JWT_SECRET on the auth service and a successful Unity build artifact are required. The 100-player setting remains an admission cap, not a tested capacity guarantee.

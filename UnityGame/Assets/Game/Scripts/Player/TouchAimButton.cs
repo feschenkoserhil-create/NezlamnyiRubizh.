@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 namespace NezlamnyiRubizh.Player
 {
     /// <summary>Hold-to-aim control for the local third-person shoulder camera.</summary>
-    public sealed class TouchAimButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler
+    public sealed class TouchAimButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
         private ThirdPersonCameraRig cameraRig;
 
@@ -30,12 +30,23 @@ namespace NezlamnyiRubizh.Player
             if (cameraRig != null) cameraRig.SetAiming(true);
         }
 
-        public void OnPointerUp(PointerEventData eventData)
+        public void OnPointerUp(PointerEventData eventData) => ReleaseAim();
+
+        public void OnPointerExit(PointerEventData eventData) => ReleaseAim();
+
+        private void OnApplicationFocus(bool hasFocus)
         {
-            if (cameraRig != null) cameraRig.SetAiming(false);
+            if (!hasFocus) ReleaseAim();
         }
 
-        private void OnDisable()
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) ReleaseAim();
+        }
+
+        private void OnDisable() => ReleaseAim();
+
+        private void ReleaseAim()
         {
             if (cameraRig != null) cameraRig.SetAiming(false);
         }

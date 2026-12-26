@@ -187,7 +187,8 @@ namespace NezlamnyiRubizh.Vehicles
         private void RequestEnterRpc(RpcParams rpcParams = default)
         {
             ulong sender = rpcParams.Receive.SenderClientId;
-            if (!IsServer || IsOccupied ||
+            NetworkVehicleHealth vehicleHealth = GetComponent<NetworkVehicleHealth>();
+            if (!IsServer || IsOccupied || (vehicleHealth != null && vehicleHealth.IsDestroyed) ||
                 !NetworkManager.ConnectedClients.TryGetValue(sender, out NetworkClient client) ||
                 client.PlayerObject == null || !client.PlayerObject.IsSpawned)
                 return;

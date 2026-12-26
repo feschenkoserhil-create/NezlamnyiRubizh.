@@ -51,6 +51,15 @@ jobs:
           test -d UnityGame/Assets/Game/Scripts
           test -d UnityGame/Assets/Editor
 
+      - name: Validate Android resource manifest generator
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile UnityGame/Tools/GenerateResourceManifest.py
+          python3 UnityGame/Tools/GenerateResourceManifest.py --self-test
+          grep -F 'release/RESOURCE_PACK_MANIFEST.json' .github/workflows/unity-android-build.yml
+          echo "PASS: resource manifest generator and Android artifact integration"
+
       - name: Validate account API JavaScript syntax
         shell: bash
         run: |

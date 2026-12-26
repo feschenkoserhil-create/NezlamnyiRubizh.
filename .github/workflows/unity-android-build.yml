@@ -94,8 +94,9 @@ jobs:
           TEXTURES="UnityGame/Assets/Game/Textures/Ground"
           ANIMATIONS="UnityGame/Assets/Game/Animations/CC0"
           AUDIO="UnityGame/Assets/Game/Audio/Resources/CombatAudio"
+          AMBIENCE="UnityGame/Assets/Game/Audio/Resources/Ambience"
           CREDITS="UnityGame/Assets/StreamingAssets"
-          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$BUILDINGS" "$PROPS" "$NATURE" "$TEXTURES/Grass002" "$TEXTURES/Ground002" "$TEXTURES/Asphalt016" "$ANIMATIONS" "$AUDIO/AK47" "$AUDIO/DMR" "$AUDIO/Shotgun" "$AUDIO/Pistol" "$AUDIO/Footsteps/Sand" "$AUDIO/Footsteps/Stone" "$CREDITS"
+          mkdir -p "$SOLDIERS" "$WEAPONS" "$VEHICLES" "$BUILDINGS" "$PROPS" "$NATURE" "$TEXTURES/Grass002" "$TEXTURES/Ground002" "$TEXTURES/Asphalt016" "$ANIMATIONS" "$AUDIO/AK47" "$AUDIO/DMR" "$AUDIO/Shotgun" "$AUDIO/Pistol" "$AUDIO/Footsteps/Sand" "$AUDIO/Footsteps/Stone" "$AMBIENCE" "$CREDITS"
           queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/infantry-soldier.glb" -o "$SOLDIERS/InfantrySoldier.glb"
           queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/combat-medic.glb" -o "$SOLDIERS/CombatMedic.glb"
           queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 900 "https://vinish-models.pages.dev/soldiers/radio-operator.glb" -o "$SOLDIERS/RadioOperator.glb"
@@ -257,6 +258,23 @@ jobs:
           cp "/tmp/fps-audio/sfx/firearm_sfx/Prepared SFX Library/1911/A_42P.wav" "$AUDIO/Pistol/Pistol_Take_02.wav"
           cp /tmp/fps-audio/sfx/footsteps/Fantozzi-footsteps/ogg/Fantozzi-Sand*.ogg "$AUDIO/Footsteps/Sand/"
           cp /tmp/fps-audio/sfx/footsteps/Fantozzi-footsteps/ogg/Fantozzi-Stone*.ogg "$AUDIO/Footsteps/Stone/"
+          # CC0 environment loops: daytime field, night insects, city night, rain,
+          # roof rain and wind. OGG keeps the mobile audio pack compact.
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 300 "https://spritepilot.com/free-assets/sound-effects/ambient/forest.ogg" -o "$AMBIENCE/Forest.ogg"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 300 "https://spritepilot.com/free-assets/sound-effects/ambient/night.ogg" -o "$AMBIENCE/Night.ogg"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 300 "https://spritepilot.com/free-assets/sound-effects/ambient/city-night.ogg" -o "$AMBIENCE/CityNight.ogg"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 300 "https://spritepilot.com/free-assets/sound-effects/ambient/rain.ogg" -o "$AMBIENCE/Rain.ogg"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 300 "https://spritepilot.com/free-assets/sound-effects/ambient/rain-roof.ogg" -o "$AMBIENCE/RainRoof.ogg"
+          queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 300 "https://spritepilot.com/free-assets/sound-effects/ambient/wind.ogg" -o "$AMBIENCE/Wind.ogg"
+          for ambience in Forest Night CityNight Rain RainRoof Wind; do
+            test -s "$AMBIENCE/"$ambience".ogg" || { echo "::error::Missing CC0 ambience loop: " "$ambience"; exit 1; }
+          done
+          cat > "$AMBIENCE/CC0_SOURCE.txt" <<'EOF'
+          Source: SpritePilot Free Rain and Ambient Sound Loops.
+          https://spritepilot.com/free-game-assets/sound-effects/ambient
+          License: CC0 1.0 Universal; free for commercial use; no attribution required.
+          Imported OGG loops: Forest, Night, City at Night, Rain, Rain on a Roof, Wind.
+          EOF
           cat > "$AUDIO/CC0_SOURCE.txt" <<'EOF'
           Audio source: FPS Asset Kit by petroulacl, pinned commit a19b7458a593598211c95ec46ef4eb4b6d1f94d7.
           Gunshots: The Free Firearm Sound Library (CC0 public domain).
@@ -271,7 +289,7 @@ jobs:
           test "$(find "$AUDIO/Pistol" -type f -name '*.wav' | wc -l)" -eq 2
           test "$(find "$AUDIO/Footsteps/Sand" -type f -name '*.ogg' | wc -l)" -eq 6
           test "$(find "$AUDIO/Footsteps/Stone" -type f -name '*.ogg' | wc -l)" -eq 6
-          echo "PASS: imported 8 CC0 field-recorded weapon reports and 12 CC0 footstep recordings"
+          echo "PASS: imported 8 CC0 weapon reports, 12 CC0 footsteps and 6 CC0 environment loops"
           for model in InfantrySoldier WinterSoldier DesertSoldier CombatMedic TankCrewman MilitaryPilot RadioOperator FieldOfficer Paratrooper JungleScout NavySailor CombatEngineer; do
             test -s "$SOLDIERS/${model}.glb" || { echo "::error::Missing soldier model: ${model}.glb"; exit 1; }
           done
@@ -420,7 +438,7 @@ jobs:
           tar -czf release/NezlamnyiRubizh-ModelsPack.tar.gz -C UnityGame/Assets Game/Models
           tar -czf release/NezlamnyiRubizh-TexturesPack.tar.gz -C UnityGame/Assets Game/Textures
           tar -czf release/NezlamnyiRubizh-AnimationsPack.tar.gz -C UnityGame/Assets Game/Animations/CC0 StreamingAssets/THIRD_PARTY_NOTICES.txt
-          tar -czf release/NezlamnyiRubizh-AudioPack.tar.gz -C UnityGame/Assets Game/Audio/Resources/CombatAudio
+          tar -czf release/NezlamnyiRubizh-AudioPack.tar.gz -C UnityGame/Assets Game/Audio/Resources/CombatAudio Game/Audio/Resources/Ambience
           MODEL_PACK_BYTES="$(stat -c%s release/NezlamnyiRubizh-ModelsPack.tar.gz)"
           TEXTURE_PACK_BYTES="$(stat -c%s release/NezlamnyiRubizh-TexturesPack.tar.gz)"
           ANIMATION_PACK_BYTES="$(stat -c%s release/NezlamnyiRubizh-AnimationsPack.tar.gz)"
@@ -437,7 +455,7 @@ jobs:
           TEXTURE_COUNT="$(find UnityGame/Assets/Game/Textures -type f | wc -l)"
           HD_MATERIAL_COUNT="$(find UnityGame/Assets/Game/Textures/HDWorld -mindepth 1 -maxdepth 1 -type d | wc -l)"
           ANIMATION_COUNT="$(find UnityGame/Assets/Game/Animations/CC0 -type f | wc -l)"
-          UNPACKED_BYTES="$(du -sb UnityGame/Assets/Game/Models UnityGame/Assets/Game/Textures UnityGame/Assets/Game/Animations/CC0 | awk '{sum += $1} END {print sum}')"
+          UNPACKED_BYTES="$(du -sb UnityGame/Assets/Game/Models UnityGame/Assets/Game/Textures UnityGame/Assets/Game/Animations/CC0 "$AUDIO" "$AMBIENCE" | awk '{sum += $1} END {print sum}')"
           MODEL_SHA256="$(sha256sum release/NezlamnyiRubizh-ModelsPack.tar.gz | awk '{print $1}')"
           TEXTURE_SHA256="$(sha256sum release/NezlamnyiRubizh-TexturesPack.tar.gz | awk '{print $1}')"
           ANIMATION_SHA256="$(sha256sum release/NezlamnyiRubizh-AnimationsPack.tar.gz | awk '{print $1}')"
@@ -455,7 +473,7 @@ jobs:
           Animation pack SHA-256: $ANIMATION_SHA256
           Audio pack bytes: $AUDIO_PACK_BYTES
           Audio pack SHA-256: $AUDIO_SHA256
-          Unpacked model/texture/animation/audio bytes: $((UNPACKED_BYTES + $(du -sb "$AUDIO" | awk '{print $1}')))
+          Unpacked model/texture/animation/audio bytes: $UNPACKED_BYTES
           GLB model files: $MODEL_COUNT
           Texture files: $TEXTURE_COUNT
           Distinct 4K PBR material sets: $HD_MATERIAL_COUNT
@@ -621,6 +639,12 @@ jobs:
           test -s UnityGame/Assets/Game/Audio/Resources/CombatAudio/Pistol/Pistol_Take_01.wav
           test -s UnityGame/Assets/Game/Audio/Resources/CombatAudio/Footsteps/Sand/Fantozzi-SandL1.ogg
           test -s UnityGame/Assets/Game/Audio/Resources/CombatAudio/Footsteps/Stone/Fantozzi-StoneL1.ogg
+          test -s UnityGame/Assets/Game/Audio/Resources/Ambience/Forest.ogg
+          test -s UnityGame/Assets/Game/Audio/Resources/Ambience/Night.ogg
+          test -s UnityGame/Assets/Game/Audio/Resources/Ambience/CityNight.ogg
+          test -s UnityGame/Assets/Game/Audio/Resources/Ambience/Rain.ogg
+          test -s UnityGame/Assets/Game/Audio/Resources/Ambience/RainRoof.ogg
+          test -s UnityGame/Assets/Game/Audio/Resources/Ambience/Wind.ogg
           test -s UnityGame/Assets/Game/Models/Soldiers/InfantrySoldier.glb
           for model in WinterSoldier DesertSoldier TankCrewman MilitaryPilot FieldOfficer Paratrooper CombatEngineer NavySailor; do
             test -s "UnityGame/Assets/Game/Models/Soldiers/${model}.glb"

@@ -46,6 +46,7 @@ namespace NezlamnyiRubizh.World
             new Dictionary<MeshRenderer, Color>();
         private float currentSurfaceWetness;
         private float currentSnowCoverage;
+        private float nextSurfaceUpdateAt;
         private float transitionFromSurfaceWetness;
         private float transitionFromSnowCoverage;
         private WorldWeather currentWeather;
@@ -303,6 +304,10 @@ namespace NezlamnyiRubizh.World
 
         private void ApplyTerrainSurfaceWeather()
         {
+            // Surface property blocks update at 5 Hz; precipitation and lighting
+            // remain frame-smooth without a per-frame scan of all world renderers.
+            if (Time.unscaledTime < nextSurfaceUpdateAt) return;
+            nextSurfaceUpdateAt = Time.unscaledTime + 0.2f;
             if (terrainProperties == null) terrainProperties = new MaterialPropertyBlock();
             float snowTint = currentSnowCoverage * 0.42f;
             Color snowColor = new Color(0.78f, 0.84f, 0.91f);

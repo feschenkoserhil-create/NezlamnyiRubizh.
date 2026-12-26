@@ -11,6 +11,7 @@ on:
       - 'deploy/**'
       - '.github/workflows/unity-static-validation.yml'
       - '.github/workflows/unity-android-build.yml'
+      - '.github/workflows/prepare-free-assets.yml'
 
 permissions:
   contents: read
@@ -190,6 +191,12 @@ jobs:
           require(".github/workflows/unity-android-build.yml", [
               "https://tevy.dev/models/light-helicopter/v1/lod0.glb",
               "LightHelicopter_LOD0.glb",
+          ])
+          require(".github/workflows/prepare-free-assets.yml", [
+              "https://tevy.dev/models/light-helicopter/v1/lod0.glb",
+              "LightHelicopter_LOD0.glb",
+              "https://tevy.dev/models/light-helicopter/v1/lod1.glb",
+              "LightHelicopter_LOD1.glb",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
               "BuildLootCanMesh",

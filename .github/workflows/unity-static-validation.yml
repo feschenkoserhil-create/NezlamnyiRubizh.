@@ -138,6 +138,15 @@ jobs:
               "private void Think()",
               "private Transform FindBestVisibleEnemy()",
           ])
+          require("UnityGame/Assets/Game/Scripts/Combat/NetworkInfantryWeapon.cs", [
+              "public bool ServerRequestReload()",
+              "reloadRoutine = StartCoroutine(ServerReloadRoutine());",
+          ])
+          require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcBrain.cs", [
+              "weapon.ServerRequestReload();",
+              "weapon.Magazine <= 0",
+              "weapon.ReserveAmmo > 0",
+          ])
           require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcPopulationDirector.cs", [
               "targetBattlefieldPopulation = 100",
               "maxBots = 32",

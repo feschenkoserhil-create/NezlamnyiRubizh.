@@ -178,7 +178,7 @@ jobs:
           require("services/auth/server.mjs", [
               "ownedCamouflageSuits: 1",
               "function normalizeProfile(value)",
-              "Legacy client may omit the newer camouflage fields",
+              "Older game clients may omit the newer camouflage fields",
           ])
           require("services/auth/smoke-test.mjs", [
               "ownedCamouflageSuits: 5",

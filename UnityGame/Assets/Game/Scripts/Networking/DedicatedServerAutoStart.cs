@@ -30,7 +30,7 @@ namespace NezlamnyiRubizh.Networking
                     requestedPort = parsed;
                 else if (arg.StartsWith("--max-clients=", StringComparison.OrdinalIgnoreCase) &&
                     int.TryParse(arg.Substring("--max-clients=".Length), out int parsedMax))
-                    requestedMaxPlayers = Mathf.Clamp(parsedMax, 2, 60);
+                    requestedMaxPlayers = Mathf.Clamp(parsedMax, 2, 78);
             }
         }
 

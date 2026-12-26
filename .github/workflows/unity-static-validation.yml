@@ -392,34 +392,14 @@ jobs:
               "NetworkTacticalNpcBrain.ActiveServerBrains",
               "new System.Collections.Generic.List<NetworkTacticalNpcBrain>(existing.Count)",
           ])
-          require("UnityGame/Assets/Game/Scripts/Networking/NetworkPlayerInterestManager.cs", [
-              "NetworkTacticalNpcBrain.ActiveServerBrains",
-              "IReadOnlyList<NetworkTacticalNpcBrain> npcs",
-          ])
-
-          require("UnityGame/Assets/Game/Scripts/Networking/NetworkPlayerInterestManager.cs", [
-              "public sealed class NetworkPlayerInterestManager",
-              "target.Value.NetworkHide(viewerId)",
-              "target.Value.NetworkShow(viewerId)",
-              "visibilityRadius * visibilityRadius",
-              "visibleTargetsByViewer",
-              "knownTargetsByViewer",
-              "manager.IsServer",
-              "CollectNetworkedSoldiers();",
-              "activeTargetIds",
-              "NetworkTacticalNpcBrain.ActiveServerBrains",
-              "networkObject.NetworkObjectId",
-              "CollectNetworkedSoldiers();",
-          ])
-          require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
-              "AddComponent<NetworkPlayerInterestManager>()",
-              'FindProperty("visibilityRadius").floatValue = 900f',
-              'FindProperty("updateInterval").floatValue = 0.75f',
-          ])
+          bootstrap = Path("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs").read_text(encoding="utf-8")
+          validator = Path("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs").read_text(encoding="utf-8")
+          if "AddComponent<NetworkPlayerInterestManager>()" in bootstrap:
+              raise SystemExit("Distance-based player hiding must not be attached to the live multiplayer scene")
+          if "NetworkHide(" in bootstrap or "NetworkShow(" in bootstrap:
+              raise SystemExit("Live scene bootstrap must preserve normal NGO player replication")
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
-              "NetworkPlayerInterestManager interestManager",
-              "Server-side player distance interest management",
-              "500-1500m radius",
+              "Distance-based NetworkHide/NetworkShow is disabled",
           ])
 
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [

@@ -638,6 +638,22 @@ jobs:
           require("UnityGame/Assets/Game/Scripts/World/TacticalWorldGenerator.cs", [
               "TacticalTerrainSurfaceBuilder.Apply(renderer);",
           ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkRadioVoiceTransport.cs", [
+              "SampleRate = 24000",
+              "SamplesPerPacket = 480",
+              "RpcDelivery.Unreliable",
+              "Application.RequestUserAuthorization(UserAuthorization.Microphone)",
+              "transmitter.IsTransmitting",
+              "localFaction.Faction",
+              "PlaybackBufferSamples",
+          ])
+          require("UnityGame/Assets/Game/Editor/NetworkPlayerPrefabBuilder.cs", [
+              "root.AddComponent<NetworkRadioTransmitter>();",
+              "root.AddComponent<NetworkRadioVoiceTransport>();",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
+              "Check<NetworkRadioVoiceTransport>(prefab, errors);",
+          ])
           require("UnityGame/Assets/Game/Scripts/Items/NetworkConsumableSystem.cs", [
               "Cigarette_Paper_OffWhite",
               "Cigarette_Filter_Tan",

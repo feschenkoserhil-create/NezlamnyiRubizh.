@@ -275,6 +275,12 @@ jobs:
               "Recorded CC0 weapon audio is incomplete",
               "Recorded CC0 soldier footstep audio is incomplete",
           ])
+          require("UnityGame/Assets/Game/Editor/TacticalNpcPrefabBuilder.cs", [
+              "root.AddComponent<SoldierFootstepAudio>();",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
+              "npcPrefab.GetComponent<SoldierFootstepAudio>() == null",
+          ])
           require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcBrain.cs", [
               "private float deadBodyLifetime = 8f",
               "health.Died += HandleNpcDeath",

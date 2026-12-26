@@ -69,12 +69,12 @@ namespace NezlamnyiRubizh.EditorTools
 
             ThirdPersonMotor motor = root.AddComponent<ThirdPersonMotor>();
             root.AddComponent<GroundImprintTrail>();
-            root.AddComponent<SoldierFootstepAudio>();
             var modelRoot = new GameObject("MODEL_ROOT");
             modelRoot.transform.SetParent(root.transform, false);
             modelRoot.transform.localPosition = Vector3.zero;
 
             NetworkSoldierVisuals visuals = root.AddComponent<NetworkSoldierVisuals>();
+            root.AddComponent<SoldierFootstepAudio>();
             SetObject(visuals, "visualRoot", modelRoot.transform);
             SetObject(visuals, "zsuMale", zsuMaleModel);
             SetObject(visuals, "zsuFemale", zsuFemaleModel);

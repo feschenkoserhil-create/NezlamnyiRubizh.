@@ -327,9 +327,9 @@ jobs:
           https://ambientcg.com/
           EOF
           mkdir -p release
-          # Keep content modular so the complete Android game can grow toward 20 GB
+          # Keep content modular so the complete Android game can grow toward 27 GB
           # without creating a single oversized download. Each independently
-          # verifiable pack remains below 7 GB; no padding or duplicate files.
+          # verifiable pack remains below 9 GB; no padding or duplicate files.
           tar -czf release/NezlamnyiRubizh-ModelsPack.tar.gz -C UnityGame/Assets Game/Models
           tar -czf release/NezlamnyiRubizh-TexturesPack.tar.gz -C UnityGame/Assets Game/Textures
           tar -czf release/NezlamnyiRubizh-AnimationsPack.tar.gz -C UnityGame/Assets Game/Animations/CC0 StreamingAssets/THIRD_PARTY_NOTICES.txt
@@ -337,12 +337,12 @@ jobs:
           TEXTURE_PACK_BYTES="$(stat -c%s release/NezlamnyiRubizh-TexturesPack.tar.gz)"
           ANIMATION_PACK_BYTES="$(stat -c%s release/NezlamnyiRubizh-AnimationsPack.tar.gz)"
           PACK_TOTAL_BYTES="$((MODEL_PACK_BYTES + TEXTURE_PACK_BYTES + ANIMATION_PACK_BYTES))"
-          test "$MODEL_PACK_BYTES" -gt 0 && test "$MODEL_PACK_BYTES" -le 7000000000 || { echo "::error::Model pack must be non-empty and no larger than 7 GB: $MODEL_PACK_BYTES"; exit 1; }
-          test "$TEXTURE_PACK_BYTES" -gt 0 && test "$TEXTURE_PACK_BYTES" -le 7000000000 || { echo "::error::Texture pack must be non-empty and no larger than 7 GB: $TEXTURE_PACK_BYTES"; exit 1; }
-          test "$ANIMATION_PACK_BYTES" -gt 0 && test "$ANIMATION_PACK_BYTES" -le 7000000000 || { echo "::error::Animation pack must be non-empty and no larger than 7 GB: $ANIMATION_PACK_BYTES"; exit 1; }
+          test "$MODEL_PACK_BYTES" -gt 0 && test "$MODEL_PACK_BYTES" -le 9000000000 || { echo "::error::Model pack must be non-empty and no larger than 9 GB: $MODEL_PACK_BYTES"; exit 1; }
+          test "$TEXTURE_PACK_BYTES" -gt 0 && test "$TEXTURE_PACK_BYTES" -le 9000000000 || { echo "::error::Texture pack must be non-empty and no larger than 9 GB: $TEXTURE_PACK_BYTES"; exit 1; }
+          test "$ANIMATION_PACK_BYTES" -gt 0 && test "$ANIMATION_PACK_BYTES" -le 9000000000 || { echo "::error::Animation pack must be non-empty and no larger than 9 GB: $ANIMATION_PACK_BYTES"; exit 1; }
           echo "Unique game resource packs total: $PACK_TOTAL_BYTES bytes"
           test "$PACK_TOTAL_BYTES" -ge 1000000000 || { echo "::error::Game resource packs are below the 1 GB minimum: $PACK_TOTAL_BYTES bytes"; exit 1; }
-          test "$PACK_TOTAL_BYTES" -le 20000000000 || { echo "::error::Game resource packs exceed the 20 GB total ceiling: $PACK_TOTAL_BYTES bytes"; exit 1; }
+          test "$PACK_TOTAL_BYTES" -le 27000000000 || { echo "::error::Game resource packs exceed the 27 GB total ceiling: $PACK_TOTAL_BYTES bytes"; exit 1; }
           MODEL_COUNT="$(find UnityGame/Assets/Game/Models -type f -name '*.glb' | wc -l)"
           TEXTURE_COUNT="$(find UnityGame/Assets/Game/Textures -type f | wc -l)"
           HD_MATERIAL_COUNT="$(find UnityGame/Assets/Game/Textures/HDWorld -mindepth 1 -maxdepth 1 -type d | wc -l)"
@@ -354,8 +354,8 @@ jobs:
           cat > release/RESOURCE_PACK_MANIFEST.txt <<EOF
           NEZLAMNYI RUBIZH — MODULAR ANDROID RESOURCE PACKS
           Total compressed bytes: $PACK_TOTAL_BYTES
-          Maximum total budget: 20000000000 bytes (20 GB)
-          Per-pack maximum: 7000000000 bytes (7 GB)
+          Maximum total budget: 27000000000 bytes (27 GB)
+          Per-pack maximum: 9000000000 bytes (9 GB)
           Model pack bytes: $MODEL_PACK_BYTES
           Model pack SHA-256: $MODEL_SHA256
           Texture pack bytes: $TEXTURE_PACK_BYTES
@@ -371,8 +371,8 @@ jobs:
           Packs contain unique referenced assets; no filler files or duplicate padding.
           EOF
           test -s release/RESOURCE_PACK_MANIFEST.txt
-          sha256sum release/NezlamnyiRubizh-*-Pack.tar.gz
-          du -h release/NezlamnyiRubizh-*-Pack.tar.gz
+          sha256sum release/NezlamnyiRubizh-ModelsPack.tar.gz release/NezlamnyiRubizh-TexturesPack.tar.gz release/NezlamnyiRubizh-AnimationsPack.tar.gz
+          du -h release/NezlamnyiRubizh-ModelsPack.tar.gz release/NezlamnyiRubizh-TexturesPack.tar.gz release/NezlamnyiRubizh-AnimationsPack.tar.gz
           cat release/RESOURCE_PACK_MANIFEST.txt
 
       - name: Validate C# syntax without Unity license

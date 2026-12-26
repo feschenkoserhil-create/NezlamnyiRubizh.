@@ -92,6 +92,8 @@ namespace NezlamnyiRubizh.Player
             new System.Collections.Generic.Dictionary<string, Material>();
         private static readonly System.Collections.Generic.Dictionary<long, Mesh> tapeMeshes =
             new System.Collections.Generic.Dictionary<long, Mesh>();
+        private static readonly System.Collections.Generic.Dictionary<string, Mesh> combinedEquipmentMeshes =
+            new System.Collections.Generic.Dictionary<string, Mesh>();
 
         // The downloaded free pack also contains tank crew, a pilot and a navy sailor.
         // Keep those specialist models in the asset roster, but never assign them to
@@ -732,11 +734,19 @@ namespace NezlamnyiRubizh.Player
                 foreach (var materialGroup in boneGroup.Value)
                 {
                     if (materialGroup.Value.Count == 0) continue;
-                    var combined = new Mesh
+                    // Equipment uses the same local attachment layout on every soldier.
+                    // Cache the combined bone-local mesh by bone and shared faction material,
+                    // so spawning another player does not rebuild identical kit geometry.
+                    string cacheKey = boneGroup.Key.name + "|" + materialGroup.Key.GetInstanceID();
+                    if (!combinedEquipmentMeshes.TryGetValue(cacheKey, out Mesh combined) || combined == null)
                     {
-                        name = "Combined_FieldKit_" + boneGroup.Key.name + "_" + materialGroup.Key.name
-                    };
-                    combined.CombineMeshes(materialGroup.Value.ToArray(), true, true, false);
+                        combined = new Mesh
+                        {
+                            name = "Shared_Combined_FieldKit_" + boneGroup.Key.name + "_" + materialGroup.Key.name
+                        };
+                        combined.CombineMeshes(materialGroup.Value.ToArray(), true, true, false);
+                        combinedEquipmentMeshes[cacheKey] = combined;
+                    }
                     GameObject meshObject = new GameObject(combined.name);
                     meshObject.transform.SetParent(boneGroup.Key, false);
                     meshObject.transform.localPosition = Vector3.zero;

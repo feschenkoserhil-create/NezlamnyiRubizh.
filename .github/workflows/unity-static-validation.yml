@@ -780,6 +780,29 @@ jobs:
               '"1-ША ОСОБА"',
               '"3-ТЯ ОСОБА"',
           ])
+          require("UnityGame/Assets/Game/Editor/MobileHudBuilder.cs", [
+              'new GameObject("ANDROID_TOUCH_CONTROLS"',
+              "new GraphicRaycaster()",
+              "look.AddComponent<CameraLookTouchArea>();",
+              "AddCameraViewToggle(canvas.transform",
+              "go.AddComponent<TouchCameraViewButton>();",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
+              "GameObject playerPrefab = NetworkPlayerPrefabBuilder.BuildOrUpdate();",
+              "MobileHudBuilder.Build();",
+              "manager.NetworkConfig.PlayerPrefab = playerPrefab;",
+          ])
+          require("UnityGame/Assets/Game/Editor/NetworkPlayerPrefabBuilder.cs", [
+              "cameraObject.tag = \"MainCamera\";",
+              "ThirdPersonCameraRig cameraRig = cameraObject.AddComponent<ThirdPersonCameraRig>();",
+              "NetworkPlayerSetup setup = root.AddComponent<NetworkPlayerSetup>();",
+              'setupSerialized.FindProperty("playerCamera").objectReferenceValue = camera;',
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkPlayerSetup.cs", [
+              "cameraRig.enabled = owner;",
+              "if (owner) cameraRig.SetTarget(transform);",
+              "if (playerCamera != null) playerCamera.enabled = owner;",
+          ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkVehicleTouchHud.cs", [
               "helicopterControls",
               "showHelicopter",

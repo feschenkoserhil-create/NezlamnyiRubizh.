@@ -33,6 +33,13 @@ async function post(path, body, headers = {}) {
     body: JSON.stringify(body)
   });
 }
+async function put(path, body, headers = {}) {
+  return fetch(base + path, {
+    method: "PUT",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body)
+  });
+}
 try {
   const health = await waitForApi();
   if (!health.ok || !health.providers.email || !health.providers.guest)
@@ -65,19 +72,19 @@ try {
 
   const savedProfile = { credits: 1375, ownedHair: 5, equippedHair: 2,
     ownedVehiclePaints: 9, equippedVehiclePaint: 3 };
-  const saveProfileResponse = await post("/profile", savedProfile, profileHeaders);
+  const saveProfileResponse = await put("/profile", savedProfile, profileHeaders);
   if (!saveProfileResponse.ok) throw new Error("Trusted server profile save failed");
   const loadedProfileResponse = await fetch(base + "/profile", { headers: profileHeaders });
   const loadedProfile = await loadedProfileResponse.json();
   if (!loadedProfileResponse.ok || JSON.stringify(loadedProfile.profile) !== JSON.stringify(savedProfile))
     throw new Error("Account profile did not persist across API requests");
 
-  const rejectedClientWrite = await post("/profile", savedProfile, {
+  const rejectedClientWrite = await put("/profile", savedProfile, {
     authorization: "Bearer " + guest.token
   });
   if (rejectedClientWrite.status !== 403)
     throw new Error("Android client without dedicated-server key could write account currency");
-  const rejectedInvalidProfile = await post("/profile", {
+  const rejectedInvalidProfile = await put("/profile", {
     credits: 99999999, ownedHair: 1, equippedHair: 0,
     ownedVehiclePaints: 1, equippedVehiclePaint: 0
   }, profileHeaders);

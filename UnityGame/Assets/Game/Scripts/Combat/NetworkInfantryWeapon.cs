@@ -461,12 +461,24 @@ namespace NezlamnyiRubizh.Combat
             if (spatialAudio == null) spatialAudio = gameObject.AddComponent<SpatialCombatAudio>();
             spatialAudio.PlayWeaponReport(selectedClass.Value);
             NetworkSoldierVisuals visuals = GetComponent<NetworkSoldierVisuals>();
-            if (visuals != null) visuals.PlayWeaponMuzzleFlash();
+            if (visuals != null)
+            {
+                visuals.PlayWeaponMuzzleFlash();
+                visuals.PlayWeaponMechanismShot();
+            }
             if (IsOwner && Camera.main != null)
             {
                 ThirdPersonCameraRig cameraRig = Camera.main.GetComponent<ThirdPersonCameraRig>();
                 if (cameraRig != null) cameraRig.AddWeaponRecoil(SelectedWeapon);
             }
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void PresentReloadRpc(byte weaponType)
+        {
+            if (!IsClient || weaponType > (byte)InfantryWeaponClass.MakarovPM) return;
+            NetworkSoldierVisuals visuals = GetComponent<NetworkSoldierVisuals>();
+            if (visuals != null) visuals.PlayWeaponMechanismReload();
         }
 
         private void ShowTracer(Vector3 start, Vector3 end)
@@ -545,6 +557,7 @@ namespace NezlamnyiRubizh.Combat
         {
             InfantryWeaponClass weaponClass = SelectedWeapon;
             reloading.Value = true;
+            PresentReloadRpc((byte)weaponClass);
             yield return new WaitForSeconds(GetReloadSeconds(weaponClass));
 
             // Death during a reload must not grant ammunition after the player is down.

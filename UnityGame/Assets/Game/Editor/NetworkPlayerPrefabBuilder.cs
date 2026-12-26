@@ -275,18 +275,61 @@ namespace NezlamnyiRubizh.EditorTools
             return prefab;
         }
 
+        // Weapon sub-parts use authored bevelled meshes instead of cube primitives.
         private static void AddPart(Transform parent, string partName, Vector3 position,
             Vector3 scale, Material material, Vector3 rotation = default)
         {
-            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            part.name = partName;
+            GameObject part = new GameObject(partName);
             part.transform.SetParent(parent, false);
             part.transform.localPosition = position;
             part.transform.localRotation = Quaternion.Euler(rotation);
             part.transform.localScale = scale;
-            var collider = part.GetComponent<Collider>();
-            if (collider != null) Object.DestroyImmediate(collider);
-            part.GetComponent<MeshRenderer>().sharedMaterial = material;
+            part.AddComponent<MeshFilter>().sharedMesh = BuildWeaponPartMesh();
+            part.AddComponent<MeshRenderer>().sharedMaterial = material;
+        }
+
+        private static Mesh BuildWeaponPartMesh()
+        {
+            const int divisions = 5;
+            const float half = 0.5f, bevel = 0.13f;
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+            AddFace(Vector3.right, Vector3.up, Vector3.forward);
+            AddFace(Vector3.left, Vector3.forward, Vector3.up);
+            AddFace(Vector3.up, Vector3.forward, Vector3.right);
+            AddFace(Vector3.down, Vector3.right, Vector3.forward);
+            AddFace(Vector3.forward, Vector3.right, Vector3.up);
+            AddFace(Vector3.back, Vector3.up, Vector3.right);
+            Mesh mesh = new Mesh { name = "BEVELLED_WEAPON_COMPONENT" };
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+
+            void AddFace(Vector3 normal, Vector3 axisU, Vector3 axisV)
+            {
+                int start = vertices.Count;
+                for (int y = 0; y <= divisions; y++)
+                for (int x = 0; x <= divisions; x++)
+                {
+                    Vector3 p = normal * half + axisU * (-half + x / (float)divisions) +
+                        axisV * (-half + y / (float)divisions);
+                    Vector3 inner = new Vector3(Mathf.Clamp(p.x, -half + bevel, half - bevel),
+                        Mathf.Clamp(p.y, -half + bevel, half - bevel),
+                        Mathf.Clamp(p.z, -half + bevel, half - bevel));
+                    Vector3 delta = p - inner;
+                    vertices.Add(inner + (delta.sqrMagnitude > 0.000001f ? delta.normalized * bevel : Vector3.zero));
+                }
+                for (int y = 0; y < divisions; y++)
+                for (int x = 0; x < divisions; x++)
+                {
+                    int a = start + y * (divisions + 1) + x;
+                    int b = a + 1, d = a + divisions + 1, e = d + 1;
+                    triangles.Add(a); triangles.Add(d); triangles.Add(b);
+                    triangles.Add(b); triangles.Add(d); triangles.Add(e);
+                }
+            }
         }
 
         private static GameObject LoadModel(string fileName)

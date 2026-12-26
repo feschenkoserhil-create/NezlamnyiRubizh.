@@ -82,7 +82,7 @@ namespace NezlamnyiRubizh.EditorTools
             var world = new GameObject("TACTICAL WORLD - 2 KM");
             var terrain = world.AddComponent<TacticalWorldGenerator>();
             terrain.worldSize = 2048;
-            terrain.resolution = 256;
+            terrain.resolution = 384;
             terrain.heightScale = 34f;
             terrain.seed = 24122026;
             terrain.Generate();

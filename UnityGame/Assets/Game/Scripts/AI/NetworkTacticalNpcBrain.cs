@@ -56,7 +56,7 @@ namespace NezlamnyiRubizh.AI
         private readonly Collider[] squadBuffer = new Collider[64];
         private readonly RaycastHit[] visibilityBuffer = new RaycastHit[64];
 
-        public TacticalNpcState => (TacticalNpcState)replicatedState.Value;
+        public TacticalNpcState State => (TacticalNpcState)replicatedState.Value;
         public Vector3 LookPoint => replicatedLookPoint.Value;
 
         public override void OnNetworkSpawn()

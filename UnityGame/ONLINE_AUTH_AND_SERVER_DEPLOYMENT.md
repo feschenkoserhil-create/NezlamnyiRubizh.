@@ -3,11 +3,13 @@
 ## Account login
 
 The Android scene now has a sign-in gate with:
+- Persistent email/password registration and login (salted scrypt password hashes).
 - Guest account creation through the auth API.
 - Google OAuth authorization-code flow.
 - Facebook Login authorization-code flow.
 - Android deep-link return to the game using nezlamnyirubizh://auth.
 - Short-lived HMAC-signed account tokens stored locally by the client.
+- Server-side HTTPS token verification during NGO connection approval; no signing secret is embedded in the APK.
 
 The auth API lives in services/auth/server.mjs. It uses Node.js built-in modules and has no paid SDK dependency. It supports persistent email/password accounts (salted scrypt hashes), guest accounts, Google OAuth and Facebook Login. It validates provider callbacks on the server and signs a 12-hour game JWT. Email verification and password reset are not implemented yet. Provider secrets never belong in the APK.
 
@@ -29,7 +31,7 @@ The Unity Android workflow already builds a Linux headless server, packages it, 
 
 docker compose --env-file deploy/.env -f deploy/docker-compose.yml --profile game up -d --build game-server
 
-Open the configured UDP port (default 7777). The dedicated server checks every joining player's signed account token by calling the auth API over HTTPS during deferred NGO connection approval. The JWT signing secret stays only on the auth service; it is not embedded in the APK or exposed to the game server. The game-server container receives PUBLIC_BASE_URL as NR_AUTH_API_URL.
+Open the configured UDP port (default 7777). The dedicated server checks every joining player's signed account token by calling the auth API over HTTPS during deferred NGO connection approval. A live room registry publishes dedicated servers through authenticated 15-second heartbeats; the Android lobby can refresh and join listed rooms. The JWT signing secret stays only on the auth service; it is not embedded in the APK or exposed to the game server. The game-server container receives PUBLIC_BASE_URL as NR_AUTH_API_URL.
 
 ## Honest deployment status
 

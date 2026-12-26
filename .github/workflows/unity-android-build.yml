@@ -129,16 +129,22 @@ jobs:
             Metal001 PavingStones010
             Wood001 Wood075 Wood092 Wood093 Wood003
           )
-          for material in "${HD_MATERIALS[@]}"; do
-            archive="/tmp/${material}_4K-JPG.zip"
-            echo "Downloading ambientCG 4K PBR set: $material"
+          download_hd_material() {
+            local material="$1"
+            local archive="/tmp/${material}_4K-JPG.zip"
+            echo "Downloading ambientCG 4K PBR set: ${material}"
             curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 300 "https://ambientcg.com/get?file=${material}_4K-JPG.zip" -o "$archive"
             unzip -tq "$archive"
             mkdir -p "$HD_TEXTURES/$material"
             unzip -q "$archive" -d "$HD_TEXTURES/$material"
             test -n "$(find "$HD_TEXTURES/$material" -maxdepth 1 -type f -name '*.jpg' -print -quit)"
             echo "Verified CC0 4K PBR material: $material ($(wc -c < "$archive") bytes compressed)"
-          done
+          }
+          export HD_TEXTURES
+          export -f download_hd_material
+          # Four parallel downloads keep the full 4K library inside the 60-minute
+          # CI budget without hammering the public CC0 asset host.
+          printf '%s\\n' "${HD_MATERIALS[@]}" | xargs -r -P 4 -I '{}' bash -c 'download_hd_material "$@"' _ '{}'
           HD_BYTES="$(du -sb "$HD_TEXTURES" | cut -f1)"
           HD_MATERIAL_COUNT="$(find "$HD_TEXTURES" -mindepth 1 -maxdepth 1 -type d | wc -l)"
           echo "HD world materials unpacked: $HD_BYTES bytes across $HD_MATERIAL_COUNT verified material sets"

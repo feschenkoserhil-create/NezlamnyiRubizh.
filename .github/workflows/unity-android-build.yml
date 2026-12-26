@@ -101,7 +101,7 @@ jobs:
           test -s "$TEXTURES/Asphalt016/Asphalt016_1K-JPG_Color.jpg"
           test -s "$TEXTURES/Asphalt016/Asphalt016_1K-JPG_NormalGL.jpg"
 
-          # Full high-detail world library: twenty genuine 4K CC0 PBR materials.
+          # Full high-detail world library: ten verified 4K CC0 PBR materials.
           # All maps are source downloads from ambientCG, not generated filler.
           HD_TEXTURES="UnityGame/Assets/Game/Textures/HDWorld"
           mkdir -p "$HD_TEXTURES"
@@ -109,8 +109,6 @@ jobs:
             Concrete049 Concrete004 Concrete011 Concrete022
             Bricks004 Bricks010 PavingStones102 PavingStones143
             Ground107 Asphalt016
-            Concrete021 Concrete048 Concrete024 Concrete020 Concrete023
-            Concrete040 Concrete046 Concrete014 Bricks101 PavingStones146
           )
           for material in "${HD_MATERIALS[@]}"; do
             archive="/tmp/${material}_4K-JPG.zip"
@@ -293,11 +291,9 @@ jobs:
                    https://ambientcg.com/view?id=Asphalt016
 
           HIGH-DETAIL WORLD MATERIALS
-          Twenty 4K-JPG PBR material sets: Concrete049, Concrete004, Concrete011, Concrete022,
-          Bricks004, Bricks010, PavingStones102, PavingStones143, Ground107, Asphalt016,
-          Concrete021, Concrete048, Concrete024, Concrete020, Concrete023, Concrete040,
-          Concrete046, Concrete014, Bricks101 and PavingStones146.
-          All twenty material sets are CC0 1.0 from ambientCG: https://ambientcg.com/
+          Ten verified 4K-JPG PBR material sets: Concrete049, Concrete004, Concrete011,
+          Concrete022, Bricks004, Bricks010, PavingStones102, PavingStones143, Ground107 and Asphalt016.
+          All ten material sets are CC0 1.0 from ambientCG: https://ambientcg.com/
           EOF
           mkdir -p release
           tar -czf release/NezlamnyiRubizh-FreeAssets.tar.gz -C UnityGame/Assets Game/Models Game/Textures Game/Animations/CC0 StreamingAssets/THIRD_PARTY_NOTICES.txt

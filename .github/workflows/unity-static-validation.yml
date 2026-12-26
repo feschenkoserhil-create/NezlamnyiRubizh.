@@ -304,6 +304,15 @@ jobs:
               "energyDrinks.Value = StartingEnergyDrinks",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkCamouflageShop.cs", [
+              "private bool shopOpen;",
+              "shopOpen ? \"ЗАКРИТИ МАГАЗИН\" : \"МАГАЗИН\"",
+              "if (!shopOpen) return;",
+              "credits.Value -= price;",
+              "rpcParams.Receive.SenderClientId != OwnerClientId",
+              "+5 ЦИГАРОК  [120 КРЕДИТІВ]",
+              "+3 ЕНЕРГЕТИКИ  [180 КРЕДИТІВ]",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkCamouflageShop.cs", [
               "public void BuySupply(byte itemId)",
               "int price = itemId == 1 ? 120 : 180",
               "supplies.AddCigarettesServer(5)",

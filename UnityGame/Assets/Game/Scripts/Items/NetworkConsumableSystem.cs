@@ -42,6 +42,9 @@ namespace NezlamnyiRubizh.Items
         private Material cigarettePaperMaterial;
         private Material cigaretteFilterMaterial;
         private Material cigaretteEmberMaterial;
+        private Material energyCanBodyMaterial;
+        private Material energyCanMetalMaterial;
+        private Material energyCanAccentMaterial;
         private ParticleSystem smokeParticles;
         private Coroutine smokeRoutine;
         private double nextCigaretteAt;
@@ -96,6 +99,9 @@ namespace NezlamnyiRubizh.Items
             if (cigarettePaperMaterial != null) Destroy(cigarettePaperMaterial);
             if (cigaretteFilterMaterial != null) Destroy(cigaretteFilterMaterial);
             if (cigaretteEmberMaterial != null) Destroy(cigaretteEmberMaterial);
+            if (energyCanBodyMaterial != null) Destroy(energyCanBodyMaterial);
+            if (energyCanMetalMaterial != null) Destroy(energyCanMetalMaterial);
+            if (energyCanAccentMaterial != null) Destroy(energyCanAccentMaterial);
             if (motor != null) motor.SetConsumableSpeedMultiplier(1f);
         }
 
@@ -207,22 +213,59 @@ namespace NezlamnyiRubizh.Items
             }
             if (drinkVisual == null)
             {
+                Shader canShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
                 drinkVisual = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 drinkVisual.name = "ENERGY_DRINK_CAN_VISUAL";
                 drinkVisual.transform.SetParent(hand, false);
                 drinkVisual.transform.localPosition = new Vector3(0.035f, 0.015f, 0.075f);
                 drinkVisual.transform.localRotation = Quaternion.Euler(0f, 0f, -12f);
                 drinkVisual.transform.localScale = new Vector3(0.035f, 0.055f, 0.035f);
-                Renderer renderer = drinkVisual.GetComponent<Renderer>();
-                if (renderer != null)
+                energyCanBodyMaterial = new Material(canShader) { name = "EnergyCan_Anodised_Blue" };
+                energyCanBodyMaterial.color = new Color(0.035f, 0.22f, 0.48f);
+                if (energyCanBodyMaterial.HasProperty("_Metallic"))
+                    energyCanBodyMaterial.SetFloat("_Metallic", 0.72f);
+                if (energyCanBodyMaterial.HasProperty("_Smoothness"))
+                    energyCanBodyMaterial.SetFloat("_Smoothness", 0.78f);
+                energyCanMetalMaterial = new Material(canShader) { name = "EnergyCan_Brushed_Aluminium" };
+                energyCanMetalMaterial.color = new Color(0.68f, 0.72f, 0.75f);
+                if (energyCanMetalMaterial.HasProperty("_Metallic"))
+                    energyCanMetalMaterial.SetFloat("_Metallic", 0.88f);
+                energyCanAccentMaterial = new Material(canShader) { name = "EnergyCan_Electric_Accent" };
+                energyCanAccentMaterial.color = new Color(0.92f, 0.16f, 0.035f);
+                if (energyCanAccentMaterial.HasProperty("_EmissionColor"))
                 {
-                    Material can = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
-                    can.color = new Color(0.08f, 0.48f, 0.82f);
-                    renderer.material = can;
+                    energyCanAccentMaterial.EnableKeyword("_EMISSION");
+                    energyCanAccentMaterial.SetColor("_EmissionColor", new Color(0.9f, 0.045f, 0.008f) * 0.35f);
                 }
+                Renderer renderer = drinkVisual.GetComponent<Renderer>();
+                if (renderer != null) renderer.sharedMaterial = energyCanBodyMaterial;
                 RemoveCollider(drinkVisual);
+                CreateCanDetail(drinkVisual.transform, "CAN_TOP_RIM", PrimitiveType.Cylinder,
+                    new Vector3(0f, 0.052f, 0f), new Vector3(0.0305f, 0.0032f, 0.0305f), energyCanMetalMaterial);
+                CreateCanDetail(drinkVisual.transform, "CAN_BOTTOM_RIM", PrimitiveType.Cylinder,
+                    new Vector3(0f, -0.052f, 0f), new Vector3(0.0305f, 0.0028f, 0.0305f), energyCanMetalMaterial);
+                CreateCanDetail(drinkVisual.transform, "CAN_PULL_TAB", PrimitiveType.Capsule,
+                    new Vector3(0f, 0.056f, -0.004f), new Vector3(0.009f, 0.0018f, 0.004f), energyCanMetalMaterial);
+                CreateCanDetail(drinkVisual.transform, "CAN_LABEL_STRIPE", PrimitiveType.Cylinder,
+                    new Vector3(0f, 0.006f, 0f), new Vector3(0.0355f, 0.010f, 0.0355f), energyCanAccentMaterial);
+                CreateCanDetail(drinkVisual.transform, "CAN_LABEL_BADGE", PrimitiveType.Cube,
+                    new Vector3(0f, 0.008f, 0.034f), new Vector3(0.012f, 0.018f, 0.0015f), energyCanMetalMaterial);
                 drinkVisual.SetActive(false);
             }
+        }
+
+        private static void CreateCanDetail(Transform parent, string partName, PrimitiveType shape,
+            Vector3 localPosition, Vector3 localScale, Material material)
+        {
+            GameObject part = GameObject.CreatePrimitive(shape);
+            part.name = partName;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = localPosition;
+            part.transform.localRotation = Quaternion.identity;
+            part.transform.localScale = localScale;
+            Renderer renderer = part.GetComponent<Renderer>();
+            if (renderer != null) renderer.sharedMaterial = material;
+            RemoveCollider(part);
         }
 
         private static void CreateCigaretteSegment(Transform parent, string segmentName,

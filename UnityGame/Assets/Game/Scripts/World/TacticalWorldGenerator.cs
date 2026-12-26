@@ -85,7 +85,7 @@ namespace NezlamnyiRubizh.World
                 triangles[t++] = b; triangles[t++] = c; triangles[t++] = d;
             }
 
-            var mesh = new Mesh { name = "TacticalTerrain_Procedural_256" };
+            var mesh = new Mesh { name = "TacticalTerrain_Procedural_" + resolution };
             mesh.indexFormat = vertices.Length > 65535
                 ? UnityEngine.Rendering.IndexFormat.UInt32
                 : UnityEngine.Rendering.IndexFormat.UInt16;

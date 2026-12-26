@@ -111,6 +111,44 @@ jobs:
           done
           echo "PASS: multiplayer, faction, soldier, combat, vehicle and tactical-world source files exist"
 
+      - name: Enforce Android game scope and world configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          def require(path, fragments):
+              source = Path(path).read_text(encoding="utf-8")
+              missing = [fragment for fragment in fragments if fragment not in source]
+              if missing:
+                  raise SystemExit(f"{path}: required game configuration missing: {missing}")
+
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkFactionSelection.cs", [
+              "identity.Configure(CombatFaction.ZSU, identity.Callsign);",
+              "identity.ConfigureBranch(UnitBranch.ZSU);",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
+              "Mathf.Clamp(requestedMaxPlayers, 2, 100)",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
+              "terrain.worldSize = 2048;",
+              "terrain.resolution = 256;",
+              "manager.NetworkConfig.TickRate = 30;",
+              "manager.NetworkConfig.ConnectionApproval = true;",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
+              "Expected exactly 16 networked sector capture points.",
+              "drivableVehicleCount != 22",
+              "onlineSession.MaxPlayers != 100",
+          ])
+          require(".github/workflows/unity-android-build.yml", [
+              'test "$HD_BYTES" -ge 1000000000',
+              'test "$HD_BYTES" -le 7000000000',
+          ])
+          print("PASS: ZSU default, 100-player admission ceiling, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, and 1–7 GB resource bounds are guarded.")
+          PY
+
       - name: State build boundary
         shell: bash
         run: |

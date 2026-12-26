@@ -239,7 +239,17 @@ namespace NezlamnyiRubizh.EditorTools
 
             // Confirm the downloaded 4K PBR source maps are imported and actually
             // assigned to the materials used by the playable city and road meshes.
-            foreach (string hdSet in new[] { "Concrete049", "Concrete004", "Concrete011", "Concrete022", "Bricks004", "Bricks010", "PavingStones102", "PavingStones143", "Asphalt016", "Ground107" })
+            foreach (string hdSet in new[]
+            {
+                "Concrete049", "Concrete004", "Concrete011", "Concrete022",
+                "Bricks004", "Bricks010", "PavingStones102", "PavingStones143",
+                "Ground107", "Asphalt016", "Concrete023", "Concrete040",
+                "Concrete047A", "Road001", "PavingStones146", "Tiles001",
+                "Tiles140", "Tiles143", "Bricks101", "Bricks106B",
+                "Bricks108A", "Bricks031", "Bricks105", "Metal001",
+                "PavingStones010", "Wood001", "Wood075", "Wood092",
+                "Wood093", "Wood003"
+            })
             {
                 string folder = "Assets/Game/Textures/HDWorld/" + hdSet + "/";
                 string[] colorFiles = System.IO.Directory.Exists(folder)
@@ -262,6 +272,26 @@ namespace NezlamnyiRubizh.EditorTools
                 "Assets/Game/GeneratedMaterials/Building_Brick_Old.mat",
                 "Assets/Game/GeneratedMaterials/Building_Roof.mat",
                 "Assets/Game/GeneratedMaterials/Building_Roof_Weathered.mat",
+                "Assets/Game/GeneratedMaterials/Building_Concrete_Ribbed.mat",
+                "Assets/Game/GeneratedMaterials/Building_Concrete_Panel.mat",
+                "Assets/Game/GeneratedMaterials/Building_Concrete_Exposed.mat",
+                "Assets/Game/GeneratedMaterials/Building_Brick_Red.mat",
+                "Assets/Game/GeneratedMaterials/Building_Brick_Pale.mat",
+                "Assets/Game/GeneratedMaterials/Building_Brick_Dark.mat",
+                "Assets/Game/GeneratedMaterials/Building_Brick_Industrial.mat",
+                "Assets/Game/GeneratedMaterials/Building_Brick_Weathered.mat",
+                "Assets/Game/GeneratedMaterials/Building_Metal_Cladding.mat",
+                "Assets/Game/GeneratedMaterials/Building_Timber_Cladding.mat",
+                "Assets/Game/GeneratedMaterials/Building_Timber_Weathered.mat",
+                "Assets/Game/GeneratedMaterials/Building_Timber_Dark.mat",
+                "Assets/Game/GeneratedMaterials/Building_Roof_Tile.mat",
+                "Assets/Game/GeneratedMaterials/Building_Roof_Tile_Dark.mat",
+                "Assets/Game/GeneratedMaterials/Building_Roof_Tile_Pale.mat",
+                "Assets/Game/GeneratedMaterials/Building_Roof_Paving.mat",
+                "Assets/Game/GeneratedMaterials/Building_Roof_Slate.mat",
+                "Assets/Game/GeneratedMaterials/Building_Roof_Timber.mat",
+                "Assets/Game/GeneratedMaterials/Building_Roof_Timber_Weathered.mat",
+                "Assets/Game/GeneratedMaterials/Building_Roof_Timber_Dark.mat",
                 "Assets/Game/GeneratedMaterials/Road_Asphalt.mat",
                 "Assets/Game/GeneratedMaterials/Road_GravelShoulder.mat"
             })
@@ -274,7 +304,7 @@ namespace NezlamnyiRubizh.EditorTools
 
             foreach (string materialPath in new[]
             {
-                "Assets/Game/GeneratedMaterials/TacticalGround.mat",
+                "Assets/Game/GeneratedMaterials/TacticalTerrain_PBR.mat",
                 "Assets/Game/GeneratedMaterials/Road_Asphalt.mat",
                 "Assets/Game/GeneratedMaterials/Road_GravelShoulder.mat"
             })

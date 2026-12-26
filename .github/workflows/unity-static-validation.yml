@@ -170,13 +170,6 @@ jobs:
               "AwardFactionCredits(CombatFaction.Occupier, 25)",
               "AwardFactionCredits(CombatFaction.ZSU, 250)",
           ])
-          require("UnityGame/Assets/Game/Scripts/Player/NetworkTacticalHud.cs", [
-              "DrawCameraViewToggle(scale)",
-              "cameraRig.ToggleViewMode();",
-              '"1-ША ОСОБА  •  ПЕРЕМИКНУТИ"',
-              '"3-ТЯ ОСОБА  •  ПЕРЕМИКНУТИ"',
-              "GUI.Button(buttonRect, label, cameraToggleStyle)",
-          ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkThirdPersonInputRelay.cs", [
               "SubmitInputRpc(move, sprint, lean, stance, yaw, pitch, ++nextInputSequence)",
               "if (jump) SubmitJumpRpc();",

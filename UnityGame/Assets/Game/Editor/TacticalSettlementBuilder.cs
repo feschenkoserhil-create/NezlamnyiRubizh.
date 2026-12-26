@@ -38,16 +38,27 @@ namespace NezlamnyiRubizh.EditorTools
             ApplyRoadPbr(road, "Asphalt016", new Vector2(12f, 133f));
             ApplyRoadPbr(edge, "Ground002", new Vector2(11f, 101f));
             Material concrete = MakeMaterial("Building_Concrete", Concrete);
+            Material concreteAlt1 = MakeMaterial("Building_Concrete_Weathered", Concrete * 0.92f);
+            Material concreteAlt2 = MakeMaterial("Building_Concrete_Damaged", Concrete * 0.84f);
+            Material concreteAlt3 = MakeMaterial("Building_Concrete_Pale", Concrete * 1.08f);
             Material brick = MakeMaterial("Building_Brick", Brick);
+            Material brickAlt = MakeMaterial("Building_Brick_Old", Brick * 0.88f);
             Material roof = MakeMaterial("Building_Roof", Roof);
+            Material roofAlt = MakeMaterial("Building_Roof_Weathered", Roof * 0.82f);
             Material glass = MakeMaterial("Window_Glass", Glass);
-            // Bind the downloaded 4K CC0 PBR maps to actual settlement renderers;
-            // they are not merely parked in a resource archive.
+            // Bind every downloaded 4K CC0 PBR set to actual road/building materials.
             ApplyHDWorldPbr(road, "Asphalt016", new Vector2(12f, 133f));
             ApplyHDWorldPbr(edge, "Ground107", new Vector2(11f, 101f));
             ApplyHDWorldPbr(concrete, "Concrete049", new Vector2(2.4f, 2.4f));
+            ApplyHDWorldPbr(concreteAlt1, "Concrete004", new Vector2(2.4f, 2.4f));
+            ApplyHDWorldPbr(concreteAlt2, "Concrete011", new Vector2(2.4f, 2.4f));
+            ApplyHDWorldPbr(concreteAlt3, "Concrete022", new Vector2(2.4f, 2.4f));
             ApplyHDWorldPbr(brick, "Bricks004", new Vector2(2.1f, 2.1f));
+            ApplyHDWorldPbr(brickAlt, "Bricks010", new Vector2(2.1f, 2.1f));
             ApplyHDWorldPbr(roof, "PavingStones102", new Vector2(2.2f, 2.2f));
+            ApplyHDWorldPbr(roofAlt, "PavingStones143", new Vector2(2.2f, 2.2f));
+            Material[] wallVariants = { concrete, concreteAlt1, concreteAlt2, concreteAlt3, brick, brickAlt };
+            Material[] roofVariants = { roof, roofAlt };
 
             // Main arterial roads connect the map's major strategic regions.
             AddRoad(root.transform, terrain, road, edge, new Vector2(-930, -720), new Vector2(920, 700), 15f);
@@ -58,20 +69,20 @@ namespace NezlamnyiRubizh.EditorTools
 
             // Each settlement is a playable visual landmark. Coordinates are local
             // game-world metres, intentionally not real-world GPS positions.
-            District(root.transform, terrain, concrete, brick, roof, glass, "КИЇВ", -520, 420, 13, 1.0f, 0);
-            District(root.transform, terrain, concrete, brick, roof, glass, "ЗАПОРІЖЖЯ", 420, -160, 12, 0.95f, 1);
-            District(root.transform, terrain, concrete, brick, roof, glass, "ХАРКІВ", 650, 520, 12, 0.95f, 2);
-            District(root.transform, terrain, concrete, brick, roof, glass, "ДНІПРО", 260, 120, 12, 0.95f, 3);
-            District(root.transform, terrain, concrete, brick, roof, glass, "ЛЬВІВ", -820, 520, 10, 0.9f, 4);
-            District(root.transform, terrain, concrete, brick, roof, glass, "ГУЛЯЙПОЛЕ", 540, -390, 9, 0.85f, 5);
-            District(root.transform, terrain, concrete, brick, roof, glass, "БЕРДЯНСЬК", 820, -690, 8, 0.85f, 6);
-            District(root.transform, terrain, concrete, brick, roof, glass, "ДОНЕЦЬК", 780, 130, 9, 0.9f, 7);
-            District(root.transform, terrain, concrete, brick, roof, glass, "ЛУГАНСЬК", 900, 360, 8, 0.9f, 8);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "КИЇВ", -520, 420, 13, 1.0f, 0);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "ЗАПОРІЖЖЯ", 420, -160, 12, 0.95f, 1);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "ХАРКІВ", 650, 520, 12, 0.95f, 2);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "ДНІПРО", 260, 120, 12, 0.95f, 3);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "ЛЬВІВ", -820, 520, 10, 0.9f, 4);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "ГУЛЯЙПОЛЕ", 540, -390, 9, 0.85f, 5);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "БЕРДЯНСЬК", 820, -690, 8, 0.85f, 6);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "ДОНЕЦЬК", 780, 130, 9, 0.9f, 7);
+            District(root.transform, terrain, wallVariants, roofVariants, glass, "ЛУГАНСЬК", 900, 360, 8, 0.9f, 8);
 
             // A few rural clusters between city hubs stop the terrain from reading as empty.
-            Hamlet(root.transform, terrain, concrete, brick, roof, glass, "СЕЛО_ПІВНІЧ", -80, 760, 1);
-            Hamlet(root.transform, terrain, concrete, brick, roof, glass, "СЕЛО_ЗАХІД", -720, -250, 2);
-            Hamlet(root.transform, terrain, concrete, brick, roof, glass, "СЕЛО_ПІВДЕНЬ", 120, -820, 3);
+            Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВНІЧ", -80, 760, 1);
+            Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ЗАХІД", -720, -250, 2);
+            Hamlet(root.transform, terrain, wallVariants, roofVariants, glass, "СЕЛО_ПІВДЕНЬ", 120, -820, 3);
             AssetDatabase.SaveAssets();
         }
 
@@ -344,7 +355,7 @@ namespace NezlamnyiRubizh.EditorTools
         }
 
         private static void District(Transform root, TacticalWorldGenerator terrain,
-            Material concrete, Material brick, Material roof, Material glass,
+            Material[] wallVariants, Material[] roofVariants, Material glass,
             string name, float cx, float cz, int count, float scale, int seed)
         {
             var district = new GameObject("DISTRICT_" + name);
@@ -376,8 +387,10 @@ namespace NezlamnyiRubizh.EditorTools
                 float yaw = Mathf.Round((float)rng.NextDouble() * 3f) * 90f;
                 Vector3 pos = new Vector3(x, terrain.SampleHeight(x, z), z);
                 bool rural = (buildingIndex + seed) % 5 == 0;
+                Material wall = wallVariants[(buildingIndex + seed) % wallVariants.Length];
+                Material selectedRoof = roofVariants[(buildingIndex * 3 + seed) % roofVariants.Length];
                 BuildHouse(district.transform, "BUILDING_" + buildingIndex, pos, w, depth, h, yaw,
-                    (buildingIndex % 3 == 0 ? brick : concrete), roof, glass, rural);
+                    wall, selectedRoof, glass, rural);
                 buildingIndex++;
             }
 
@@ -524,7 +537,7 @@ namespace NezlamnyiRubizh.EditorTools
         }
 
         private static void Hamlet(Transform root, TacticalWorldGenerator terrain,
-            Material concrete, Material brick, Material roof, Material glass,
+            Material[] wallVariants, Material[] roofVariants, Material glass,
             string name, float cx, float cz, int seed)
         {
             var group = new GameObject(name);
@@ -535,8 +548,10 @@ namespace NezlamnyiRubizh.EditorTools
                 float x = cx + (float)(rng.NextDouble() - 0.5) * 105f;
                 float z = cz + (float)(rng.NextDouble() - 0.5) * 105f;
                 Vector3 pos = new Vector3(x, terrain.SampleHeight(x, z), z);
+                Material wall = wallVariants[(i + seed) % wallVariants.Length];
+                Material selectedRoof = roofVariants[(i + seed) % roofVariants.Length];
                 BuildHouse(group.transform, "HOUSE_" + i, pos, 8f, 7f, 4.2f,
-                    rng.Next(0, 4) * 90f, i % 2 == 0 ? brick : concrete, roof, glass, true);
+                    rng.Next(0, 4) * 90f, wall, selectedRoof, glass, true);
             }
         }
 

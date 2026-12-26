@@ -187,9 +187,27 @@ namespace NezlamnyiRubizh.AI
                 Vector3 delta = aim - eye;
                 float distance = delta.magnitude;
                 if (distance > sightRange || Vector3.Angle(transform.forward, delta) > fieldOfView * 0.5f) continue;
-                if (Physics.Raycast(eye, delta.normalized, out RaycastHit obstruction,
-                    distance, lineOfSightMask, QueryTriggerInteraction.Ignore) &&
-                    !obstruction.transform.IsChildOf(candidate) && obstruction.transform != candidate) continue;
+                // The ray starts inside the NPC's own capsule/gear. A single-hit
+                // Raycast can therefore report the shooter's own collider and make
+                // every enemy appear hidden. Inspect all contacts, ignore this NPC's
+                // hierarchy, then let the nearest remaining collider decide LOS.
+                RaycastHit[] visibilityHits = Physics.RaycastAll(eye, delta.normalized,
+                    distance, lineOfSightMask, QueryTriggerInteraction.Ignore);
+                float nearestBlocker = float.MaxValue;
+                Transform nearestTransform = null;
+                foreach (RaycastHit visibilityHit in visibilityHits)
+                {
+                    if (visibilityHit.collider == null ||
+                        visibilityHit.collider.transform == transform ||
+                        visibilityHit.collider.transform.IsChildOf(transform))
+                        continue;
+                    if (visibilityHit.distance >= nearestBlocker) continue;
+                    nearestBlocker = visibilityHit.distance;
+                    nearestTransform = visibilityHit.collider.transform;
+                }
+                if (nearestTransform != null &&
+                    nearestTransform != candidate &&
+                    !nearestTransform.IsChildOf(candidate)) continue;
                 float score = distance + (otherHealth != null && otherHealth.IsDead ? 1000f : 0f);
                 if (score < bestScore) { bestScore = score; best = candidate; }
             }

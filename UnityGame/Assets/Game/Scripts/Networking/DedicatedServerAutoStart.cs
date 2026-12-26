@@ -14,7 +14,7 @@ namespace NezlamnyiRubizh.Networking
         private bool serverModeRequested;
         private bool attempted;
         private ushort requestedPort;
-        private int requestedMaxPlayers = 60;
+        private int requestedMaxPlayers = 100;
 
         private void Awake()
         {
@@ -30,7 +30,7 @@ namespace NezlamnyiRubizh.Networking
                     requestedPort = parsed;
                 else if (arg.StartsWith("--max-clients=", StringComparison.OrdinalIgnoreCase) &&
                     int.TryParse(arg.Substring("--max-clients=".Length), out int parsedMax))
-                    requestedMaxPlayers = Mathf.Clamp(parsedMax, 2, 78);
+                    requestedMaxPlayers = Mathf.Clamp(parsedMax, 2, 100);
             }
         }
 

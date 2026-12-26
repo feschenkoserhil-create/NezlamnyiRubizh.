@@ -298,6 +298,22 @@ jobs:
               "CreateCigaretteSegment",
           ])
           require("UnityGame/Assets/Game/Scripts/Items/NetworkConsumableSystem.cs", [
+              "private const int StartingCigarettes = 0;",
+              "private const int StartingEnergyDrinks = 0;",
+              "cigarettes.Value = StartingCigarettes",
+              "energyDrinks.Value = StartingEnergyDrinks",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkCamouflageShop.cs", [
+              "public void BuySupply(byte itemId)",
+              "int price = itemId == 1 ? 120 : 180",
+              "supplies.AddCigarettesServer(5)",
+              "supplies.AddEnergyDrinksServer(3)",
+              "+5 ЦИГАРОК  [120 ₴]",
+              "+3 ЕНЕРГЕТИКИ  [180 ₴]",
+          ])
+          if "            BuildConsumablePickups(scene, terrain);" in Path("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs").read_text(encoding="utf-8"):
+              raise SystemExit("Free consumable world loot is forbidden; use the in-game shop.")
+          require("UnityGame/Assets/Game/Scripts/Items/NetworkConsumableSystem.cs", [
               "EnergyCan_Anodised_Blue",
               "EnergyCan_Brushed_Aluminium",
               "CAN_TOP_RIM",

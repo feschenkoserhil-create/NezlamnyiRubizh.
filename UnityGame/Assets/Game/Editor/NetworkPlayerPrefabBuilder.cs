@@ -270,6 +270,18 @@ namespace NezlamnyiRubizh.EditorTools
                 new Vector3(0.04f, 0.018f, 0.025f), dark);
             AddPart(root.transform, "TriggerGuard", new Vector3(0f, -0.055f, 0.045f),
                 new Vector3(0.07f, 0.012f, 0.095f), dark);
+            AddPart(root.transform, "Trigger", new Vector3(0f, -0.06f, 0.055f),
+                new Vector3(0.018f, 0.045f, 0.018f), dark, new Vector3(12f, 0f, 0f));
+            AddPart(root.transform, "Hammer", new Vector3(0f, 0.06f, -0.105f),
+                new Vector3(0.032f, 0.042f, 0.022f), dark, new Vector3(0f, 0f, -18f));
+            AddPart(root.transform, "SafetyLever", new Vector3(0.054f, 0.057f, -0.105f),
+                new Vector3(0.018f, 0.012f, 0.042f), dark, new Vector3(0f, 0f, 18f));
+            AddPart(root.transform, "Magazine", new Vector3(0f, -0.178f, -0.035f),
+                new Vector3(0.064f, 0.105f, 0.078f), dark, new Vector3(8f, 0f, 0f));
+            AddPart(root.transform, "MagazineFloorPlate", new Vector3(0f, -0.232f, -0.035f),
+                new Vector3(0.07f, 0.012f, 0.082f), grip);
+            AddPart(root.transform, "SlideSerrations_Front", new Vector3(0f, 0.069f, 0.145f),
+                new Vector3(0.108f, 0.008f, 0.055f), grip);
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
             AssetDatabase.SaveAssets();

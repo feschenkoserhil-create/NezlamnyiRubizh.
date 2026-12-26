@@ -65,10 +65,11 @@ namespace NezlamnyiRubizh.Networking
                     targets[player.NetworkObjectId] = player;
             }
 
-            NetworkTacticalNpcBrain[] npcs =
-                Object.FindObjectsByType<NetworkTacticalNpcBrain>(FindObjectsSortMode.None);
-            foreach (NetworkTacticalNpcBrain npc in npcs)
+            IReadOnlyList<NetworkTacticalNpcBrain> npcs =
+                NetworkTacticalNpcBrain.ActiveServerBrains;
+            for (int i = 0; i < npcs.Count; i++)
             {
+                NetworkTacticalNpcBrain npc = npcs[i];
                 if (npc == null || !npc.IsSpawned) continue;
                 NetworkObject networkObject = npc.NetworkObject;
                 if (networkObject != null && networkObject.IsSpawned)

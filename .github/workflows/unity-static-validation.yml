@@ -106,7 +106,7 @@ jobs:
             UnityGame/Assets/Game/Scripts/Combat/NetworkInfantryWeapon.cs \
             UnityGame/Assets/Game/Scripts/Vehicles/NetworkVehicleController.cs \
             UnityGame/Assets/Game/Scripts/World/TacticalWorldGenerator.cs \
-            UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs; do
+            UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs \\\n            UnityGame/Assets/Game/Editor/TacticalTerrainSurfaceBuilder.cs; do
             test -s "$file" || { echo "::error::Missing core game system: $file"; exit 1; }
           done
           echo "PASS: multiplayer, faction, soldier, combat, vehicle and tactical-world source files exist"
@@ -154,7 +154,16 @@ jobs:
               "bool linearDataMap",
               "importer.sRGBTexture = !linearDataMap;",
           ])
-          print("PASS: ZSU default, 100-player admission ceiling, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, 30 CC0 PBR sets, correct normal/data-map import, and 1.8–7 GB resource bounds are guarded.")
+          require("UnityGame/Assets/Game/Editor/TacticalTerrainSurfaceBuilder.cs", [
+              "Grass002_1K-JPG_Color.jpg",
+              "Grass002_1K-JPG_NormalGL.jpg",
+              "Universal Render Pipeline/Lit",
+              "renderer.sharedMaterial = material;",
+          ])
+          require("UnityGame/Assets/Game/Scripts/World/TacticalWorldGenerator.cs", [
+              "TacticalTerrainSurfaceBuilder.Apply(renderer);",
+          ])
+          print("PASS: ZSU default, 100-player admission ceiling, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, 30 CC0 PBR sets, terrain albedo/normal binding, correct normal/data-map import, and 1.8–7 GB resource bounds are guarded.")
           PY
 
       - name: State build boundary

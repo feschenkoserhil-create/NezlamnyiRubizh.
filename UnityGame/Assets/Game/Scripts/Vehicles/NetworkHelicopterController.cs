@@ -1,0 +1,191 @@
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using NezlamnyiRubizh.Player;
+using NezlamnyiRubizh.Combat;
+
+namespace NezlamnyiRubizh.Vehicles
+{
+    /// <summary>Server-authoritative helicopter flight and pilot seat. Mobile HUD can drive SetFlightInput.</summary>
+    [RequireComponent(typeof(NetworkObject), typeof(Rigidbody))]
+    public sealed class NetworkHelicopterController : NetworkBehaviour
+    {
+        [SerializeField] private Transform pilotSeat;
+        [SerializeField] private Transform exitPoint;
+        [SerializeField] private Transform mainRotor;
+        [SerializeField] private Transform tailRotor;
+        [SerializeField, Min(1f)] private float enterRadius = 5f;
+        [SerializeField, Min(100f)] private float liftForce = 18500f;
+        [SerializeField, Min(1f)] private float pitchTorque = 6800f;
+        [SerializeField, Min(1f)] private float rollTorque = 6800f;
+        [SerializeField, Min(1f)] private float yawTorque = 2600f;
+        [SerializeField, Range(0f, 1f)] private float stability = 0.22f;
+        [SerializeField, Min(0.1f)] private float inputTimeout = 0.6f;
+
+        private readonly NetworkVariable<ulong> pilotId = new NetworkVariable<ulong>(
+            ulong.MaxValue, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private Rigidbody body;
+        private float lift, pitch, yaw, roll, lastInputAt;
+        private float nextInputAt;
+        private const float InputRate = 15f;
+
+        public bool IsOccupied => pilotId.Value != ulong.MaxValue;
+        public bool IsLocalPilot => IsSpawned && IsOccupied && pilotId.Value == NetworkManager.LocalClientId;
+
+        private void Awake()
+        {
+            body = GetComponent<Rigidbody>();
+            body.mass = 6200f;
+            body.drag = 0.18f;
+            body.angularDrag = 1.8f;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.useGravity = true;
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            body.isKinematic = !IsServer;
+            if (IsServer && NetworkManager != null)
+                NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (NetworkManager != null)
+                NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
+        }
+
+        public void RequestPilotSeat()
+        {
+            if (IsSpawned && IsClient && !IsOccupied) RequestPilotRpc();
+        }
+
+        public void RequestLeavePilotSeat()
+        {
+            if (IsLocalPilot) RequestLeaveRpc();
+        }
+
+        // lift: -1..1 (hover at approximately 0.55), pitch/roll/yaw: -1..1.
+        public void SetFlightInput(float liftInput, float pitchInput, float yawInput, float rollInput)
+        {
+            if (!IsLocalPilot) return;
+            lift = Mathf.Clamp(liftInput, -1f, 1f);
+            pitch = Mathf.Clamp(pitchInput, -1f, 1f);
+            yaw = Mathf.Clamp(yawInput, -1f, 1f);
+            roll = Mathf.Clamp(rollInput, -1f, 1f);
+        }
+
+        private void Update()
+        {
+            if (mainRotor != null) mainRotor.Rotate(Vector3.up, 1050f * Time.deltaTime, Space.Self);
+            if (tailRotor != null) tailRotor.Rotate(Vector3.right, 1550f * Time.deltaTime, Space.Self);
+
+            if (!IsLocalPilot || Keyboard.current == null) return;
+            float collective = 0.55f;
+            if (Keyboard.current.spaceKey.isPressed) collective += 0.35f;
+            if (Keyboard.current.leftCtrlKey.isPressed) collective -= 0.35f;
+            lift = Mathf.Clamp(collective, -1f, 1f);
+            pitch = (Keyboard.current.wKey.isPressed ? 1f : 0f) - (Keyboard.current.sKey.isPressed ? 1f : 0f);
+            roll = (Keyboard.current.dKey.isPressed ? 1f : 0f) - (Keyboard.current.aKey.isPressed ? 1f : 0f);
+            yaw = (Keyboard.current.eKey.isPressed ? 1f : 0f) - (Keyboard.current.qKey.isPressed ? 1f : 0f);
+            if (Time.unscaledTime >= nextInputAt)
+            {
+                nextInputAt = Time.unscaledTime + 1f / InputRate;
+                SubmitFlightInputRpc(lift, pitch, yaw, roll);
+            }
+        }
+
+        private void FixedUpdate()
+        {
+            if (!IsServer) return;
+            if (!IsOccupied)
+            {
+                lift = 0f;
+                pitch = yaw = roll = 0f;
+                return;
+            }
+
+            if (NetworkManager.ConnectedClients.TryGetValue(pilotId.Value, out NetworkClient pilot) &&
+                pilot.PlayerObject != null)
+            {
+                CombatHealth health = pilot.PlayerObject.GetComponent<CombatHealth>();
+                if (health != null && health.IsDead) { ReleasePilot(pilot.PlayerObject); return; }
+            }
+
+            if (Time.unscaledTime - lastInputAt > inputTimeout)
+                lift = pitch = yaw = roll = 0f;
+
+            float collective = Mathf.Clamp01(0.55f + lift * 0.45f);
+            body.AddForce(transform.up * (liftForce * collective), ForceMode.Force);
+            body.AddRelativeTorque(Vector3.right * (pitch * pitchTorque), ForceMode.Force);
+            body.AddRelativeTorque(Vector3.forward * (-roll * rollTorque), ForceMode.Force);
+            body.AddRelativeTorque(Vector3.up * (yaw * yawTorque), ForceMode.Force);
+            Vector3 levelTorque = Vector3.Cross(transform.up, Vector3.up);
+            body.AddTorque(levelTorque * stability * body.mass, ForceMode.Force);
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = false)]
+        private void RequestPilotRpc(RpcParams rpcParams = default)
+        {
+            ulong sender = rpcParams.Receive.SenderClientId;
+            if (!IsServer || IsOccupied ||
+                !NetworkManager.ConnectedClients.TryGetValue(sender, out NetworkClient client) ||
+                client.PlayerObject == null || !client.PlayerObject.IsSpawned ||
+                (client.PlayerObject.transform.position - transform.position).sqrMagnitude > enterRadius * enterRadius)
+                return;
+            CombatHealth health = client.PlayerObject.GetComponent<CombatHealth>();
+            if (health != null && health.IsDead) return;
+            if (client.PlayerObject.GetComponentInParent<NetworkVehicleController>() != null ||
+                client.PlayerObject.GetComponentInParent<NetworkHelicopterController>() != null) return;
+            if (pilotSeat == null || !client.PlayerObject.TrySetParent(NetworkObject, true)) return;
+            pilotId.Value = sender;
+            client.PlayerObject.transform.SetPositionAndRotation(pilotSeat.position, pilotSeat.rotation);
+            SetPlayerControl(client.PlayerObject, false);
+            lastInputAt = Time.unscaledTime;
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = false)]
+        private void RequestLeaveRpc(RpcParams rpcParams = default)
+        {
+            if (!IsServer || rpcParams.Receive.SenderClientId != pilotId.Value) return;
+            if (NetworkManager.ConnectedClients.TryGetValue(pilotId.Value, out NetworkClient client) &&
+                client.PlayerObject != null) ReleasePilot(client.PlayerObject);
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = false)]
+        private void SubmitFlightInputRpc(float newLift, float newPitch, float newYaw, float newRoll,
+            RpcParams rpcParams = default)
+        {
+            if (!IsServer || rpcParams.Receive.SenderClientId != pilotId.Value) return;
+            lift = Mathf.Clamp(newLift, -1f, 1f);
+            pitch = Mathf.Clamp(newPitch, -1f, 1f);
+            yaw = Mathf.Clamp(newYaw, -1f, 1f);
+            roll = Mathf.Clamp(newRoll, -1f, 1f);
+            lastInputAt = Time.unscaledTime;
+        }
+
+        private void OnClientDisconnected(ulong clientId)
+        {
+            if (IsServer && clientId == pilotId.Value) pilotId.Value = ulong.MaxValue;
+        }
+
+        private void ReleasePilot(NetworkObject player)
+        {
+            if (player == null) return;
+            player.TryRemoveParent(true);
+            Vector3 exit = exitPoint != null ? exitPoint.position : transform.position + transform.right * 4f;
+            player.transform.SetPositionAndRotation(exit, Quaternion.LookRotation(transform.forward, Vector3.up));
+            SetPlayerControl(player, true);
+            pilotId.Value = ulong.MaxValue;
+            lift = pitch = yaw = roll = 0f;
+        }
+
+        private static void SetPlayerControl(NetworkObject player, bool enabled)
+        {
+            ThirdPersonMotor motor = player.GetComponent<ThirdPersonMotor>();
+            if (motor != null) motor.enabled = enabled;
+            CharacterController character = player.GetComponent<CharacterController>();
+            if (character != null) character.enabled = enabled;
+        }
+    }
+}

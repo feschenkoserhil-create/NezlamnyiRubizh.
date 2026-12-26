@@ -1,13 +1,17 @@
 using Unity.Netcode;
 using UnityEngine;
 using System;
+using System.Collections;
+using System.Text;
+using UnityEngine.Networking;
+using NezlamnyiRubizh.Accounts;
 
 namespace NezlamnyiRubizh.Player
 {
     /// <summary>
     /// Server-authoritative profile progression and cosmetic unlocks.
     /// Credits are earned through server gameplay rewards; clients cannot mint currency.
-    /// Durable cross-session account storage is intentionally delegated to a future backend.
+    /// Player progression is loaded from and saved to the trusted HTTPS account service.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public sealed class NetworkAccountCosmetics : NetworkBehaviour
@@ -15,7 +19,7 @@ namespace NezlamnyiRubizh.Player
         public enum FacialHair : byte { Clean = 0, ShortBeard = 1, FullBeard = 2, Mustache = 3 }
         public enum VehiclePaint : byte { Standard = 0, Woodland = 1, Desert = 2, Winter = 3, Blackout = 4 }
 
-        private readonly NetworkVariable<int> credits = new NetworkVariable<int>(500,
+        private readonly NetworkVariable<int> credits = new NetworkVariable<int>(0,
             NetworkVariableReadPermission.Owner, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<byte> ownedHair = new NetworkVariable<byte>(1,
             NetworkVariableReadPermission.Owner, NetworkVariableWritePermission.Server);
@@ -25,6 +29,25 @@ namespace NezlamnyiRubizh.Player
             NetworkVariableReadPermission.Owner, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<byte> equippedVehiclePaint = new NetworkVariable<byte>(0,
             NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+        private readonly NetworkVariable<bool> profileLoaded = new NetworkVariable<bool>(false,
+            NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private string profileToken = "";
+        private string profileApiUrl = "";
+        private string serverRegistrationKey = "";
+        private bool profileSaveRunning;
+        private bool profileDirty;
+        private int pendingCredits;
+
+        [Serializable] private sealed class ProfileEnvelope { public ProfileData profile; }
+        [Serializable] private sealed class ProfileData
+        {
+            public int credits;
+            public int ownedHair;
+            public int equippedHair;
+            public int ownedVehiclePaints;
+            public int equippedVehiclePaint;
+        }
 
         public event Action<byte> EquippedHairChanged;
         public int Credits => credits.Value;
@@ -38,7 +61,13 @@ namespace NezlamnyiRubizh.Player
         public void AwardCreditsServer(int amount)
         {
             if (!IsServer || !IsSpawned || amount <= 0 || amount > 500) return;
+            if (!profileLoaded.Value)
+            {
+                pendingCredits = Mathf.Min(5000, pendingCredits + amount);
+                return;
+            }
             credits.Value = Mathf.Min(999999, credits.Value + amount);
+            SaveProfileServer();
         }
 
         public void BuyOrEquipHair(FacialHair style)
@@ -50,7 +79,7 @@ namespace NezlamnyiRubizh.Player
         [Rpc(SendTo.Server, RequireOwnership = true)]
         private void BuyHairRpc(byte style, RpcParams rpc = default)
         {
-            if (!IsServer || rpc.Receive.SenderClientId != OwnerClientId || style > 3) return;
+            if (!IsServer || !profileLoaded.Value || rpc.Receive.SenderClientId != OwnerClientId || style > 3) return;
             byte bit = (byte)(1 << style);
             if ((ownedHair.Value & bit) == 0)
             {
@@ -60,6 +89,7 @@ namespace NezlamnyiRubizh.Player
                 ownedHair.Value |= bit;
             }
             equippedHair.Value = style;
+            SaveProfileServer();
         }
 
         public void BuyOrEquipVehiclePaint(VehiclePaint paint)
@@ -71,7 +101,7 @@ namespace NezlamnyiRubizh.Player
         [Rpc(SendTo.Server, RequireOwnership = true)]
         private void BuyPaintRpc(byte paint, RpcParams rpc = default)
         {
-            if (!IsServer || rpc.Receive.SenderClientId != OwnerClientId || paint > 4) return;
+            if (!IsServer || !profileLoaded.Value || rpc.Receive.SenderClientId != OwnerClientId || paint > 4) return;
             byte bit = (byte)(1 << paint);
             if ((ownedVehiclePaints.Value & bit) == 0)
             {
@@ -81,10 +111,133 @@ namespace NezlamnyiRubizh.Player
                 ownedVehiclePaints.Value |= bit;
             }
             equippedVehiclePaint.Value = paint;
+            SaveProfileServer();
         }
 
-        public override void OnNetworkSpawn() => equippedHair.OnValueChanged += HandleHairChanged;
-        public override void OnNetworkDespawn() => equippedHair.OnValueChanged -= HandleHairChanged;
+        public override void OnNetworkSpawn()
+        {
+            equippedHair.OnValueChanged += HandleHairChanged;
+            if (IsServer) StartCoroutine(LoadProfileServer());
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            equippedHair.OnValueChanged -= HandleHairChanged;
+            if (IsServer) AccountSessionTokenRegistry.Remove(OwnerClientId);
+        }
+
+        private IEnumerator LoadProfileServer()
+        {
+            profileApiUrl = (Environment.GetEnvironmentVariable("NR_AUTH_API_URL") ??
+                AccountAuthController.ServiceUrl ?? "").Trim().TrimEnd('/');
+            serverRegistrationKey = Environment.GetEnvironmentVariable("NR_SERVER_REGISTRATION_KEY") ?? "";
+            for (int attempt = 0; attempt < 12 && IsSpawned && !profileLoaded.Value; attempt++)
+            {
+                if (string.IsNullOrEmpty(profileToken))
+                    AccountSessionTokenRegistry.TryGet(OwnerClientId, out profileToken);
+
+                if (!profileApiUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+                    profileToken.Length < 100 || serverRegistrationKey.Length < 16)
+                {
+                    yield return new WaitForSeconds(1f);
+                    continue;
+                }
+
+                using (var request = new UnityWebRequest(profileApiUrl + "/profile", "GET"))
+                {
+                    request.downloadHandler = new DownloadHandlerBuffer();
+                    request.SetRequestHeader("Authorization", "Bearer " + profileToken);
+                    request.SetRequestHeader("X-Server-Key", serverRegistrationKey);
+                    request.timeout = 12;
+                    yield return request.SendWebRequest();
+                    if (request.result == UnityWebRequest.Result.Success)
+                    {
+                        ProfileEnvelope envelope = null;
+                        try { envelope = JsonUtility.FromJson<ProfileEnvelope>(request.downloadHandler.text); }
+                        catch { envelope = null; }
+                        if (envelope != null && envelope.profile != null &&
+                            IsValidProfile(envelope.profile))
+                        {
+                            credits.Value = envelope.profile.credits;
+                            ownedHair.Value = (byte)envelope.profile.ownedHair;
+                            equippedHair.Value = (byte)envelope.profile.equippedHair;
+                            ownedVehiclePaints.Value = (byte)envelope.profile.ownedVehiclePaints;
+                            equippedVehiclePaint.Value = (byte)envelope.profile.equippedVehiclePaint;
+                            profileLoaded.Value = true;
+                            if (pendingCredits > 0)
+                            {
+                                credits.Value = Mathf.Min(999999, credits.Value + pendingCredits);
+                                pendingCredits = 0;
+                                SaveProfileServer();
+                            }
+                            yield break;
+                        }
+                    }
+                    Debug.LogWarning("[AccountProfile] Profile load failed: " + request.error +
+                        " HTTP " + request.responseCode);
+                }
+                yield return new WaitForSeconds(3f);
+            }
+            if (IsSpawned && !profileLoaded.Value)
+                Debug.LogError("[AccountProfile] Persistent profile unavailable. Configure NR_AUTH_API_URL and NR_SERVER_REGISTRATION_KEY on the dedicated server.");
+        }
+
+        private static bool IsValidProfile(ProfileData data)
+        {
+            return data.credits >= 0 && data.credits <= 999999 &&
+                data.ownedHair >= 1 && data.ownedHair <= 15 &&
+                data.equippedHair >= 0 && data.equippedHair <= 3 &&
+                (data.ownedHair & (1 << data.equippedHair)) != 0 &&
+                data.ownedVehiclePaints >= 1 && data.ownedVehiclePaints <= 31 &&
+                data.equippedVehiclePaint >= 0 && data.equippedVehiclePaint <= 4 &&
+                (data.ownedVehiclePaints & (1 << data.equippedVehiclePaint)) != 0;
+        }
+
+        private void SaveProfileServer()
+        {
+            if (!IsServer || !IsSpawned || !profileLoaded.Value) return;
+            profileDirty = true;
+            if (!profileSaveRunning) StartCoroutine(FlushProfileServer());
+        }
+
+        private IEnumerator FlushProfileServer()
+        {
+            profileSaveRunning = true;
+            int retries = 0;
+            while (profileDirty && IsSpawned)
+            {
+                profileDirty = false;
+                ProfileData snapshot = new ProfileData {
+                    credits = credits.Value,
+                    ownedHair = ownedHair.Value,
+                    equippedHair = equippedHair.Value,
+                    ownedVehiclePaints = ownedVehiclePaints.Value,
+                    equippedVehiclePaint = equippedVehiclePaint.Value
+                };
+                string json = JsonUtility.ToJson(snapshot);
+                using (var request = new UnityWebRequest(profileApiUrl + "/profile", "PUT"))
+                {
+                    request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
+                    request.downloadHandler = new DownloadHandlerBuffer();
+                    request.SetRequestHeader("Content-Type", "application/json");
+                    request.SetRequestHeader("Authorization", "Bearer " + profileToken);
+                    request.SetRequestHeader("X-Server-Key", serverRegistrationKey);
+                    request.timeout = 12;
+                    yield return request.SendWebRequest();
+                    if (request.result != UnityWebRequest.Result.Success)
+                    {
+                        profileDirty = true;
+                        retries++;
+                        Debug.LogError("[AccountProfile] Profile save failed: " + request.error +
+                            " HTTP " + request.responseCode);
+                        if (retries >= 3) break;
+                        yield return new WaitForSeconds(2f);
+                    }
+                    else retries = 0;
+                }
+            }
+            profileSaveRunning = false;
+        }
         private void HandleHairChanged(byte previous, byte current) => EquippedHairChanged?.Invoke(current);
 
         private static int HairPrice(byte style) =>
@@ -96,6 +249,11 @@ namespace NezlamnyiRubizh.Player
         private void OnGUI()
         {
             if (!IsSpawned || !IsOwner) return;
+            if (!profileLoaded.Value)
+            {
+                GUI.Box(new Rect(12f, 12f, 300f, 44f), "ЗАВАНТАЖЕННЯ ПРОФІЛЮ...");
+                return;
+            }
             float width = Mathf.Clamp(Screen.width * 0.25f, 165f, 230f);
             float height = Mathf.Clamp(Screen.height * 0.047f, 34f, 48f);
             float x = Screen.width - width - 12f;

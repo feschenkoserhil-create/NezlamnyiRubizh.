@@ -178,7 +178,7 @@ test("online-only server handshake, factions and health endpoint",async t=>{
 
 test("NPCs fill a missing faction only after the waiting period and leave room for real players",async t=>{
   const botPort=18780,botBase=`http://127.0.0.1:${botPort}`;
-  child=spawn(process.execPath,["server/server.js"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(botPort),BOT_WAIT_SECONDS:"1"},stdio:"ignore"});
+  child=spawn(process.execPath,["server/server.js"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(botPort),BOT_WAIT_SECONDS:"1",JOIN_TIMEOUT_MS:"180"},stdio:"ignore"});
   t.after(()=>{for(const ws of sockets)try{ws.close()}catch{};child?.kill("SIGTERM")});
   await waitForServerAt(botBase);
   const blue=await connectAt(botPort,"zsu");
@@ -203,6 +203,15 @@ test("NPCs fill a missing faction only after the waiting period and leave room f
   const stillReinforced=await fetch(botBase+"/health").then(r=>r.json());
   assert.equal(stillReinforced.npcPlayers,4,"an unjoined connection must not erase active NPC reinforcements");
   idleSocket.close();
+  const abandonedSocket=new WebSocket(`ws://127.0.0.1:${botPort}`);
+  await new Promise((resolve,reject)=>{abandonedSocket.once("open",resolve);abandonedSocket.once("error",reject);});
+  const abandonedClose=await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error("unjoined connection was not expired")),2000);
+    abandonedSocket.once("close",(code)=>{clearTimeout(timer);resolve(code);});
+  });
+  assert.equal(abandonedClose,1008,"connections that never join must be closed");
+  const afterAbandoned=await fetch(botBase+"/health").then(r=>r.json());
+  assert.equal(afterAbandoned.realPlayers,1);
   const firstBot=bots[0];
   const movingBotState=await new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>reject(new Error("NPC movement timeout")),3500);

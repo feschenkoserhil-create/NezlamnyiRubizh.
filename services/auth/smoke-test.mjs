@@ -71,13 +71,24 @@ try {
     throw new Error("Default account profile initialization failed");
 
   const savedProfile = { credits: 1375, ownedHair: 5, equippedHair: 2,
-    ownedVehiclePaints: 9, equippedVehiclePaint: 3 };
+    ownedVehiclePaints: 9, equippedVehiclePaint: 3,
+    ownedCamouflageSuits: 5, equippedCamouflageSuit: 2 };
   const saveProfileResponse = await put("/profile", savedProfile, profileHeaders);
   if (!saveProfileResponse.ok) throw new Error("Trusted server profile save failed");
   const loadedProfileResponse = await fetch(base + "/profile", { headers: profileHeaders });
   const loadedProfile = await loadedProfileResponse.json();
   if (!loadedProfileResponse.ok || JSON.stringify(loadedProfile.profile) !== JSON.stringify(savedProfile))
     throw new Error("Account profile did not persist across API requests");
+
+  // A legacy client that doesn't know the camouflage fields must not erase them.
+  const legacySave = { credits: 1400, ownedHair: 5, equippedHair: 2,
+    ownedVehiclePaints: 9, equippedVehiclePaint: 3 };
+  const legacySaveResponse = await put("/profile", legacySave, profileHeaders);
+  const migratedProfile = await fetch(base + "/profile", { headers: profileHeaders }).then(r => r.json());
+  if (!legacySaveResponse.ok || migratedProfile.profile.credits !== 1400 ||
+      migratedProfile.profile.ownedCamouflageSuits !== 5 ||
+      migratedProfile.profile.equippedCamouflageSuit !== 2)
+    throw new Error("Legacy profile save erased persistent camouflage inventory");
 
   const rejectedClientWrite = await put("/profile", savedProfile, {
     authorization: "Bearer " + guest.token

@@ -550,7 +550,7 @@ jobs:
               "int openSlots = Mathf.Max(0, targetBattlefieldPopulation - connectedPlayers)",
               "int botBudget = Mathf.Min(maxBots, openSlots)",
               "livingFactionBots.Sort",
-              "surplus.Despawn(true)",
+              "networkObject.Despawn(true)",
           ])
           require("UnityGame/Assets/Game/Scripts/Networking/NetworkMatchDirector.cs", [
               "Only authenticated, connected NGO clients are real match participants.",

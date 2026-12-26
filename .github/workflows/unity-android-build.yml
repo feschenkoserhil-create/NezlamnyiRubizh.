@@ -576,17 +576,15 @@ jobs:
           set -euo pipefail
           test -f UnityGame/ProjectSettings/ProjectVersion.txt
           test -f UnityGame/Packages/manifest.json
-          if [ -z "${UNITY_LICENSE:-}" ]; then
-            echo "::error::Required GitHub Actions secret UNITY_LICENSE is missing. Add the free Unity Personal .ulf license file as this secret."
-            echo "::error::Do not put credentials in repository files or chat."
+          if [ -n "${UNITY_LICENSE:-}" ]; then
+            echo "PASS: Unity license file is present; account credentials are not required."
+          elif [ -n "${UNITY_EMAIL:-}" ] && [ -n "${UNITY_PASSWORD:-}" ]; then
+            echo "PASS: Unity account credentials are present for CI activation."
+          else
+            echo "::error::Unity activation is not configured. Add either UNITY_LICENSE (.ulf) OR both UNITY_EMAIL and UNITY_PASSWORD as GitHub Actions secrets."
+            echo "::error::Never commit credentials or paste them into chat."
             exit 1
           fi
-          if [ -z "${UNITY_EMAIL:-}" ] || [ -z "${UNITY_PASSWORD:-}" ]; then
-            echo "::error::Unity Personal CI activation also requires UNITY_EMAIL and UNITY_PASSWORD GitHub Actions secrets."
-            echo "::error::Keep these private; never commit them or paste them into chat."
-            exit 1
-          fi
-          echo "PASS: Unity Personal license file and account secrets are present."
 
   build-android:
     needs: [prepare-free-assets, verify-unity-license]

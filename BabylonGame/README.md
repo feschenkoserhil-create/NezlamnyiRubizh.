@@ -77,3 +77,7 @@ npm run build
 NPC support coordination: during each AI tick, medics and engineers reserve distinct wounded allies or damaged friendly vehicles. This prevents multiple support bots from crowding the same target when other eligible targets are available; ties are resolved by proximity.
 
 NPC threat selection: squad bots score hostile targets using distance to the bot and squad center, with a priority bonus for unobstructed line of sight and wounded enemies. This helps squads focus threats they can actually engage and finish weakened opponents.
+
+
+## Offline Android copy (`babylon-offline-3d`)
+This separate branch builds `com.nezlamnyi.rubizh.offline` and starts the bundled Babylon 3D world without opening a WebSocket or asking for a server address. It is currently a local free-roam/exploration build: online multiplayer, server-authoritative combat, enemy bots, and network radio are not included. Vehicle entry/exit and local driving controls are available where models load. The APK is only considered ready after the offline browser smoke test, Android package/signature verification, and emulator launch all pass in GitHub Actions.

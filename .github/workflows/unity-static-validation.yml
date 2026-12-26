@@ -566,6 +566,11 @@ jobs:
               'AddStanceState(stateMachine, locomotion, "Crouching", crouchMotion',
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
+              '"КИЇВ", "ЗАПОРІЖЖЯ", "ХАРКІВ", "ДНІПРО", "ЛЬВІВ"',
+              "authoredHouses != 36",
+              "authoredBuildings.transform.childCount != 80",
+              "GetComponent<LODGroup>()",
+              "GetComponent<BuildingEntryPoint>()",
               "hasCrouchState",
               "hasCrouchIdle",
               "hasCrouchWalk",

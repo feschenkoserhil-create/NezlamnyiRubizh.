@@ -377,8 +377,8 @@ namespace NezlamnyiRubizh.EditorTools
                     int b = a + 1;
                     int d = a + divisions + 1;
                     int e = d + 1;
-                    triangles.Add(a); triangles.Add(d); triangles.Add(b);
-                    triangles.Add(b); triangles.Add(d); triangles.Add(e);
+                    triangles.Add(a); triangles.Add(b); triangles.Add(d);
+                    triangles.Add(b); triangles.Add(e); triangles.Add(d);
                 }
             }
         }

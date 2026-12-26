@@ -36,6 +36,12 @@ namespace NezlamnyiRubizh.World
         private Light lightningFlash;
         private Camera activeCamera;
         private NetworkWorldTimeController worldTime;
+        private MeshRenderer terrainRenderer;
+        private MaterialPropertyBlock terrainProperties;
+        private float currentSurfaceWetness;
+        private float currentSnowCoverage;
+        private float transitionFromSurfaceWetness;
+        private float transitionFromSnowCoverage;
         private WorldWeather currentWeather;
         private WorldWeather previousWeather;
         private float transitionStartedAt;
@@ -64,6 +70,9 @@ namespace NezlamnyiRubizh.World
             transitionFromFogColor = currentFogColor;
             transitionFromParticleColor = currentParticleColor;
             worldTime = FindFirstObjectByType<NetworkWorldTimeController>();
+            TacticalWorldGenerator terrain = FindFirstObjectByType<TacticalWorldGenerator>();
+            if (terrain != null) terrainRenderer = terrain.GetComponent<MeshRenderer>();
+            terrainProperties = new MaterialPropertyBlock();
             currentWeather = WorldWeather.Clear;
             previousWeather = WorldWeather.Clear;
 
@@ -107,6 +116,7 @@ namespace NezlamnyiRubizh.World
                 GetWeatherTargets(previousWeather, out transitionFromFogDensity,
                     out transitionFromFogColor, out transitionFromWind,
                     out transitionFromPrecipitation, out transitionFromParticleColor);
+                GetSurfaceTargets(previousWeather, out transitionFromSurfaceWetness, out transitionFromSnowCoverage);
             }
 
             float blend = transitionSeconds <= 0f
@@ -149,6 +159,10 @@ namespace NezlamnyiRubizh.World
             currentWind = Mathf.Lerp(transitionFromWind, targetWind, blend);
             currentPrecipitation = Mathf.Lerp(transitionFromPrecipitation, targetPrecipitation, blend);
             currentParticleColor = Color.Lerp(transitionFromParticleColor, targetParticleColor, blend);
+            GetSurfaceTargets(weather, out float targetWetness, out float targetSnow);
+            currentSurfaceWetness = Mathf.Lerp(transitionFromSurfaceWetness, targetWetness, blend);
+            currentSnowCoverage = Mathf.Lerp(transitionFromSnowCoverage, targetSnow, blend);
+            ApplyTerrainSurfaceWeather();
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
@@ -188,6 +202,32 @@ namespace NezlamnyiRubizh.World
             }
         }
 
+        private static void GetSurfaceTargets(WorldWeather weather, out float wetness, out float snowCoverage)
+        {
+            wetness = 0f;
+            snowCoverage = 0f;
+            switch (weather)
+            {
+                case WorldWeather.Rain: wetness = 0.72f; break;
+                case WorldWeather.Storm: wetness = 0.92f; break;
+                case WorldWeather.Snow: snowCoverage = 0.68f; break;
+            }
+        }
+
+        private void ApplyTerrainSurfaceWeather()
+        {
+            if (terrainRenderer == null) return;
+            if (terrainProperties == null) terrainProperties = new MaterialPropertyBlock();
+            terrainRenderer.GetPropertyBlock(terrainProperties);
+            // MaterialPropertyBlock avoids per-client material instances on Android.
+            terrainProperties.SetFloat("_Smoothness", Mathf.Lerp(0.18f, 0.78f, currentSurfaceWetness));
+            terrainProperties.SetFloat("_Metallic", 0f);
+            float snowTint = currentSnowCoverage * 0.42f;
+            Color surfaceTint = Color.Lerp(Color.white, new Color(0.78f, 0.84f, 0.91f), snowTint);
+            terrainProperties.SetColor("_BaseColor", surfaceTint);
+            terrainProperties.SetColor("_Color", surfaceTint);
+            terrainRenderer.SetPropertyBlock(terrainProperties);
+        }
         private void GetWeatherTargets(WorldWeather weather, out float fog, out Color fogColor,
             out float windStrength, out float emission, out Color particleColor)
         {

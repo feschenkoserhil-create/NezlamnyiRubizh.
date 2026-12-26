@@ -140,7 +140,9 @@ jobs:
             echo "Verified CC0 4K PBR material: $material ($(wc -c < "$archive") bytes compressed)"
           done
           HD_BYTES="$(du -sb "$HD_TEXTURES" | cut -f1)"
-          echo "HD world materials unpacked: $HD_BYTES bytes"
+          HD_MATERIAL_COUNT="$(find "$HD_TEXTURES" -mindepth 1 -maxdepth 1 -type d | wc -l)"
+          echo "HD world materials unpacked: $HD_BYTES bytes across $HD_MATERIAL_COUNT verified material sets"
+          test "$HD_MATERIAL_COUNT" -eq 30 || { echo "::error::Expected 30 distinct CC0 PBR material sets; found $HD_MATERIAL_COUNT."; exit 1; }
           test "$HD_BYTES" -ge 1700000000 || { echo "::error::HD world resource pack is below the 1.7 GB high-detail library target: $HD_BYTES bytes"; exit 1; }
           test "$HD_BYTES" -le 7000000000 || { echo "::error::HD world resource pack exceeds the 7 GB mobile resource ceiling: $HD_BYTES bytes"; exit 1; }
 
@@ -323,6 +325,7 @@ jobs:
           test "$BUNDLE_BYTES" -ge 1800000000 && test "$BUNDLE_BYTES" -le 7000000000 || { echo "::error::The complete game resource bundle must be 1.8–7 GB; got $BUNDLE_BYTES bytes."; exit 1; }
           MODEL_COUNT="$(find UnityGame/Assets/Game/Models -type f -name '*.glb' | wc -l)"
           TEXTURE_COUNT="$(find UnityGame/Assets/Game/Textures -type f | wc -l)"
+          HD_MATERIAL_COUNT="$(find UnityGame/Assets/Game/Textures/HDWorld -mindepth 1 -maxdepth 1 -type d | wc -l)"
           ANIMATION_COUNT="$(find UnityGame/Assets/Game/Animations/CC0 -type f | wc -l)"
           UNPACKED_BYTES="$(du -sb UnityGame/Assets/Game/Models UnityGame/Assets/Game/Textures UnityGame/Assets/Game/Animations/CC0 | awk '{sum += $1} END {print sum}')"
           PACK_SHA256="$(sha256sum release/NezlamnyiRubizh-FreeAssets.tar.gz | awk '{print $1}')"
@@ -333,6 +336,7 @@ jobs:
           Unpacked model/texture/animation bytes: $UNPACKED_BYTES
           GLB model files: $MODEL_COUNT
           Texture files: $TEXTURE_COUNT
+          Distinct 4K PBR material sets: $HD_MATERIAL_COUNT
           Animation files: $ANIMATION_COUNT
           SHA-256: $PACK_SHA256
           License policy: CC0 assets and CC BY assets with in-game attribution.

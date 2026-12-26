@@ -100,6 +100,13 @@ namespace NezlamnyiRubizh.AI
                     nextDecision = Time.time + decisionInterval;
                     Think();
                 }
+                // Server-owned patrols must reload through the same authoritative
+                // magazine/reserve coroutine as players. Without this, each bot
+                // permanently stopped fighting after its first magazine.
+                if (weapon != null && weapon.Magazine <= 0 &&
+                    weapon.ReserveAmmo > 0 && !weapon.IsReloading)
+                    weapon.ServerRequestReload();
+
                 UpdateMovement();
                 if (animator != null && agent != null)
                 {

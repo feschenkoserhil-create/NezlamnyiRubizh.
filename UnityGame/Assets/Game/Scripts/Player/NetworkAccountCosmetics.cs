@@ -5,6 +5,7 @@ using System.Collections;
 using System.Text;
 using UnityEngine.Networking;
 using NezlamnyiRubizh.Accounts;
+using NezlamnyiRubizh.Items;
 
 namespace NezlamnyiRubizh.Player
 {
@@ -43,6 +44,9 @@ namespace NezlamnyiRubizh.Player
         private bool profileSaveRunning;
         private bool profileDirty;
         private int pendingCredits;
+        private int storedCigarettes;
+        private int storedEnergyDrinks;
+        private int storedRepairKits;
 
         [Serializable] private sealed class ProfileEnvelope { public ProfileData profile; }
         [Serializable] private sealed class ProfileData
@@ -54,6 +58,9 @@ namespace NezlamnyiRubizh.Player
             public int equippedVehiclePaint;
             public int ownedCamouflageSuits;
             public int equippedCamouflageSuit;
+            public int cigarettes;
+            public int energyDrinks;
+            public int repairKits;
         }
 
         public event Action<byte> EquippedHairChanged;
@@ -90,6 +97,41 @@ namespace NezlamnyiRubizh.Player
             credits.Value -= amount;
             SaveProfileServer();
             return true;
+        }
+
+        /// <summary>Atomically charges and grants a shop supply bundle on the server.</summary>
+        public bool TryPurchaseSupplyServer(byte itemId, int price)
+        {
+            if (!IsServer || !IsSpawned || !profileLoaded.Value ||
+                itemId < 1 || itemId > 3 || price <= 0 || credits.Value < price)
+                return false;
+
+            NetworkConsumableSystem inventory = GetComponent<NetworkConsumableSystem>();
+            if (inventory == null) return false;
+
+            int current = itemId == 1 ? storedCigarettes :
+                itemId == 2 ? storedEnergyDrinks : storedRepairKits;
+            int quantity = itemId == 1 ? 5 : itemId == 2 ? 3 : 1;
+            if (current + quantity > 30) return false;
+
+            // Currency and inventory are committed together in the same authoritative
+            // server operation, then written in one profile snapshot.
+            credits.Value -= price;
+            if (itemId == 1) storedCigarettes += quantity;
+            else if (itemId == 2) storedEnergyDrinks += quantity;
+            else storedRepairKits += quantity;
+            inventory.LoadInventoryServer(storedCigarettes, storedEnergyDrinks, storedRepairKits);
+            SaveProfileServer();
+            return true;
+        }
+
+        public void SaveConsumableInventoryServer(int cigarettes, int energyDrinks, int repairKits)
+        {
+            if (!IsServer || !IsSpawned || !profileLoaded.Value) return;
+            storedCigarettes = Mathf.Clamp(cigarettes, 0, 30);
+            storedEnergyDrinks = Mathf.Clamp(energyDrinks, 0, 30);
+            storedRepairKits = Mathf.Clamp(repairKits, 0, 30);
+            SaveProfileServer();
         }
 
         public FacialHair EquippedHair => (FacialHair)equippedHair.Value;
@@ -208,6 +250,12 @@ namespace NezlamnyiRubizh.Player
                             equippedVehiclePaint.Value = (byte)envelope.profile.equippedVehiclePaint;
                             ownedCamouflageSuits.Value = (byte)envelope.profile.ownedCamouflageSuits;
                             equippedCamouflageSuit.Value = (byte)envelope.profile.equippedCamouflageSuit;
+                            storedCigarettes = Mathf.Clamp(envelope.profile.cigarettes, 0, 30);
+                            storedEnergyDrinks = Mathf.Clamp(envelope.profile.energyDrinks, 0, 30);
+                            storedRepairKits = Mathf.Clamp(envelope.profile.repairKits, 0, 30);
+                            NetworkConsumableSystem inventory = GetComponent<NetworkConsumableSystem>();
+                            if (inventory != null)
+                                inventory.LoadInventoryServer(storedCigarettes, storedEnergyDrinks, storedRepairKits);
                             profileLoaded.Value = true;
                             if (pendingCredits > 0)
                             {
@@ -238,7 +286,10 @@ namespace NezlamnyiRubizh.Player
                 (data.ownedVehiclePaints & (1 << data.equippedVehiclePaint)) != 0 &&
                 data.ownedCamouflageSuits >= 1 && data.ownedCamouflageSuits <= 15 &&
                 data.equippedCamouflageSuit >= 0 && data.equippedCamouflageSuit <= 3 &&
-                (data.ownedCamouflageSuits & (1 << data.equippedCamouflageSuit)) != 0;
+                (data.ownedCamouflageSuits & (1 << data.equippedCamouflageSuit)) != 0 &&
+                data.cigarettes >= 0 && data.cigarettes <= 30 &&
+                data.energyDrinks >= 0 && data.energyDrinks <= 30 &&
+                data.repairKits >= 0 && data.repairKits <= 30;
         }
 
         private void SaveProfileServer()
@@ -262,7 +313,10 @@ namespace NezlamnyiRubizh.Player
                     ownedVehiclePaints = ownedVehiclePaints.Value,
                     equippedVehiclePaint = equippedVehiclePaint.Value,
                     ownedCamouflageSuits = ownedCamouflageSuits.Value,
-                    equippedCamouflageSuit = equippedCamouflageSuit.Value
+                    equippedCamouflageSuit = equippedCamouflageSuit.Value,
+                    cigarettes = storedCigarettes,
+                    energyDrinks = storedEnergyDrinks,
+                    repairKits = storedRepairKits
                 };
                 string json = JsonUtility.ToJson(snapshot);
                 using (var request = new UnityWebRequest(profileApiUrl + "/profile", "PUT"))

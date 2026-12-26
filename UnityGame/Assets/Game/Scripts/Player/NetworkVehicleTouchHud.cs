@@ -12,6 +12,7 @@ namespace NezlamnyiRubizh.Player
         [SerializeField] private CanvasGroup helicopterControls;
         [SerializeField, Min(1f)] private float enterDistance = 4.5f;
         private float nextCheck;
+        private Text conditionText;
 
         private void Update()
         {
@@ -22,16 +23,33 @@ namespace NezlamnyiRubizh.Player
                 ? manager.LocalClient.PlayerObject : null;
             bool showVehicle = false;
             bool showHelicopter = false;
+            NetworkVehicleController nearbyVehicle = null;
+            float nearestVehicleDistance = float.MaxValue;
 
             foreach (NetworkVehicleController vehicle in
                 FindObjectsByType<NetworkVehicleController>(FindObjectsSortMode.None))
             {
                 if (vehicle == null || !vehicle.IsSpawned) continue;
-                if (vehicle.IsLocalDriver) { showVehicle = true; break; }
-                if (player != null && !vehicle.IsOccupied &&
-                    Vector3.Distance(player.transform.position, vehicle.transform.position) <= enterDistance)
+                float distance = player != null
+                    ? Vector3.Distance(player.transform.position, vehicle.transform.position)
+                    : float.MaxValue;
+                if (vehicle.IsLocalDriver)
+                {
                     showVehicle = true;
+                    nearbyVehicle = vehicle;
+                    break;
+                }
+                if (player != null && !vehicle.IsOccupied && distance <= enterDistance)
+                {
+                    showVehicle = true;
+                    if (distance < nearestVehicleDistance)
+                    {
+                        nearestVehicleDistance = distance;
+                        nearbyVehicle = vehicle;
+                    }
+                }
             }
+            RefreshVehicleCondition(nearbyVehicle);
 
             foreach (NetworkHelicopterController helicopter in
                 FindObjectsByType<NetworkHelicopterController>(FindObjectsSortMode.None))
@@ -45,6 +63,54 @@ namespace NezlamnyiRubizh.Player
 
             SetVisible(controls, showVehicle);
             SetVisible(helicopterControls, showHelicopter);
+        }
+
+        private void RefreshVehicleCondition(NetworkVehicleController vehicle)
+        {
+            if (conditionText == null)
+            {
+                GameObject label = new GameObject("VEHICLE CONDITION",
+                    typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+                label.transform.SetParent(transform, false);
+                RectTransform rect = label.GetComponent<RectTransform>();
+                rect.anchorMin = new Vector2(1f, 1f);
+                rect.anchorMax = new Vector2(1f, 1f);
+                rect.pivot = new Vector2(1f, 1f);
+                rect.anchoredPosition = new Vector2(-22f, -155f);
+                rect.sizeDelta = new Vector2(300f, 58f);
+                conditionText = label.GetComponent<Text>();
+                conditionText.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+                conditionText.fontSize = 22;
+                conditionText.alignment = TextAnchor.MiddleRight;
+                conditionText.horizontalOverflow = HorizontalWrapMode.Overflow;
+                conditionText.verticalOverflow = VerticalWrapMode.Overflow;
+                conditionText.color = Color.white;
+                conditionText.raycastTarget = false;
+            }
+
+            conditionText.enabled = vehicle != null;
+            if (vehicle == null) return;
+
+            NetworkVehicleHealth health = vehicle.GetComponent<NetworkVehicleHealth>();
+            if (health == null)
+            {
+                conditionText.text = "ТЕХНІКА";
+                return;
+            }
+
+            if (health.IsDestroyed)
+            {
+                conditionText.text = "ТЕХНІКА: ЗНИЩЕНА";
+                conditionText.color = new Color(1f, 0.35f, 0.25f);
+                return;
+            }
+
+            float ratio = health.MaximumHealth > 0f
+                ? Mathf.Clamp01(health.CurrentHealth / health.MaximumHealth) : 0f;
+            conditionText.text = "СТАН ТЕХНІКИ  " + Mathf.RoundToInt(ratio * 100f) + "%";
+            conditionText.color = ratio <= 0.25f
+                ? new Color(1f, 0.35f, 0.25f)
+                : ratio <= 0.55f ? new Color(1f, 0.78f, 0.25f) : Color.white;
         }
 
         private static void SetVisible(CanvasGroup group, bool visible)

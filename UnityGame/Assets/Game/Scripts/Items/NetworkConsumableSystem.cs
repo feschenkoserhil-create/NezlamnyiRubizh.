@@ -59,12 +59,30 @@ namespace NezlamnyiRubizh.Items
         public int EnergyDrinks => energyDrinks.Value;
         public int RepairKits => repairKits.Value;
 
+        /// <summary>Restores account-backed inventory after the trusted profile loads.</summary>
+        public void LoadInventoryServer(int cigaretteCount, int energyDrinkCount, int repairKitCount)
+        {
+            if (!IsServer || !IsSpawned) return;
+            cigarettes.Value = Mathf.Clamp(cigaretteCount, 0, MaximumConsumables);
+            energyDrinks.Value = Mathf.Clamp(energyDrinkCount, 0, MaximumConsumables);
+            repairKits.Value = Mathf.Clamp(repairKitCount, 0, MaximumConsumables);
+        }
+
+        private void PersistInventoryServer()
+        {
+            if (!IsServer) return;
+            NetworkAccountCosmetics account = GetComponent<NetworkAccountCosmetics>();
+            if (account != null)
+                account.SaveConsumableInventoryServer(cigarettes.Value, energyDrinks.Value, repairKits.Value);
+        }
+
         public bool AddRepairKitsServer(int amount)
         {
             if (!IsServer || amount <= 0 || repairKits.Value >= MaximumConsumables) return false;
             int next = Mathf.Min(MaximumConsumables, repairKits.Value + amount);
             if (next == repairKits.Value) return false;
             repairKits.Value = next;
+            PersistInventoryServer();
             return true;
         }
 
@@ -72,6 +90,7 @@ namespace NezlamnyiRubizh.Items
         {
             if (!IsServer || repairKits.Value <= 0) return false;
             repairKits.Value--;
+            PersistInventoryServer();
             return true;
         }
 
@@ -81,6 +100,7 @@ namespace NezlamnyiRubizh.Items
             int next = Mathf.Min(MaximumConsumables, cigarettes.Value + amount);
             if (next == cigarettes.Value) return false;
             cigarettes.Value = next;
+            PersistInventoryServer();
             return true;
         }
 
@@ -90,6 +110,7 @@ namespace NezlamnyiRubizh.Items
             int next = Mathf.Min(MaximumConsumables, energyDrinks.Value + amount);
             if (next == energyDrinks.Value) return false;
             energyDrinks.Value = next;
+            PersistInventoryServer();
             return true;
         }
         public bool IsSmoking => smoking.Value;
@@ -154,6 +175,7 @@ namespace NezlamnyiRubizh.Items
             if (health != null && health.IsDead) return;
             nextCigaretteAt = ServerNow + cigaretteCooldown;
             cigarettes.Value--;
+            PersistInventoryServer();
             smoking.Value = true;
             if (smokeRoutine != null) StopCoroutine(smokeRoutine);
             smokeRoutine = StartCoroutine(ServerSmokeRoutine());
@@ -168,6 +190,7 @@ namespace NezlamnyiRubizh.Items
             if (health != null && health.IsDead) return;
             nextEnergyAt = ServerNow + energyCooldown;
             energyDrinks.Value--;
+            PersistInventoryServer();
             energyBoostUntil.Value = ServerNow + EnergyBoostDuration;
             ApplySprintBoost();
             PlayDrinkVisualRpc();

@@ -175,6 +175,8 @@ jobs:
               "IPointerDownHandler, IDragHandler, IPointerUpHandler",
               "activePointerId = eventData.pointerId",
               "eventData.pointerId != activePointerId",
+              "private void OnApplicationFocus(bool hasFocus)",
+              "private void OnApplicationPause(bool paused)",
           ])
           require("UnityGame/Assets/Game/Scripts/Vehicles/NetworkVehicleController.cs", [
               "if (!client.PlayerObject.TrySetParent(NetworkObject, true))",

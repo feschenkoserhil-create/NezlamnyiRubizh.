@@ -399,8 +399,11 @@ jobs:
               "[SerializeField, Range(2, 100)] private int maxPlayers = 100",
               "Mathf.Clamp(requestedMaxPlayers, 2, 100)",
               "manager.PendingClients.ContainsKey(clientNetworkId)",
+              "bool requestStillPending",
+              "if (!requestStillPending)",
+              "response.CreatePlayerObject = false;",
               "request.ClientNetworkId",
-              "capacityAvailable = connected + pendingIncludingRequest <= maxPlayers",
+              "capacityAvailable = connected + pending <= maxPlayers",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkAccountCosmetics.cs", [
               "private IEnumerator LoadProfileServer()",

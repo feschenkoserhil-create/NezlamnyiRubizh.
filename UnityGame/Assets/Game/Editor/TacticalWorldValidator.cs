@@ -204,12 +204,26 @@ namespace NezlamnyiRubizh.EditorTools
                         if (npcPrefab.GetComponentInChildren<Renderer>(true) == null)
                             errors.Add("Tactical " + factionLabel + " NPC has no visible 3D soldier model.");
                         Transform soldierVisual = npcPrefab.transform.Find("RIGGED_SOLDIER_VISUAL");
-                        bool hasRifle = false;
+                        bool hasRifle = false, hasHelmet = false, hasCarrier = false;
+                        bool hasBackpack = false, hasRadio = false, hasFactionTape = false;
                         if (soldierVisual != null)
+                        {
                             foreach (Transform child in soldierVisual.GetComponentsInChildren<Transform>(true))
-                                if (child.name == "RIFLE_VISUAL") { hasRifle = true; break; }
+                            {
+                                hasRifle |= child.name == "RIFLE_VISUAL";
+                                hasHelmet |= child.name == "BALLISTIC_HELMET_SHELL";
+                                hasCarrier |= child.name == "PLATE_CARRIER_FRONT";
+                                hasBackpack |= child.name == "ASSAULT_BACKPACK";
+                                hasRadio |= child.name == "RADIO_HOUSING";
+                                hasFactionTape |= factionLabel == "ZSU"
+                                    ? child.name.StartsWith("ZSU_")
+                                    : child.name.StartsWith("OCCUPIER_");
+                            }
+                        }
                         if (!hasRifle)
                             errors.Add("Tactical " + factionLabel + " NPC has no attached 3D rifle visual.");
+                        if (!hasHelmet || !hasCarrier || !hasBackpack || !hasRadio || !hasFactionTape)
+                            errors.Add("Tactical " + factionLabel + " NPC is missing 3D helmet, plate carrier, backpack, radio or faction identification tape.");
                     }
                 }
                 SerializedProperty zsuPoints = npcSettings.FindProperty("zsuSpawnPoints");

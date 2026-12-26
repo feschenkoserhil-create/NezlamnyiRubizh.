@@ -1,0 +1,121 @@
+name: Babylon Offline Android APK
+
+on:
+  push:
+    branches:
+      - babylon-offline-3d
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nezlamnyi-rubizh-offline-android
+  cancel-in-progress: true
+
+jobs:
+  build-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: BabylonGame
+    steps:
+      - name: Checkout offline game
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android API 35
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +o pipefail
+          yes | sdkmanager --licenses >/dev/null
+          set -o pipefail
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install game dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Download free licensed 3D assets
+        run: npm run assets:download
+
+      - name: Verify GLB asset hashes
+        run: npm run assets:verify
+
+      - name: Install Chromium for offline 3D smoke test
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify offline 3D world without WebSocket
+        env:
+          VITE_OFFLINE_MODE: "true"
+        run: npm run test:offline-browser
+
+      - name: Build offline web bundle
+        env:
+          VITE_OFFLINE_MODE: "true"
+        run: npm run build
+
+      - name: Create separate offline Android app
+        run: |
+          npx cap add android
+          npx cap sync android
+          npm run android:icons
+
+      - name: Build Android debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Verify offline APK package and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.nezlamnyi.rubizh.offline'"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
+          sha256sum "$APK"
+          stat -c 'APK size: %s bytes' "$APK"
+
+      - name: Upload offline Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nezlamnyi-Rubizh-Offline-Android-APK
+          path: BabylonGame/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Install and launch offline APK on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            set -euo pipefail
+            adb install BabylonGame/android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell monkey -p com.nezlamnyi.rubizh.offline 1
+            sleep 15
+            adb shell pidof com.nezlamnyi.rubizh.offline
+            if adb logcat -d | grep -E "FATAL EXCEPTION|Fatal signal"; then
+              echo "Offline Android app crashed during launch"
+              exit 1
+            fi

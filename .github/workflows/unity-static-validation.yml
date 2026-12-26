@@ -174,6 +174,12 @@ jobs:
               "distance-based LODGroup",
               "optimized LOD1 levels",
           ])
+          require("UnityGame/Assets/Game/Editor/TacticalEnvironmentBuilder.cs", [
+              "BuildFieldBrushMesh",
+              "MossyGraniteRocks_LOD1.glb",
+              "BuildFieldRockMesh",
+              "brushRenderer.sharedMaterial",
+          ])
           require("UnityGame/Assets/Game/Editor/NetworkVehiclePrefabBuilder.cs", [
               "MilitaryUtilityVehicle_LOD1.glb",
               "MILITARY_UTILITY_VEHICLE_LOD1",

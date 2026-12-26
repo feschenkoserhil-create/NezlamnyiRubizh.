@@ -51,7 +51,17 @@ namespace NezlamnyiRubizh.EditorTools
                 new Vector3(760f, 0f, 790f),
                 new Vector3(850f, 0f, -440f),
                 new Vector3(-850f, 0f, 850f),
-                new Vector3(120f, 0f, -880f)
+                new Vector3(120f, 0f, -880f),
+                // Outer woodland patches extend the playable 4 km battlefield beyond
+                // the original central cluster and give the new rural settlements cover.
+                new Vector3(-1640f, 0f, 1450f),
+                new Vector3(-420f, 0f, 1630f),
+                new Vector3(1540f, 0f, 1500f),
+                new Vector3(1660f, 0f, 420f),
+                new Vector3(1510f, 0f, -1500f),
+                new Vector3(320f, 0f, -1620f),
+                new Vector3(-1510f, 0f, -1480f),
+                new Vector3(-1660f, 0f, -420f)
             };
             var rng = new System.Random(24122526);
             int treeIndex = 0;
@@ -63,8 +73,8 @@ namespace NezlamnyiRubizh.EditorTools
                 {
                     float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
                     float radius = Mathf.Sqrt((float)rng.NextDouble()) * (patch == 3 ? 95f : 125f);
-                    float x = Mathf.Clamp(center.x + Mathf.Cos(angle) * radius, -990f, 990f);
-                    float z = Mathf.Clamp(center.z + Mathf.Sin(angle) * radius, -990f, 990f);
+                    float x = Mathf.Clamp(center.x + Mathf.Cos(angle) * radius, -1980f, 1980f);
+                    float z = Mathf.Clamp(center.z + Mathf.Sin(angle) * radius, -1980f, 1980f);
                     Vector3 position = new Vector3(x, terrain.SampleHeight(x, z), z);
                     int speciesSlot = treeIndex % 12;
                     int species = speciesSlot == 0 ? 0 : speciesSlot == 1 ? 1 :
@@ -113,7 +123,12 @@ namespace NezlamnyiRubizh.EditorTools
                 new Vector3(-610f, 0f, -180f), new Vector3(-180f, 0f, 390f),
                 new Vector3(260f, 0f, 610f), new Vector3(620f, 0f, 180f),
                 new Vector3(410f, 0f, -620f), new Vector3(-420f, 0f, 650f),
-                new Vector3(-720f, 0f, 430f), new Vector3(760f, 0f, -520f)
+                new Vector3(-720f, 0f, 430f), new Vector3(760f, 0f, -520f),
+                // Brush and rock belts around the eight outer settlements.
+                new Vector3(-1510f, 0f, 1450f), new Vector3(-420f, 0f, 1500f),
+                new Vector3(1500f, 0f, 1450f), new Vector3(1550f, 0f, 420f),
+                new Vector3(1450f, 0f, -1480f), new Vector3(300f, 0f, -1510f),
+                new Vector3(-1480f, 0f, -1450f), new Vector3(-1540f, 0f, -420f)
             };
 
             int bushCount = 0;

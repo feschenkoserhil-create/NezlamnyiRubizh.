@@ -110,7 +110,7 @@ function damageAtDistance(spec,distance){const ratio=Math.min(1,Math.max(0,dista
 function spawnBots(faction,count=4){
  for(let i=0;i<count&&allPlayers().length<maxPlayers;i++){
   const n=++botCounter,spawn=findSpawnPosition(faction),role=["rifleman","medic","engineer","marksman"][(i)%4],weapon=classes[role].weapon,magazine=weapons[weapon].magazine;
-  bots.push({id:"bot-"+n,x:spawn.x,z:spawn.z,yaw:faction==="zsu"?Math.PI/2:-Math.PI/2,faction,squad:1,role,health:100,kills:0,ammo:magazine,reserveAmmo:magazine*3,ammoByWeapon:{[weapon]:magazine},reserveByWeapon:{[weapon]:magazine*3},weapon,vehicleId:null,alive:true,joined:true,isBot:true,joinedAt:Date.now(),lastShot:0,lastSupport:0,respawnAt:0,pathSide:n%2?1:-1,stuckTicks:0});
+  bots.push({id:"bot-"+n,x:spawn.x,z:spawn.z,yaw:faction==="zsu"?Math.PI/2:-Math.PI/2,faction,squad:1,role,health:100,kills:0,ammo:magazine,reserveAmmo:magazine*3,ammoByWeapon:{[weapon]:magazine},reserveByWeapon:{[weapon]:magazine*3},weapon,vehicleId:null,alive:true,joined:true,isBot:true,joinedAt:Date.now(),lastShot:0,lastReloadAt:0,lastSupport:0,respawnAt:0,pathSide:n%2?1:-1,stuckTicks:0});
  }
 }
 function moveBotToward(bot,targetX,targetZ,distance){
@@ -138,7 +138,7 @@ function tickBots(now){
  const assignedMedicTargets=new Set(),assignedEngineerTargets=new Set();
  for(const bot of bots){
   if(!bot.alive){
-   if(now>=bot.respawnAt){bot.health=100;bot.alive=true;const spawn=findSpawnPosition(bot.faction,bot.id);bot.x=spawn.x;bot.z=spawn.z;const magazine=weapons[bot.weapon]?.magazine??30;bot.ammo=magazine;bot.reserveAmmo=magazine*3;bot.ammoByWeapon[bot.weapon]=bot.ammo;bot.reserveByWeapon[bot.weapon]=bot.reserveAmmo;bot.lastSupport=0;bot.pathSide=undefined;bot.stuckTicks=0;}
+   if(now>=bot.respawnAt){bot.health=100;bot.alive=true;const spawn=findSpawnPosition(bot.faction,bot.id);bot.x=spawn.x;bot.z=spawn.z;const magazine=weapons[bot.weapon]?.magazine??30;bot.ammo=magazine;bot.reserveAmmo=magazine*3;bot.ammoByWeapon[bot.weapon]=bot.ammo;bot.reserveByWeapon[bot.weapon]=bot.reserveAmmo;bot.lastSupport=0;bot.lastReloadAt=0;bot.pathSide=undefined;bot.stuckTicks=0;}
    continue;
   }
   let supportTarget=null;
@@ -193,8 +193,12 @@ function tickBots(now){
    const turnLimit=.22;
    bot.yaw+=Math.max(-turnLimit,Math.min(turnLimit,aimError));
    const aligned=Math.abs(aimError)<=turnLimit+.015;
-   if(aligned&&!shotPathBlocked(bot.x,bot.z,enemy.x,enemy.z,.45)&&now-bot.lastShot>1100){
-    bot.lastShot=now;enemy.health=Math.max(0,enemy.health-13);enemy.lastDamageAt=now;enemy.lastAttackerX=bot.x;enemy.lastAttackerZ=bot.z;
+   if(bot.ammo<=0&&bot.reserveAmmo>0&&now-(bot.lastReloadAt||0)>=1800){
+    const magazine=weapons[bot.weapon]?.magazine??30,transfer=Math.min(magazine,bot.reserveAmmo);
+    bot.ammo=transfer;bot.reserveAmmo-=transfer;bot.ammoByWeapon[bot.weapon]=bot.ammo;bot.reserveByWeapon[bot.weapon]=bot.reserveAmmo;bot.lastReloadAt=now;
+   }
+   if(aligned&&!shotPathBlocked(bot.x,bot.z,enemy.x,enemy.z,.45)&&bot.ammo>0&&now-bot.lastShot>1100){
+    bot.lastShot=now;bot.ammo--;bot.ammoByWeapon[bot.weapon]=bot.ammo;enemy.health=Math.max(0,enemy.health-13);enemy.lastDamageAt=now;enemy.lastAttackerX=bot.x;enemy.lastAttackerZ=bot.z;
    const socket=[...clients.entries()].find(([,p])=>p===enemy)?.[0];
    if(socket)send(socket,{type:"combat",health:enemy.health,ammo:enemy.ammo,reserveAmmo:enemy.reserveAmmo,kills:enemy.kills,hit:true});
    if(enemy.health===0){

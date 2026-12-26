@@ -131,6 +131,10 @@ namespace NezlamnyiRubizh.EditorTools
                             npcPrefab.GetComponent<NezlamnyiRubizh.AI.NetworkTacticalNpcBrain>() == null ||
                             npcPrefab.GetComponent<UnityEngine.AI.NavMeshAgent>() == null)
                             errors.Add("Tactical " + factionLabel + " NPC is missing a required network/combat/AI component.");
+                        CombatHealth npcHealth = npcPrefab.GetComponent<CombatHealth>();
+                        if (npcHealth != null &&
+                            !new SerializedObject(npcHealth).FindProperty("destroyOnDeath").boolValue)
+                            errors.Add("Tactical " + factionLabel + " NPC must despawn on death so the server can replenish its patrol.");
                         FactionIdentity npcFaction = npcPrefab.GetComponent<FactionIdentity>();
                         if (npcFaction != null && npcFaction.Faction !=
                             (i == 0 ? CombatFaction.ZSU : CombatFaction.Occupier))

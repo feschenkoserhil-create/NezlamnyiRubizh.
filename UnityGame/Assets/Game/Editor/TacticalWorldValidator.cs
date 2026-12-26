@@ -527,6 +527,20 @@ namespace NezlamnyiRubizh.EditorTools
             foreach (string district in requiredDistricts)
                 if (GameObject.Find(district) == null)
                     errors.Add("Playable city district geometry is missing: " + district);
+
+            string[] requiredOuterSettlements =
+            {
+                "СЕЛО_ПІВНІЧНИЙ_РУБІЖ", "СЕЛО_СХІДНИЙ_РУБІЖ",
+                "СЕЛО_ПІВДЕННО_СХІДНЕ", "СЕЛО_ЗАХІДНИЙ_РУБІЖ",
+                "СЕЛО_ПІВНІЧНО_ЗАХІДНЕ", "СЕЛО_ПІВНІЧНЕ_2",
+                "СЕЛО_ПІВНІЧНО_СХІДНЕ", "СЕЛО_СХІДНЕ_2",
+                "СЕЛО_ПІВДЕННО_СХІДНЕ_2", "СЕЛО_ПІВДЕННЕ_2",
+                "СЕЛО_ПІВДЕННО_ЗАХІДНЕ", "СЕЛО_ЗАХІДНЕ_2"
+            };
+            foreach (string settlement in requiredOuterSettlements)
+                if (GameObject.Find(settlement) == null)
+                    errors.Add("Expanded-world rural settlement is missing: " + settlement);
+
             if (Object.FindFirstObjectByType<NetworkSquadRoster>() == null)
                 errors.Add("NetworkSquadRoster scene object is missing.");
             if (Object.FindFirstObjectByType<NetworkMatchDirector>() == null)

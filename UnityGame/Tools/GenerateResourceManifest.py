@@ -63,7 +63,7 @@ def self_test() -> None:
         assert len(packs) == 4
         assert all(pack["source_file_count"] == 1 for pack in packs)
         assert all(len(pack["sha256"]) == 64 for pack in packs)
-        assert len({pack["id"] for pack in packs}) == 3
+        assert len({pack["id"] for pack in packs}) == 4
     print("PASS: resource manifest inventory, byte counts and SHA-256 self-test")
 
 

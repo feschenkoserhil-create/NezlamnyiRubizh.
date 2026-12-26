@@ -122,11 +122,12 @@ jobs:
             Concrete049 Concrete004 Concrete011 Concrete022
             Bricks004 Bricks010 PavingStones102 PavingStones143
             Ground107 Asphalt016
-            Concrete018 Concrete040 Concrete047A Road001
+            Concrete023 Concrete040 Concrete047A Road001
             PavingStones146 Tiles001 Tiles140 Tiles143
           )
           for material in "${HD_MATERIALS[@]}"; do
             archive="/tmp/${material}_4K-JPG.zip"
+            echo "Downloading ambientCG 4K PBR set: $material"
             curl -fL --retry 3 "https://ambientcg.com/get?file=${material}_4K-JPG.zip" -o "$archive"
             unzip -tq "$archive"
             mkdir -p "$HD_TEXTURES/$material"
@@ -308,7 +309,7 @@ jobs:
           HIGH-DETAIL WORLD MATERIALS
           Eighteen verified 4K-JPG PBR material sets: Concrete049, Concrete004, Concrete011,
           Concrete022, Bricks004, Bricks010, PavingStones102, PavingStones143, Ground107, Asphalt016,
-          Concrete018, Concrete040, Concrete047A, Road001, PavingStones146, Tiles001, Tiles140 and Tiles143.
+          Concrete023, Concrete040, Concrete047A, Road001, PavingStones146, Tiles001, Tiles140 and Tiles143.
           All eighteen material sets are CC0 1.0 from ambientCG: https://ambientcg.com/
           EOF
           mkdir -p release

@@ -17,7 +17,7 @@ namespace NezlamnyiRubizh.UI
         [SerializeField] private OnlineSessionController session;
         [SerializeField] private string serverAddress = "";
         [SerializeField] private string portText = "7777";
-        [SerializeField, Range(2, 60)] private int maxPlayers = 60;
+        [SerializeField, Range(2, 78)] private int maxPlayers = 60;
         private string capacityText = "60";
         private string message = "Оберіть створення кімнати або підключення.";
         private bool collapsed;
@@ -139,7 +139,7 @@ namespace NezlamnyiRubizh.UI
             serverAddress = GUI.TextField(new Rect(panel.x + 18f, panel.y + 68f, width - 36f, 42f), serverAddress);
             GUI.Label(new Rect(panel.x + 18f, panel.y + 116f, 70f, 24f), "ПОРТ");
             portText = GUI.TextField(new Rect(panel.x + 88f, panel.y + 112f, 100f, 38f), portText);
-            GUI.Label(new Rect(panel.x + 210f, panel.y + 116f, 92f, 24f), "ГРАВЦІ 2–60");
+            GUI.Label(new Rect(panel.x + 210f, panel.y + 116f, 92f, 24f), "ГРАВЦІ 2–78");
             capacityText = GUI.TextField(new Rect(panel.x + 306f, panel.y + 112f, 92f, 38f), capacityText);
 
             if (GUI.Button(new Rect(panel.x + 18f, panel.y + 160f, width - 36f, 44f), "СТВОРИТИ КІМНАТУ"))
@@ -303,9 +303,9 @@ namespace NezlamnyiRubizh.UI
             session.SetServerAddress(serverAddress, port);
             if (host)
             {
-                if (!int.TryParse(capacityText, out int requestedCapacity) || requestedCapacity < 2 || requestedCapacity > 60)
+                if (!int.TryParse(capacityText, out int requestedCapacity) || requestedCapacity < 2 || requestedCapacity > 78)
                 {
-                    message = "Кількість гравців має бути від 2 до 60.";
+                    message = "Кількість гравців має бути від 2 до 78.";
                     return;
                 }
                 maxPlayers = requestedCapacity;

@@ -65,7 +65,6 @@ namespace NezlamnyiRubizh.Networking
         private void ConfigureServer(NetworkManager manager)
         {
             manager.NetworkConfig.ConnectionApproval = true;
-            manager.NetworkConfig.MaxConnectedClients = maxPlayers;
             manager.ConnectionApprovalCallback -= ApproveConnection;
             manager.ConnectionApprovalCallback += ApproveConnection;
         }

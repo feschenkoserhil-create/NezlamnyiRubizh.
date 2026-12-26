@@ -39,6 +39,9 @@ namespace NezlamnyiRubizh.Items
         private Transform hand;
         private GameObject cigaretteVisual;
         private GameObject drinkVisual;
+        private Material cigarettePaperMaterial;
+        private Material cigaretteFilterMaterial;
+        private Material cigaretteEmberMaterial;
         private ParticleSystem smokeParticles;
         private Coroutine smokeRoutine;
         private double nextCigaretteAt;
@@ -90,6 +93,9 @@ namespace NezlamnyiRubizh.Items
             if (cigaretteVisual != null) Destroy(cigaretteVisual);
             if (drinkVisual != null) Destroy(drinkVisual);
             if (smokeParticles != null) Destroy(smokeParticles.gameObject);
+            if (cigarettePaperMaterial != null) Destroy(cigarettePaperMaterial);
+            if (cigaretteFilterMaterial != null) Destroy(cigaretteFilterMaterial);
+            if (cigaretteEmberMaterial != null) Destroy(cigaretteEmberMaterial);
             if (motor != null) motor.SetConsumableSpeedMultiplier(1f);
         }
 
@@ -179,23 +185,23 @@ namespace NezlamnyiRubizh.Items
                 cigaretteVisual.transform.localScale = Vector3.one;
 
                 Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-                Material paper = new Material(shader) { name = "Cigarette_Paper_OffWhite" };
-                paper.color = new Color(0.88f, 0.86f, 0.79f);
-                Material filter = new Material(shader) { name = "Cigarette_Filter_Tan" };
-                filter.color = new Color(0.55f, 0.31f, 0.13f);
-                Material ember = new Material(shader) { name = "Cigarette_Ember" };
-                ember.color = new Color(1f, 0.19f, 0.035f);
-                if (ember.HasProperty("_EmissionColor"))
+                cigarettePaperMaterial = new Material(shader) { name = "Cigarette_Paper_OffWhite" };
+                cigarettePaperMaterial.color = new Color(0.88f, 0.86f, 0.79f);
+                cigaretteFilterMaterial = new Material(shader) { name = "Cigarette_Filter_Tan" };
+                cigaretteFilterMaterial.color = new Color(0.55f, 0.31f, 0.13f);
+                cigaretteEmberMaterial = new Material(shader) { name = "Cigarette_Ember" };
+                cigaretteEmberMaterial.color = new Color(1f, 0.19f, 0.035f);
+                if (cigaretteEmberMaterial.HasProperty("_EmissionColor"))
                 {
-                    ember.EnableKeyword("_EMISSION");
-                    ember.SetColor("_EmissionColor", new Color(1f, 0.055f, 0.008f) * 1.8f);
+                    cigaretteEmberMaterial.EnableKeyword("_EMISSION");
+                    cigaretteEmberMaterial.SetColor("_EmissionColor", new Color(1f, 0.055f, 0.008f) * 1.8f);
                 }
 
-                CreateCigaretteSegment(cigaretteVisual.transform, "PAPER", paper,
+                CreateCigaretteSegment(cigaretteVisual.transform, "PAPER", cigarettePaperMaterial,
                     new Vector3(0f, 0f, 0.038f), new Vector3(0.0028f, 0.030f, 0.0028f));
-                CreateCigaretteSegment(cigaretteVisual.transform, "FILTER", filter,
+                CreateCigaretteSegment(cigaretteVisual.transform, "FILTER", cigaretteFilterMaterial,
                     new Vector3(0f, 0f, 0.008f), new Vector3(0.0030f, 0.009f, 0.0030f));
-                CreateCigaretteSegment(cigaretteVisual.transform, "EMBER", ember,
+                CreateCigaretteSegment(cigaretteVisual.transform, "EMBER", cigaretteEmberMaterial,
                     new Vector3(0f, 0f, 0.069f), new Vector3(0.0027f, 0.0022f, 0.0027f));
                 cigaretteVisual.SetActive(false);
             }

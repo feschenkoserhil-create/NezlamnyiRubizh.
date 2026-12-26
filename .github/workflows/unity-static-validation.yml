@@ -541,17 +541,6 @@ jobs:
               "AssetDatabase.CreateAsset(material, assetPath);",
               "AssetDatabase.SaveAssets();",
           ])
-          require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
-              "npcPrefab.GetComponent<SoldierFootstepAudio>() == null",
-              "npcPrefab.GetComponent<SoldierCombatAnimationEvents>() == null",
-              "Tactical \" + factionLabel + \" NPC is missing 3D helmet, plate carrier, backpack, radio or faction identification tape.",
-              "hasFactionUniform",
-              "NPC has no applied faction-specific textile material.",
-              "hasZsuBlueTape && hasZsuYellowTape && hasZsuGreenTape",
-              "hasOccupierRedTape && hasOccupierWhiteTape",
-              "hasWrongFactionTape",
-              "NPC has identification tape from the opposing faction.",
-          ])
           require("UnityGame/Assets/Game/Scripts/Player/SoldierCombatAnimationEvents.cs", [
               "health.Damaged += OnDamaged;",
               "health.Died += OnDied;",

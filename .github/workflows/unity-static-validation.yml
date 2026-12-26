@@ -199,6 +199,7 @@ jobs:
               "storedCigarettes",
               "storedEnergyDrinks",
               "storedRepairKits",
+              "Mathf.Min(30f, 2f * retries)",
               "public void AwardCreditsServer(int amount)",
               "SaveProfileServer();",
           ])

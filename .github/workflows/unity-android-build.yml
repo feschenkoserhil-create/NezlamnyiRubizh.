@@ -2,6 +2,12 @@ name: Unity Android Build
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_itch:
+        description: "Publish the verified Android APK to the configured itch.io page"
+        required: false
+        type: boolean
+        default: false
   push:
     branches:
       - unity-3d-foundation
@@ -784,3 +790,33 @@ jobs:
           path: release/NezlamnyiRubizh-Android.apk
           if-no-files-found: error
           retention-days: 90
+
+      - name: Publish Android APK to itch.io
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_itch == true && vars.ITCHIO_GAME != '' }}
+        shell: bash
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+          ITCHIO_GAME: ${{ vars.ITCHIO_GAME }}
+          GAME_VERSION: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${BUTLER_API_KEY:-}" ]]; then
+            echo "::error::Add the itch.io Butler API key as the GitHub Actions secret BUTLER_API_KEY."
+            exit 1
+          fi
+          curl -fL --retry 3 --retry-all-errors --connect-timeout 20 --max-time 180 \
+            "https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default" \
+            -o "$RUNNER_TEMP/butler.zip"
+          mkdir -p "$RUNNER_TEMP/butler"
+          unzip -q "$RUNNER_TEMP/butler.zip" -d "$RUNNER_TEMP/butler"
+          chmod +x "$RUNNER_TEMP/butler/butler"
+          mkdir -p release/itch-android
+          cp release/NezlamnyiRubizh-Android.apk release/itch-android/
+          cat > release/itch-android/INSTALL.txt <<'EOF'
+          НЕЗЛАМНИЙ РУБІЖ — ANDROID
+          Завантажте APK на телефон Android і відкрийте його для встановлення.
+          Для мережевої гри потрібне підключення до інтернету та доступний ігровий сервер.
+          EOF
+          BUTLER_API_KEY="$BUTLER_API_KEY" "$RUNNER_TEMP/butler/butler" push \
+            release/itch-android "$ITCHIO_GAME:android" --userversion "$GAME_VERSION"
+

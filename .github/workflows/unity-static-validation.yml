@@ -55,6 +55,8 @@ jobs:
         run: |
           set -euo pipefail
           node --check services/auth/server.mjs
+          node --check services/auth/smoke-test.mjs
+          node services/auth/smoke-test.mjs
           test -s services/auth/Dockerfile
           test -s deploy/docker-compose.yml
           test -s deploy/.env.example

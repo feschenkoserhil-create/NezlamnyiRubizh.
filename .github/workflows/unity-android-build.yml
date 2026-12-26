@@ -231,11 +231,11 @@ jobs:
           # unrelated 1.1 GB textures and stylized weapon models from the source project.
           git clone --filter=blob:none --no-checkout https://github.com/petroulacl/fps-asset-kit.git /tmp/fps-audio
           git -C /tmp/fps-audio sparse-checkout init --cone
-          git -C /tmp/fps-audio sparse-checkout set \\
-            "sfx/firearm_sfx/Prepared SFX Library/AK-47" \\
-            "sfx/firearm_sfx/Prepared SFX Library/Tikka" \\
-            "sfx/firearm_sfx/Prepared SFX Library/Model 12" \\
-            "sfx/firearm_sfx/Prepared SFX Library/1911" \\
+          git -C /tmp/fps-audio sparse-checkout set \
+            "sfx/firearm_sfx/Prepared SFX Library/AK-47" \
+            "sfx/firearm_sfx/Prepared SFX Library/Tikka" \
+            "sfx/firearm_sfx/Prepared SFX Library/Model 12" \
+            "sfx/firearm_sfx/Prepared SFX Library/1911" \
             "sfx/footsteps/Fantozzi-footsteps/ogg"
           git -C /tmp/fps-audio checkout a19b7458a593598211c95ec46ef4eb4b6d1f94d7
           cp "/tmp/fps-audio/sfx/firearm_sfx/Prepared SFX Library/AK-47/C_27P.wav" "$AUDIO/AK47/AK47_Take_01.wav"

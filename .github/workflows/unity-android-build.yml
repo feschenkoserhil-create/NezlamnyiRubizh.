@@ -266,6 +266,7 @@ jobs:
           queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 300 "https://spritepilot.com/free-assets/sound-effects/ambient/rain.ogg" -o "$AMBIENCE/Rain.ogg"
           queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 300 "https://spritepilot.com/free-assets/sound-effects/ambient/rain-roof.ogg" -o "$AMBIENCE/RainRoof.ogg"
           queue_curl -fL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 60 --max-time 300 "https://spritepilot.com/free-assets/sound-effects/ambient/wind.ogg" -o "$AMBIENCE/Wind.ogg"
+          wait_for_queued_downloads
           for ambience in Forest Night CityNight Rain RainRoof Wind; do
             test -s "$AMBIENCE/"$ambience".ogg" || { echo "::error::Missing CC0 ambience loop: " "$ambience"; exit 1; }
           done

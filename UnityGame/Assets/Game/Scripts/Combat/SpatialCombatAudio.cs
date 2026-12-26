@@ -3,20 +3,22 @@ using UnityEngine;
 namespace NezlamnyiRubizh.Combat
 {
     /// <summary>
-    /// Lightweight positional combat audio for every network client.
-    /// Clips are generated once per process so remote gunfire has a real 3D
-    /// emitter even before optional authored audio packs are installed.
-    /// Replace these base reports with licensed field recordings when available.
+    /// Positional combat audio. Uses the pinned CC0 field recordings when installed;
+    /// procedural fallback is retained only for editor scenes without the audio pack.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class SpatialCombatAudio : MonoBehaviour
     {
         private const int SampleRate = 24000;
         private AudioSource source;
-        private static AudioClip rifleReport;
-        private static AudioClip marksmanReport;
-        private static AudioClip shotgunReport;
-        private static AudioClip pistolReport;
+        private static AudioClip[] rifleTakes;
+        private static AudioClip[] marksmanTakes;
+        private static AudioClip[] shotgunTakes;
+        private static AudioClip[] pistolTakes;
+        private static AudioClip fallbackRifle;
+        private static AudioClip fallbackMarksman;
+        private static AudioClip fallbackShotgun;
+        private static AudioClip fallbackPistol;
 
         private void Awake()
         {
@@ -38,29 +40,50 @@ namespace NezlamnyiRubizh.Combat
         public void PlayWeaponReport(byte weaponClass)
         {
             if (source == null) return;
-            AudioClip clip = GetReport(weaponClass);
+            AudioClip[] takes = GetRecordedTakes(weaponClass);
+            AudioClip clip = takes != null && takes.Length > 0
+                ? takes[Random.Range(0, takes.Length)] : GetProceduralFallback(weaponClass);
             if (clip == null) return;
-            source.pitch = Random.Range(0.96f, 1.04f);
+            source.pitch = Random.Range(0.97f, 1.03f);
             float volume = weaponClass == 1 ? 0.95f : weaponClass == 2 ? 1f : 0.82f;
             source.PlayOneShot(clip, volume);
         }
 
-        private static AudioClip GetReport(byte weaponClass)
+        private static AudioClip[] GetRecordedTakes(byte weaponClass)
         {
             switch (weaponClass)
             {
                 case 1:
-                    if (marksmanReport == null) marksmanReport = BuildReport("MarksmanReport", 0.72f, 92f, 0.16f, 0.24f);
-                    return marksmanReport;
+                    if (marksmanTakes == null) marksmanTakes = Resources.LoadAll<AudioClip>("CombatAudio/DMR");
+                    return marksmanTakes;
                 case 2:
-                    if (shotgunReport == null) shotgunReport = BuildReport("ShotgunReport", 0.48f, 145f, 0.34f, 0.12f);
-                    return shotgunReport;
+                    if (shotgunTakes == null) shotgunTakes = Resources.LoadAll<AudioClip>("CombatAudio/Shotgun");
+                    return shotgunTakes;
                 case 3:
-                    if (pistolReport == null) pistolReport = BuildReport("PistolReport", 0.31f, 210f, 0.12f, 0.08f);
-                    return pistolReport;
+                    if (pistolTakes == null) pistolTakes = Resources.LoadAll<AudioClip>("CombatAudio/Pistol");
+                    return pistolTakes;
                 default:
-                    if (rifleReport == null) rifleReport = BuildReport("RifleReport", 0.52f, 125f, 0.22f, 0.16f);
-                    return rifleReport;
+                    if (rifleTakes == null) rifleTakes = Resources.LoadAll<AudioClip>("CombatAudio/AK47");
+                    return rifleTakes;
+            }
+        }
+
+        private static AudioClip GetProceduralFallback(byte weaponClass)
+        {
+            switch (weaponClass)
+            {
+                case 1:
+                    if (fallbackMarksman == null) fallbackMarksman = BuildReport("MarksmanFallback", 0.72f, 92f, 0.16f, 0.24f);
+                    return fallbackMarksman;
+                case 2:
+                    if (fallbackShotgun == null) fallbackShotgun = BuildReport("ShotgunFallback", 0.48f, 145f, 0.34f, 0.12f);
+                    return fallbackShotgun;
+                case 3:
+                    if (fallbackPistol == null) fallbackPistol = BuildReport("PistolFallback", 0.31f, 210f, 0.12f, 0.08f);
+                    return fallbackPistol;
+                default:
+                    if (fallbackRifle == null) fallbackRifle = BuildReport("RifleFallback", 0.52f, 125f, 0.22f, 0.16f);
+                    return fallbackRifle;
             }
         }
 
@@ -71,8 +94,6 @@ namespace NezlamnyiRubizh.Combat
             float[] samples = new float[count];
             float phaseA = 0f;
             float phaseB = 0f;
-            float frequencyA = lowFrequency;
-            float frequencyB = lowFrequency * 2.73f;
             uint noise = unchecked((uint)clipName.GetHashCode() * 747796405u + 2891336453u);
             if (noise == 0) noise = 1;
 
@@ -86,8 +107,8 @@ namespace NezlamnyiRubizh.Combat
                 noise ^= noise >> 17;
                 noise ^= noise << 5;
                 float white = ((noise & 0x00ffffff) / 8388607.5f) - 1f;
-                phaseA += 2f * Mathf.PI * frequencyA / SampleRate;
-                phaseB += 2f * Mathf.PI * frequencyB / SampleRate;
+                phaseA += 2f * Mathf.PI * lowFrequency / SampleRate;
+                phaseB += 2f * Mathf.PI * lowFrequency * 2.73f / SampleRate;
                 float body = (Mathf.Sin(phaseA) * 0.72f + Mathf.Sin(phaseB) * 0.28f) * lowMix;
                 float crack = white * crackMix * crackEnvelope;
                 float tail = white * 0.12f * bodyEnvelope;

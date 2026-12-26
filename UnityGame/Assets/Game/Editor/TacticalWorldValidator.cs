@@ -641,6 +641,7 @@ namespace NezlamnyiRubizh.EditorTools
                 Check<WeaponInputBridge>(prefab, errors);
                 Check<NetworkPlayerRespawn>(prefab, errors);
                 Check<NetworkRadioTransmitter>(prefab, errors);
+                Check<NetworkRadioVoiceTransport>(prefab, errors);
                 Check<NetworkCamouflageShop>(prefab, errors);
                 Check<NetworkAccountCosmetics>(prefab, errors);
                 Check<NetworkBuildingInterior>(prefab, errors);

@@ -1,4 +1,5 @@
-import {mkdir,writeFile} from "node:fs/promises";
+import {mkdir,readFile,rename,writeFile} from "node:fs/promises";
+import {createHash} from "node:crypto";
 import {dirname,join} from "node:path";
 
 const root=join(process.cwd(),"public","assets");
@@ -59,26 +60,42 @@ const assets=[
 async function fetchAsset([relative,url,license]){
   const destination=join(root,relative);
   await mkdir(dirname(destination),{recursive:true});
+  const validate=bytes=>{
+    if(bytes.length<20)throw new Error("model unexpectedly small: "+bytes.length);
+    if(bytes.subarray(0,4).toString("ascii")!=="glTF")throw new Error("invalid GLB magic");
+    if(bytes.readUInt32LE(4)!==2)throw new Error("unsupported GLB version");
+    if(bytes.readUInt32LE(8)!==bytes.length)throw new Error("GLB declared length mismatch");
+    return bytes;
+  };
+  try{
+    const cached=validate(await readFile(destination));
+    return {file:relative,bytes:cached.length,license,sha256:createHash("sha256").update(cached).digest("hex"),cached:true};
+  }catch{}
   let lastError;
   for(let attempt=1;attempt<=4;attempt++){
     try{
-      const response=await fetch(url,{signal:AbortSignal.timeout(45000),headers:{"user-agent":"NezlamnyiRubizh-free-asset-pipeline/1.0"}});
+      const response=await fetch(url,{signal:AbortSignal.timeout(45000),headers:{"user-agent":"NezlamnyiRubizh-free-asset-pipeline/1.1"}});
       if(!response.ok)throw new Error("HTTP "+response.status);
-      const bytes=Buffer.from(await response.arrayBuffer());
+      const bytes=validate(Buffer.from(await response.arrayBuffer()));
       const minimum=relative.includes("_LOD2")?50000:100000;
       if(bytes.length<minimum)throw new Error("model unexpectedly small: "+bytes.length);
-      if(bytes.subarray(0,4).toString("ascii")!=="glTF")throw new Error("invalid GLB header");
-      await writeFile(destination,bytes);
-      return {file:relative,bytes:bytes.length,license};
+      const temporary=destination+".download";
+      await writeFile(temporary,bytes);
+      await rename(temporary,destination);
+      return {file:relative,bytes:bytes.length,license,sha256:createHash("sha256").update(bytes).digest("hex"),cached:false};
     }catch(error){lastError=error;if(attempt<4)await new Promise(resolve=>setTimeout(resolve,attempt*1500));}
   }
   throw new Error(relative+": "+(lastError?.message||lastError));
 }
-
 const results=[];
 let cursor=0;
-async function worker(){while(cursor<assets.length){const item=assets[cursor++];const result=await fetchAsset(item);results.push(result);console.log("PASS",result.file,result.bytes);}}
-await Promise.all(Array.from({length:4},worker));
+let failed=false;
+async function worker(){while(cursor<assets.length){const item=assets[cursor++];try{const result=await fetchAsset(item);results.push(result);console.log(result.cached?"CACHED":"PASS",result.file,result.bytes,result.sha256);}catch(error){failed=true;console.error("FAIL",error.message);}}}
+const concurrency=Math.max(1,Math.min(6,Number(process.env.ASSET_CONCURRENCY)||4));
+await Promise.all(Array.from({length:concurrency},worker));
+if(failed)throw new Error("One or more free 3D assets could not be downloaded; successful files remain cached for the next run.");
+results.sort((a,b)=>a.file.localeCompare(b.file));
+await writeFile(join(root,"ASSET_MANIFEST.json"),JSON.stringify({generatedAt:new Date().toISOString(),count:results.length,assets:results.map(({file,bytes,license,sha256})=>({file,bytes,license,sha256}))},null,2)+"\\n");
 const credits=[
  "# Third-party asset credits",
  "",

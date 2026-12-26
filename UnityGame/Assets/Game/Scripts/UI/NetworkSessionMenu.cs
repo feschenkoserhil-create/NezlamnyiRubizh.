@@ -3,6 +3,7 @@ using UnityEngine;
 using NezlamnyiRubizh.Networking;
 using NezlamnyiRubizh.Player;
 using NezlamnyiRubizh.Combat;
+using NezlamnyiRubizh.Accounts;
 
 namespace NezlamnyiRubizh.UI
 {
@@ -26,6 +27,7 @@ namespace NezlamnyiRubizh.UI
 
         private void OnGUI()
         {
+            if (!AccountAuthController.IsAuthenticated) return;
             NetworkManager manager = NetworkManager.Singleton;
             EnsureNetworkCallbacks(manager);
             bool connected = manager != null && (manager.IsClient || manager.IsServer);

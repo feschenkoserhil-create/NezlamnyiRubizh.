@@ -3,17 +3,36 @@ using UnityEngine.EventSystems;
 
 namespace NezlamnyiRubizh.Player
 {
-    public sealed class CameraLookTouchArea : MonoBehaviour, IDragHandler
+    public sealed class CameraLookTouchArea : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         [SerializeField] private ThirdPersonCameraRig cameraRig;
+        private int activePointerId = int.MinValue;
 
         private void Awake()
         {
             if (cameraRig == null) cameraRig = FindFirstObjectByType<ThirdPersonCameraRig>();
         }
 
+        public void OnPointerDown(PointerEventData eventData)
+        {
+            if (activePointerId == int.MinValue)
+                activePointerId = eventData.pointerId;
+        }
+
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            if (eventData.pointerId == activePointerId)
+                activePointerId = int.MinValue;
+        }
+
+        private void OnDisable()
+        {
+            activePointerId = int.MinValue;
+        }
+
         public void OnDrag(PointerEventData eventData)
         {
+            if (eventData.pointerId != activePointerId) return;
             // The scene Canvas is created before the network player prefab is spawned.
             // Resolve lazily so the first camera drag after joining actually works.
             if (cameraRig == null || !cameraRig.isActiveAndEnabled)

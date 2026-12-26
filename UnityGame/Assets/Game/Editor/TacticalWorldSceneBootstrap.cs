@@ -388,16 +388,151 @@ namespace NezlamnyiRubizh.EditorTools
         private static void CreateLootDetail(Transform parent, string partName, PrimitiveType shape,
             Vector3 localPosition, Vector3 localScale, Material material)
         {
-            GameObject part = GameObject.CreatePrimitive(shape);
-            part.name = partName;
+            GameObject part = new GameObject(partName);
             part.transform.SetParent(parent, false);
             part.transform.localPosition = localPosition;
             part.transform.localRotation = Quaternion.identity;
             part.transform.localScale = localScale;
-            Renderer renderer = part.GetComponent<Renderer>();
-            if (renderer != null) renderer.sharedMaterial = material;
-            Collider collider = part.GetComponent<Collider>();
-            if (collider != null) Object.DestroyImmediate(collider);
+            Mesh mesh = partName.Contains("RIM") || partName.Contains("STRIPE")
+                ? BuildLootBandMesh() : BuildRoundedLootMesh();
+            part.AddComponent<MeshFilter>().sharedMesh = mesh;
+            part.AddComponent<MeshRenderer>().sharedMaterial = material;
+        }
+
+        private static Mesh BuildRoundedLootMesh()
+        {
+            const int divisions = 5;
+            const float half = 0.5f, bevel = 0.13f;
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+            AddFace(Vector3.right, Vector3.up, Vector3.forward);
+            AddFace(Vector3.left, Vector3.forward, Vector3.up);
+            AddFace(Vector3.up, Vector3.forward, Vector3.right);
+            AddFace(Vector3.down, Vector3.right, Vector3.forward);
+            AddFace(Vector3.forward, Vector3.right, Vector3.up);
+            AddFace(Vector3.back, Vector3.up, Vector3.right);
+            Mesh mesh = new Mesh { name = "ROUNDED_LOOT_DETAIL" };
+            mesh.SetVertices(vertices); mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            return mesh;
+
+            void AddFace(Vector3 normal, Vector3 axisU, Vector3 axisV)
+            {
+                int start = vertices.Count;
+                for (int y = 0; y <= divisions; y++)
+                for (int x = 0; x <= divisions; x++)
+                {
+                    Vector3 p = normal * half + axisU * (-half + x / (float)divisions) +
+                        axisV * (-half + y / (float)divisions);
+                    Vector3 inner = new Vector3(Mathf.Clamp(p.x, -half + bevel, half - bevel),
+                        Mathf.Clamp(p.y, -half + bevel, half - bevel),
+                        Mathf.Clamp(p.z, -half + bevel, half - bevel));
+                    Vector3 delta = p - inner;
+                    vertices.Add(inner + (delta.sqrMagnitude > 0.000001f ? delta.normalized * bevel : Vector3.zero));
+                }
+                for (int y = 0; y < divisions; y++)
+                for (int x = 0; x < divisions; x++)
+                {
+                    int a = start + y * (divisions + 1) + x, b = a + 1;
+                    int d = a + divisions + 1, e = d + 1;
+                    triangles.Add(a); triangles.Add(b); triangles.Add(d);
+                    triangles.Add(b); triangles.Add(e); triangles.Add(d);
+                }
+            }
+        }
+
+        private static Mesh BuildLootCanMesh()
+        {
+            const int segments = 32;
+            Vector2[] profile = {
+                new Vector2(0.44f, -0.5f), new Vector2(0.49f, -0.45f),
+                new Vector2(0.5f, -0.39f), new Vector2(0.5f, 0.34f),
+                new Vector2(0.47f, 0.41f), new Vector2(0.39f, 0.47f),
+                new Vector2(0.38f, 0.5f)
+            };
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+            foreach (Vector2 ring in profile)
+                for (int i = 0; i <= segments; i++)
+                {
+                    float a = i / (float)segments * Mathf.PI * 2f;
+                    vertices.Add(new Vector3(Mathf.Cos(a) * ring.x, ring.y, Mathf.Sin(a) * ring.x));
+                }
+            int stride = segments + 1;
+            for (int ring = 0; ring < profile.Length - 1; ring++)
+            for (int i = 0; i < segments; i++)
+            {
+                int a = ring * stride + i, b = a + 1, d = a + stride, e = d + 1;
+                triangles.Add(a); triangles.Add(b); triangles.Add(d);
+                triangles.Add(b); triangles.Add(e); triangles.Add(d);
+            }
+            int top = vertices.Count;
+            vertices.Add(new Vector3(0f, 0.5f, 0f));
+            int last = (profile.Length - 1) * stride;
+            for (int i = 0; i < segments; i++)
+            {
+                triangles.Add(last + i); triangles.Add(last + i + 1); triangles.Add(top);
+            }
+            Mesh mesh = new Mesh { name = "SHAPED_ENERGY_DRINK_CAN" };
+            mesh.SetVertices(vertices); mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh BuildLootBandMesh()
+        {
+            const int segments = 32;
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+            for (int ring = 0; ring < 4; ring++)
+            {
+                float radius = ring < 2 ? 0.5f : 0.45f;
+                float y = ring == 0 || ring == 3 ? 0.5f : -0.5f;
+                for (int i = 0; i <= segments; i++)
+                {
+                    float a = i / (float)segments * Mathf.PI * 2f;
+                    vertices.Add(new Vector3(Mathf.Cos(a) * radius, y, Mathf.Sin(a) * radius));
+                }
+            }
+            int stride = segments + 1;
+            for (int i = 0; i < segments; i++)
+            {
+                int ot = i, otN = i + 1, ob = stride + i, obN = ob + 1;
+                int ib = 2 * stride + i, ibN = ib + 1, it = 3 * stride + i, itN = it + 1;
+                triangles.Add(ot); triangles.Add(otN); triangles.Add(ob); triangles.Add(otN); triangles.Add(obN); triangles.Add(ob);
+                triangles.Add(ib); triangles.Add(it); triangles.Add(ibN); triangles.Add(it); triangles.Add(itN); triangles.Add(ibN);
+                triangles.Add(ot); triangles.Add(it); triangles.Add(otN); triangles.Add(it); triangles.Add(itN); triangles.Add(otN);
+                triangles.Add(ob); triangles.Add(obN); triangles.Add(ib); triangles.Add(obN); triangles.Add(ibN); triangles.Add(ib);
+            }
+            Mesh mesh = new Mesh { name = "CUSTOM_LOOT_BAND" };
+            mesh.SetVertices(vertices); mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static Mesh BuildSectorMarkerMesh()
+        {
+            const int segments = 48;
+            const float radius = 0.5f, halfHeight = 0.5f;
+            var vertices = new System.Collections.Generic.List<Vector3>();
+            var triangles = new System.Collections.Generic.List<int>();
+            for (int y = 0; y < 2; y++)
+                for (int i = 0; i <= segments; i++)
+                {
+                    float a = i / (float)segments * Mathf.PI * 2f;
+                    vertices.Add(new Vector3(Mathf.Cos(a) * radius, y == 0 ? -halfHeight : halfHeight,
+                        Mathf.Sin(a) * radius));
+                }
+            for (int i = 0; i < segments; i++)
+            {
+                int a = i, b = i + 1, d = segments + 1 + i, e = d + 1;
+                triangles.Add(a); triangles.Add(b); triangles.Add(d); triangles.Add(b); triangles.Add(e); triangles.Add(d);
+                triangles.Add(d); triangles.Add(b); triangles.Add(a); triangles.Add(e); triangles.Add(b); triangles.Add(d);
+            }
+            Mesh mesh = new Mesh { name = "SECTOR_CAPTURE_BASE_MESH" };
+            mesh.SetVertices(vertices); mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            return mesh;
         }
 
         private static void BuildConsumablePickups(Scene scene, TacticalWorldGenerator terrain)
@@ -429,15 +564,13 @@ namespace NezlamnyiRubizh.EditorTools
                 pickup.Configure(drink ? ConsumablePickupType.EnergyDrink : ConsumablePickupType.Cigarettes,
                     drink ? 1 : 3);
 
-                GameObject item = GameObject.CreatePrimitive(drink ? PrimitiveType.Cylinder : PrimitiveType.Cube);
-                item.name = "3D_ITEM_MESH";
+                GameObject item = new GameObject("3D_ITEM_MESH");
                 item.transform.SetParent(root.transform, false);
                 item.transform.localPosition = new Vector3(0f, 0.12f, 0f);
                 item.transform.localRotation = Quaternion.Euler(0f, i * 31f, drink ? 0f : 8f);
                 item.transform.localScale = drink ? new Vector3(0.28f, 0.42f, 0.28f) : new Vector3(0.38f, 0.18f, 0.24f);
-                Collider itemCollider = item.GetComponent<Collider>();
-                if (itemCollider != null) Object.DestroyImmediate(itemCollider);
-                item.GetComponent<Renderer>().sharedMaterial = drink ? drinkMaterial : cigaretteMaterial;
+                item.AddComponent<MeshFilter>().sharedMesh = drink ? BuildLootCanMesh() : BuildRoundedLootMesh();
+                item.AddComponent<MeshRenderer>().sharedMaterial = drink ? drinkMaterial : cigaretteMaterial;
                 if (drink)
                 {
                     CreateLootDetail(item.transform, "CAN_TOP_RIM", PrimitiveType.Cylinder,
@@ -591,13 +724,11 @@ namespace NezlamnyiRubizh.EditorTools
             {
                 Vector2 coordinate = region.MapCoordinates;
                 float y = terrain.SampleHeight(coordinate.x, coordinate.y);
-                var marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                marker.name = "SECTOR_" + region.Sector + "_" + region.DisplayName;
+                var marker = new GameObject("SECTOR_" + region.Sector + "_" + region.DisplayName);
                 marker.transform.position = new Vector3(coordinate.x, y + 0.9f, coordinate.y);
                 marker.transform.localScale = new Vector3(7f, 0.9f, 7f);
-                Collider markerCollider = marker.GetComponent<Collider>();
-                if (markerCollider != null) UnityEngine.Object.DestroyImmediate(markerCollider);
-                marker.GetComponent<Renderer>().sharedMaterial =
+                marker.AddComponent<MeshFilter>().sharedMesh = BuildSectorMarkerMesh();
+                marker.AddComponent<MeshRenderer>().sharedMaterial =
                     region.IsUkrainianControlledAtStart ? zsuMaterial : occupierMaterial;
                 marker.AddComponent<NetworkObject>();
                 SectorCapturePoint capture = marker.AddComponent<SectorCapturePoint>();

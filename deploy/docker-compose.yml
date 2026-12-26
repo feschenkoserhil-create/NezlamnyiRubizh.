@@ -17,7 +17,9 @@ services:
       timeout: 5s
       retries: 5
 
-  game-server-1:
+  # Deploy this same room definition on separate regional hosts.
+  # Each host has its own .env with a unique ID, public IP/DNS and region.
+  game-server:
     profiles: ["game"]
     build:
       context: ./server
@@ -26,47 +28,13 @@ services:
       NR_AUTH_API_URL: ${PUBLIC_BASE_URL}
       NR_SERVER_REGISTRATION_KEY: ${NR_SERVER_REGISTRATION_KEY}
       NR_SERVER_PUBLIC_ADDRESS: ${NR_SERVER_PUBLIC_ADDRESS}
-      NR_SERVER_ID: "nr-ukraine-01"
-      NR_SERVER_PUBLIC_PORT: "7777"
-      NR_SERVER_NAME: "Незламний рубіж — Сервер 1"
-      NR_SERVER_REGION: "EU"
+      NR_SERVER_ID: ${NR_SERVER_ID:-nr-global-eu-01}
+      NR_SERVER_PUBLIC_PORT: ${NR_SERVER_PUBLIC_PORT:-7777}
+      NR_SERVER_NAME: ${NR_SERVER_NAME:-Nezlamnyi Rubizh}
+      NR_SERVER_REGION: ${NR_SERVER_REGION:-EU}
     ports:
-      - "7777:7777/udp"
-    command: ["7777", "100"]
-
-  game-server-2:
-    profiles: ["game"]
-    build:
-      context: ./server
-    restart: unless-stopped
-    environment:
-      NR_AUTH_API_URL: ${PUBLIC_BASE_URL}
-      NR_SERVER_REGISTRATION_KEY: ${NR_SERVER_REGISTRATION_KEY}
-      NR_SERVER_PUBLIC_ADDRESS: ${NR_SERVER_PUBLIC_ADDRESS}
-      NR_SERVER_ID: "nr-ukraine-02"
-      NR_SERVER_PUBLIC_PORT: "7778"
-      NR_SERVER_NAME: "Незламний рубіж — Сервер 2"
-      NR_SERVER_REGION: "EU"
-    ports:
-      - "7778:7777/udp"
-    command: ["7777", "100"]
-
-  game-server-3:
-    profiles: ["game"]
-    build:
-      context: ./server
-    restart: unless-stopped
-    environment:
-      NR_AUTH_API_URL: ${PUBLIC_BASE_URL}
-      NR_SERVER_REGISTRATION_KEY: ${NR_SERVER_REGISTRATION_KEY}
-      NR_SERVER_PUBLIC_ADDRESS: ${NR_SERVER_PUBLIC_ADDRESS}
-      NR_SERVER_ID: "nr-ukraine-03"
-      NR_SERVER_PUBLIC_PORT: "7779"
-      NR_SERVER_NAME: "Незламний рубіж — Сервер 3"
-      NR_SERVER_REGION: "EU"
-    ports:
-      - "7779:7777/udp"
-    command: ["7777", "100"]
+      - "${NR_SERVER_PUBLIC_PORT:-7777}:${NR_SERVER_BIND_PORT:-7777}/udp"
+    command: ["${NR_SERVER_BIND_PORT:-7777}", "${NR_SERVER_MAX_PLAYERS:-100}"]
 
 volumes:
   auth-data:

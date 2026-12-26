@@ -168,6 +168,19 @@ jobs:
               "BuildWeaponPartMesh",
               "part.AddComponent<MeshFilter>().sharedMesh = BuildWeaponPartMesh();",
           ])
+          require("UnityGame/Assets/Game/Editor/NetworkHelicopterPrefabBuilder.cs", [
+              "LightHelicopter_LOD0.glb",
+              "main_rotor_blades",
+              "tail_rotor_blades",
+              "DETAILED_CC0_HELICOPTER_MODEL",
+          ])
+          helicopter_builder = Path("UnityGame/Assets/Game/Editor/NetworkHelicopterPrefabBuilder.cs").read_text(encoding="utf-8")
+          if "GameObject.CreatePrimitive" in helicopter_builder:
+              raise SystemExit("Helicopter visuals must use the detailed imported CC0 GLB, not primitive geometry")
+          require(".github/workflows/unity-android-build.yml", [
+              "https://tevy.dev/models/light-helicopter/v1/lod0.glb",
+              "LightHelicopter_LOD0.glb",
+          ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
               "BuildLootCanMesh",
               "BuildRoundedLootMesh",

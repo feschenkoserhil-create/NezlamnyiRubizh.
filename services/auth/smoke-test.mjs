@@ -67,7 +67,9 @@ try {
   const initialProfileResponse = await fetch(base + "/profile", { headers: profileHeaders });
   const initialProfile = await initialProfileResponse.json();
   if (!initialProfileResponse.ok || initialProfile.profile.credits !== 500 ||
-      initialProfile.profile.ownedHair !== 1 || initialProfile.profile.ownedVehiclePaints !== 1)
+      initialProfile.profile.ownedHair !== 1 || initialProfile.profile.ownedVehiclePaints !== 1 ||
+      initialProfile.profile.ownedCamouflageSuits !== 1 ||
+      initialProfile.profile.equippedCamouflageSuit !== 0)
     throw new Error("Default account profile initialization failed");
 
   const savedProfile = { credits: 1375, ownedHair: 5, equippedHair: 2,

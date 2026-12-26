@@ -127,7 +127,6 @@ namespace NezlamnyiRubizh.EditorTools
             PlaceVehicle(motorcyclePrefab, scene, "OCCUPIER_MOTORCYCLE_SIDECAR", new Vector2(720f, 540f), 205f, terrain);
             PlaceVehicle(motorcyclePrefab, scene, "CENTRAL_MOTORCYCLE_SIDECAR", new Vector2(380f, -300f), 145f, terrain);
             MobileHudBuilder.Build();
-            BuildConsumablePickups(scene, terrain);
 
             var session = new GameObject("ONLINE SESSION");
             session.AddComponent<AccountAuthController>();

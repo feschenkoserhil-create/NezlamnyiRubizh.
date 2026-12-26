@@ -1,15 +1,24 @@
 # High-detail world material pack
 
-The Android resource pipeline now acquires ten complete 4K-JPG PBR material sets from ambientCG into `Assets/Game/Textures/HDWorld`:
+The Android resource pipeline acquires thirty complete 4K-JPG PBR material sets from ambientCG into `Assets/Game/Textures/HDWorld`:
 
-- Concrete049, Concrete004, Concrete011, Concrete022
-- Bricks004, Bricks010
-- PavingStones102, PavingStones143
-- Ground107
-- Asphalt016
+**Concrete and asphalt**
+- Concrete049, Concrete004, Concrete011, Concrete022, Concrete023, Concrete040, Concrete047A
+- Road001, Asphalt016
 
-These are CC0 1.0 materials from ambientCG. Each downloaded archive is ZIP-tested before extraction. The pipeline verifies that each material contains JPEG texture maps and checks that the extracted HD library exceeds 700 MB. The final combined game-resource archive (models, animation clips, standard ground maps and HD PBR maps) is required to exceed 1,000,000,000 bytes before it can be published or passed to the Android build job.
+**Brick and masonry**
+- Bricks004, Bricks010, Bricks101, Bricks106B, Bricks108A, Bricks031, Bricks105
 
-The HD set is a genuine optional-quality source library. Android devices should use the existing 1K ground set for normal mobile rendering and load 4K maps only for high-detail tiers or close-up assets; loading all 4K maps into GPU memory at once is not appropriate for ordinary phones.
+**Ground, paving and tile**
+- Ground107, PavingStones102, PavingStones143, PavingStones146, PavingStones010
+- Tiles001, Tiles140, Tiles143
+
+**Metal and wood**
+- Metal001
+- Wood001, Wood075, Wood092, Wood093, Wood003
+
+All materials are CC0 1.0 from ambientCG. Each archive is ZIP-tested before extraction, and the pipeline checks that every material contains real JPEG maps. The high-detail source library must contain at least 1.7 GB of extracted maps; the complete game-resource archive must remain between 1.8 GB and 7 GB. No filler files or duplicated archives are used to meet the size target.
+
+The source library is retained at full 4K quality. Unity's Android texture importer builds ASTC-compressed, mipmapped textures; devices use the existing 1K ground maps for normal rendering and stream high-detail maps as needed. Do not load the entire 4K library into GPU memory at once.
 
 Source and license: https://ambientcg.com/ — CC0 1.0.

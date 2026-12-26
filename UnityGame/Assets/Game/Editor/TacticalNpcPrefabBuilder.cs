@@ -34,11 +34,14 @@ namespace NezlamnyiRubizh.EditorTools
             if (controller == null)
                 throw new System.InvalidOperationException("The player prefab builder must create the shared SoldierLocomotion.controller first.");
 
-            return new[]
+            GameObject[] prefabs =
             {
                 BuildOne(soldier, rifle, controller, CombatFaction.ZSU, "ZSU"),
                 BuildOne(soldier, rifle, controller, CombatFaction.Occupier, "OCCUPIER")
             };
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            return prefabs;
         }
 
         private static GameObject BuildOne(GameObject modelAsset, GameObject rifleAsset,

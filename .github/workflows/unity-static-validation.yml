@@ -143,8 +143,10 @@ jobs:
               "onlineSession.MaxPlayers != 100",
           ])
           require(".github/workflows/unity-android-build.yml", [
-              'test "$HD_BYTES" -ge 1000000000',
+              'test "$HD_BYTES" -ge 1700000000',
               'test "$HD_BYTES" -le 7000000000',
+              'test "$BUNDLE_BYTES" -ge 1800000000',
+              'test "$BUNDLE_BYTES" -le 7000000000',
           ])
           print("PASS: ZSU default, 100-player admission ceiling, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, and 1–7 GB resource bounds are guarded.")
           PY

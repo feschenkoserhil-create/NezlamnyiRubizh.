@@ -30,6 +30,16 @@ namespace NezlamnyiRubizh.Player
             activePointerId = int.MinValue;
         }
 
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus) activePointerId = int.MinValue;
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) activePointerId = int.MinValue;
+        }
+
         public void OnDrag(PointerEventData eventData)
         {
             if (eventData.pointerId != activePointerId) return;

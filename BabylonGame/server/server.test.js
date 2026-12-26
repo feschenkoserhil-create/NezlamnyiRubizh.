@@ -93,7 +93,7 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.equal(roleState.weapon,"dmr");
   assert.equal(roleState.ammo,10);
   assert.equal(roleState.reserveAmmo,30);
-  const waitCombat=(predicate)=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("combat packet timeout")),2000);const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="combat"&&predicate(packet)){clearTimeout(timer);blue.ws.off("message",handler);resolve(packet)}};blue.ws.on("message",handler);});
+  const waitCombat=(predicate,label="combat")=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error(label+" packet timeout")),2000);const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="combat"&&predicate(packet)){clearTimeout(timer);blue.ws.off("message",handler);resolve(packet)}};blue.ws.on("message",handler);});
   let mismatchedWeaponAccepted=false;
   const mismatchHandler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="combat"&&packet.ammo!==10)mismatchedWeaponAccepted=true;};
   blue.ws.on("message",mismatchHandler);
@@ -102,21 +102,21 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   blue.ws.off("message",mismatchHandler);
   assert.equal(mismatchedWeaponAccepted,false);
   await new Promise(resolve=>setTimeout(resolve,40));
-  const firedPacket=waitCombat(packet=>packet.ammo===9);
+  const firedPacket=waitCombat(packet=>packet.ammo===9,"first shot");
   blue.ws.send(JSON.stringify({type:"fire",weapon:"dmr"}));
   const fired=await firedPacket;
   assert.equal(fired.reserveAmmo,30);
   await new Promise(resolve=>setTimeout(resolve,40));
-  const reloadedPacket=waitCombat(packet=>packet.ammo===10&&packet.reserveAmmo===29);
+  const reloadedPacket=waitCombat(packet=>packet.ammo===10&&packet.reserveAmmo===29,"first reload");
   blue.ws.send(JSON.stringify({type:"reload"}));
   const reloaded=await reloadedPacket;
   assert.equal(reloaded.reserveAmmo,29);
   // A rapid second reload must not bypass the authoritative reload cycle.
   await new Promise(resolve=>setTimeout(resolve,750));
-  const secondShot=waitCombat(packet=>packet.ammo===9);
+  const secondShot=waitCombat(packet=>packet.ammo===9,"second shot");
   blue.ws.send(JSON.stringify({type:"fire",weapon:"dmr"}));
   await secondShot;
-  const blockedReload=waitCombat(packet=>packet.ammo===9&&packet.reserveAmmo===29);
+  const blockedReload=waitCombat(packet=>packet.ammo===9&&packet.reserveAmmo===29,"blocked reload");
   blue.ws.send(JSON.stringify({type:"reload"}));
   const reloadState=await blockedReload;
   assert.equal(reloadState.ammo,9);
@@ -220,7 +220,7 @@ test("NPCs fill a missing faction only after the waiting period and leave room f
   assert.equal(afterAbandoned.realPlayers,1);
   const firstBot=bots[0];
   const movingBotState=await new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(new Error("NPC movement timeout")),3500);
+    const timer=setTimeout(()=>reject(new Error("NPC movement timeout: start="+firstBot.x+", current="+reinforcementState.players.find(p=>p.id===firstBot.id)?.x)),3500);
     const handler=raw=>{const packet=JSON.parse(raw.toString());if(packet.type==="state"){const moving=packet.players.find(p=>p.id===firstBot.id);if(moving&&moving.x!==firstBot.x){clearTimeout(timer);blue.ws.off("message",handler);resolve(packet);}}};
     blue.ws.on("message",handler);
   });

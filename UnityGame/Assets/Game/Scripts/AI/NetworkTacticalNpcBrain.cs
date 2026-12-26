@@ -55,6 +55,8 @@ namespace NezlamnyiRubizh.AI
         public override void OnNetworkSpawn()
         {
             agent = GetComponent<NavMeshAgent>();
+            if (agent != null)
+                agent.enabled = IsServer; // Navigation is simulated only by the authoritative server.
             faction = GetComponent<FactionIdentity>();
             health = GetComponent<CombatHealth>();
             weapon = GetComponentInChildren<NetworkInfantryWeapon>(true);

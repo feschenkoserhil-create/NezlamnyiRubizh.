@@ -328,7 +328,7 @@ jobs:
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
               "AccountSessionTokenRegistry.Set(clientNetworkId, token)",
               "AccountSessionTokenRegistry.Remove(clientId)",
-              "[SerializeField, Range(2, 78)] private int maxPlayers = 60",
+              "[SerializeField, Range(2, 100)] private int maxPlayers = 100",
               "Mathf.Clamp(requestedMaxPlayers, 2, 100)",
               "manager.PendingClients.ContainsKey(clientNetworkId)",
               "request.ClientNetworkId",

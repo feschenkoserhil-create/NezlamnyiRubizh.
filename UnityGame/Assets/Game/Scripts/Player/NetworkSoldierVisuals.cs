@@ -68,6 +68,7 @@ namespace NezlamnyiRubizh.Player
         private ThirdPersonMotor motor;
         private CharacterController characterController;
         private NetworkInfantryWeapon weapon;
+        private CombatHealth health;
         private NetworkCamouflageShop camouflageShop;
         private NetworkAccountCosmetics accountCosmetics;
         private GameObject facialHairVisual;
@@ -125,6 +126,7 @@ namespace NezlamnyiRubizh.Player
             motor = GetComponent<ThirdPersonMotor>();
             characterController = GetComponent<CharacterController>();
             weapon = GetComponent<NetworkInfantryWeapon>();
+            health = GetComponent<CombatHealth>();
             camouflageShop = GetComponent<NetworkCamouflageShop>();
             accountCosmetics = GetComponent<NetworkAccountCosmetics>();
             if (visualRoot == null) visualRoot = transform;
@@ -144,6 +146,13 @@ namespace NezlamnyiRubizh.Player
             }
             if (weapon == null) weapon = GetComponent<NetworkInfantryWeapon>();
             if (weapon != null) weapon.WeaponClassChanged += OnWeaponClassChanged;
+            if (health == null) health = GetComponent<CombatHealth>();
+            if (health != null)
+            {
+                health.Damaged += OnHealthDamaged;
+                health.Died += OnSoldierDied;
+                health.Revived += OnSoldierRevived;
+            }
             if (camouflageShop == null) camouflageShop = GetComponent<NetworkCamouflageShop>();
             if (camouflageShop != null) camouflageShop.EquippedSuitChanged += OnCamouflageSuitChanged;
             if (accountCosmetics != null) accountCosmetics.EquippedHairChanged += OnFacialHairChanged;
@@ -159,6 +168,12 @@ namespace NezlamnyiRubizh.Player
             bodyType.OnValueChanged -= OnBodyTypeChanged;
             appearanceVariant.OnValueChanged -= OnAppearanceVariantChanged;
             if (weapon != null) weapon.WeaponClassChanged -= OnWeaponClassChanged;
+            if (health != null)
+            {
+                health.Damaged -= OnHealthDamaged;
+                health.Died -= OnSoldierDied;
+                health.Revived -= OnSoldierRevived;
+            }
             if (camouflageShop != null) camouflageShop.EquippedSuitChanged -= OnCamouflageSuitChanged;
             if (accountCosmetics != null) accountCosmetics.EquippedHairChanged -= OnFacialHairChanged;
             replicatedMoveSpeed.OnValueChanged -= OnReplicatedAnimationChanged;
@@ -265,6 +280,27 @@ namespace NezlamnyiRubizh.Player
                     half.GetComponent<Renderer>().sharedMaterial = hair;
                 }
             }
+        }
+
+        private void OnHealthDamaged(float amount)
+        {
+            if (activeAnimator == null || (IsServer && !IsClient)) return;
+            activeAnimator.ResetTrigger("Death");
+            activeAnimator.SetTrigger("Hit");
+        }
+
+        private void OnSoldierDied()
+        {
+            if (activeAnimator == null || (IsServer && !IsClient)) return;
+            activeAnimator.ResetTrigger("Hit");
+            activeAnimator.SetTrigger("Death");
+        }
+
+        private void OnSoldierRevived()
+        {
+            if (activeAnimator == null || (IsServer && !IsClient)) return;
+            activeAnimator.ResetTrigger("Death");
+            activeAnimator.SetTrigger("Revive");
         }
 
         private void OnFactionChanged(CombatFaction previous, CombatFaction current) => RefreshVisual();

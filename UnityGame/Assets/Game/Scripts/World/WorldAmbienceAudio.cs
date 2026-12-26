@@ -102,8 +102,7 @@ namespace NezlamnyiRubizh.World
             if (source.clip == clip)
             {
                 if (clip != null && !source.isPlaying) source.Play();
-                source.volume = Mathf.MoveTowards(source.volume, clip != null ? volume : 0f,
-                    Time.unscaledDeltaTime * 0.35f);
+                source.volume = Mathf.MoveTowards(source.volume, clip != null ? volume : 0f, 0.35f);
                 return;
             }
 

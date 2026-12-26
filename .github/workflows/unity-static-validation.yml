@@ -168,7 +168,21 @@ jobs:
           require("UnityGame/Assets/Game/Scripts/World/TacticalWorldGenerator.cs", [
               "TacticalTerrainSurfaceBuilder.Apply(renderer);",
           ])
-          print("PASS: ZSU default, 100-player admission ceiling, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, 30 CC0 PBR sets, terrain albedo/normal binding, correct normal/data-map import, and 1.8–7 GB resource bounds are guarded.")
+          require("UnityGame/Assets/Game/Scripts/Items/NetworkConsumableSystem.cs", [
+              "Cigarette_Paper_OffWhite",
+              "Cigarette_Filter_Tan",
+              "Cigarette_Ember",
+              "CreateCigaretteSegment",
+          ])
+          require(".github/workflows/unity-android-build.yml", [
+              "NezlamnyiRubizh-ModelsPack.tar.gz",
+              "NezlamnyiRubizh-TexturesPack.tar.gz",
+              "NezlamnyiRubizh-AnimationsPack.tar.gz",
+              "NezlamnyiRubizh-Models-Pack",
+              "NezlamnyiRubizh-Textures-Pack",
+              "NezlamnyiRubizh-Animations-Pack",
+          ])
+          print("PASS: ZSU default, 100-player admission ceiling, 2 km terrain, 30 Hz networking, 16 sectors, 22 vehicles, 30 CC0 PBR sets, detailed cigarette prop, terrain albedo/normal binding, correct normal/data-map import, and modular 1–20 GB resource-pack ceiling are guarded.")
           PY
 
       - name: State build boundary

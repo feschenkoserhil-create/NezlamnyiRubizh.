@@ -73,6 +73,14 @@ namespace NezlamnyiRubizh.Networking
                 lastSectorControllers[sector] = currentController;
                 return;
             }
+            // Sector NetworkObjects may finish spawning before or after this
+            // director. Controller zero is an uninitialized sync value, not a
+            // capture event; never grant credits for the map's starting ownership.
+            if (previousController == 0)
+            {
+                lastSectorControllers[sector] = currentController;
+                return;
+            }
             if (previousController == currentController) return;
             lastSectorControllers[sector] = currentController;
 

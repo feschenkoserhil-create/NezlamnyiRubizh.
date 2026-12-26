@@ -639,6 +639,7 @@ jobs:
               "TacticalTerrainSurfaceBuilder.Apply(renderer);",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkRadioVoiceTransport.cs", [
+              "using NezlamnyiRubizh.Networking;",
               "SampleRate = 24000",
               "SamplesPerPacket = 480",
               "RpcDelivery.Unreliable",

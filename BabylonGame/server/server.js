@@ -90,8 +90,8 @@ const roleNames=Object.keys(classes);
 function damageAtDistance(spec,distance){const ratio=Math.min(1,Math.max(0,distance/spec.range));const falloff=1-Math.max(0,ratio-.4)*.58;return Math.max(1,Math.round(spec.damage*falloff));}
 function spawnBots(faction,count=4){
  for(let i=0;i<count&&allPlayers().length<maxPlayers;i++){
-  const n=++botCounter,spawn=findSpawnPosition(faction);
-  bots.push({id:"bot-"+n,x:spawn.x,z:spawn.z,yaw:faction==="zsu"?Math.PI/2:-Math.PI/2,faction,squad:1,role:"rifleman",health:100,kills:0,ammo:30,reserveAmmo:90,ammoByWeapon:{ak74:30},reserveByWeapon:{ak74:90},weapon:"ak74",vehicleId:null,alive:true,joined:true,isBot:true,joinedAt:Date.now(),lastShot:0,respawnAt:0,pathSide:n%2?1:-1,stuckTicks:0});
+  const n=++botCounter,spawn=findSpawnPosition(faction),role=["rifleman","medic","engineer","marksman"][(i)%4],weapon=classes[role].weapon,magazine=weapons[weapon].magazine;
+  bots.push({id:"bot-"+n,x:spawn.x,z:spawn.z,yaw:faction==="zsu"?Math.PI/2:-Math.PI/2,faction,squad:1,role,health:100,kills:0,ammo:magazine,reserveAmmo:magazine*3,ammoByWeapon:{[weapon]:magazine},reserveByWeapon:{[weapon]:magazine*3},weapon,vehicleId:null,alive:true,joined:true,isBot:true,joinedAt:Date.now(),lastShot:0,lastSupport:0,respawnAt:0,pathSide:n%2?1:-1,stuckTicks:0});
  }
 }
 function moveBotToward(bot,targetX,targetZ,distance){
@@ -116,6 +116,14 @@ function tickBots(now){
   if(!bot.alive){
    if(now>=bot.respawnAt){bot.health=100;bot.alive=true;const spawn=findSpawnPosition(bot.faction,bot.id);bot.x=spawn.x;bot.z=spawn.z;bot.ammo=30;bot.reserveAmmo=90;bot.pathSide=undefined;bot.stuckTicks=0;}
    continue;
+  }
+  if(bot.role==="medic"&&now-(bot.lastSupport||0)>=12000){
+   const wounded=allPlayers().filter(p=>p.alive&&p.faction===bot.faction&&p.id!==bot.id&&p.health<=75&&Math.hypot(p.x-bot.x,p.z-bot.z)<=9&&!shotPathBlocked(bot.x,bot.z,p.x,p.z,.4)).sort((a,b)=>a.health-b.health)[0];
+   if(wounded){wounded.health=Math.min(100,wounded.health+35);bot.lastSupport=now;wounded.lastBotHeal=now;const woundedSocket=[...clients.entries()].find(([,p])=>p===wounded)?.[0];if(woundedSocket)send(woundedSocket,{type:"combat",health:wounded.health,ammo:wounded.ammo,reserveAmmo:wounded.reserveAmmo,kills:wounded.kills,healed:true});}
+  }
+  if(bot.role==="engineer"&&now-(bot.lastSupport||0)>=18000){
+   const damaged=vehicles.filter(v=>v.faction===bot.faction&&Math.hypot(v.x-bot.x,v.z-bot.z)<=10&&(v.health<v.maxHealth||(v.parts&&Object.values(v.parts).some(value=>value<100)))&&!shotPathBlocked(bot.x,bot.z,v.x,v.z,.5,v.id)&&now-(v.lastBotRepair||0)>=18000).sort((a,b)=>(a.health/a.maxHealth)-(b.health/b.maxHealth))[0];
+   if(damaged){damaged.health=Math.min(damaged.maxHealth,damaged.health+90);damaged.parts??={engine:100,mobility:100,steering:100};for(const part of Object.keys(damaged.parts))damaged.parts[part]=Math.min(100,damaged.parts[part]+25);damaged.lastBotRepair=now;bot.lastSupport=now;}
   }
   const squadmates=allPlayers().filter(p=>p.isBot&&p.alive&&p.faction===bot.faction&&p.squad===bot.squad);
   const squadCenter=squadmates.length?{x:squadmates.reduce((sum,p)=>sum+p.x,0)/squadmates.length,z:squadmates.reduce((sum,p)=>sum+p.z,0)/squadmates.length}:{x:bot.x,z:bot.z};

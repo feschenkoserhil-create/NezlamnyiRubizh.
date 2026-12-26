@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const port = 18000 + Math.floor(Math.random() * 10000);
 const base = "http://127.0.0.1:" + port;
@@ -9,7 +10,7 @@ const dataDir = mkdtempSync(join(tmpdir(), "nr-auth-test-"));
 const secret = "ci-only-test-secret-not-for-production-2026";
 const registrationKey = "ci-only-server-registration-key";
 const child = spawn(process.execPath, ["server.mjs"], {
-  cwd: new URL(".", import.meta.url),
+  cwd: fileURLToPath(new URL(".", import.meta.url)),
   env: { ...process.env, PORT: String(port), DATA_DIR: dataDir,
     NR_AUTH_JWT_SECRET: secret, NR_SERVER_REGISTRATION_KEY: registrationKey },
   stdio: "ignore"

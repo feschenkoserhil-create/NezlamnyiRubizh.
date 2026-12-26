@@ -264,11 +264,36 @@ jobs:
               "PlayWeaponReport",
               "source.spatialBlend = 1f;",
           ])
+          require("UnityGame/Assets/Game/Scripts/Combat/CombatHealth.cs", [
+              "public event Action<float> Damaged;",
+              "public event Action Revived;",
+              "health.OnValueChanged += HandleReplicatedHealthChanged;",
+              "Died?.Invoke();",
+          ])
+          require("UnityGame/Assets/Game/Scripts/Player/NetworkSoldierVisuals.cs", [
+              "health.Damaged += OnHealthDamaged;",
+              "health.Died += OnSoldierDied;",
+              "health.Revived += OnSoldierRevived;",
+              'activeAnimator.SetTrigger("Hit");',
+              'activeAnimator.SetTrigger("Death");',
+              'activeAnimator.SetTrigger("Revive");',
+          ])
           require("UnityGame/Assets/Game/Editor/NetworkPlayerPrefabBuilder.cs", [
               "root.AddComponent<SoldierFootstepAudio>();",
               "AudioClipLoadType.CompressedInMemory",
               "AudioCompressionFormat.Vorbis",
               "AudioSampleRateSetting.OptimizeSampleRate",
+              'controller.AddParameter("Hit", AnimatorControllerParameterType.Trigger);',
+              'controller.AddParameter("Death", AnimatorControllerParameterType.Trigger);',
+              'controller.AddParameter("Revive", AnimatorControllerParameterType.Trigger);',
+              "AddHitReactionState(stateMachine, locomotion, hitReaction);",
+              "AddDeathState(stateMachine, locomotion, deathFall);",
+          ])
+          require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
+              "Soldier Animator Controller has no retargeted Hit_Reaction state.",
+              "Soldier Animator Controller has no persistent Death_Fall_Backwards state.",
+              "Retargeted CC0 animation pack has no hit-reaction clip.",
+              "Retargeted CC0 animation pack has no death-fall clip.",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldValidator.cs", [
               "Check<SoldierFootstepAudio>(prefab, errors);",

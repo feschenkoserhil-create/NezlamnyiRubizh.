@@ -186,7 +186,7 @@ jobs:
               "SharedSuitMeshes",
               "AttachCachedMeshes(suitId, cachedMeshes, Palettes[suitId]);",
               "SharedSuitMeshes[suitId] = suitMeshes;",
-              "Mesh meshes are shared by every soldier",
+              "Meshes are shared by every soldier",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkCamouflageShop.cs", [
               "account.IsProfileLoaded",

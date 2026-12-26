@@ -227,6 +227,12 @@ jobs:
               "https://tevy.dev/models/light-helicopter/v1/lod1.glb",
               "LightHelicopter_LOD1.glb",
           ])
+          require(".github/workflows/unity-android-build.yml", [
+              "DOWNLOAD_PIDS=()",
+              "queue_curl() {",
+              "wait_for_queued_downloads",
+              "wait \"${DOWNLOAD_PIDS[0]}\"",
+          ])
           import re
           settlement = Path("UnityGame/Assets/Game/Editor/TacticalSettlementBuilder.cs").read_text(encoding="utf-8")
           prep_workflow = Path(".github/workflows/prepare-free-assets.yml").read_text(encoding="utf-8")

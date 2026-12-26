@@ -57,20 +57,10 @@ namespace NezlamnyiRubizh.Player
         {
             if (!IsServer || rpcParams.Receive.SenderClientId != OwnerClientId ||
                 itemId < 1 || itemId > 3 || account == null || !account.IsProfileLoaded) return;
-            NetworkConsumableSystem supplies = GetComponent<NetworkConsumableSystem>();
-            if (supplies == null) return;
             int price = itemId == 1 ? 120 : itemId == 2 ? 180 : 250;
-            if (account.Credits < price) return;
-            bool added = itemId == 1
-                ? supplies.AddCigarettesServer(5)
-                : itemId == 2 ? supplies.AddEnergyDrinksServer(3)
-                : supplies.AddRepairKitsServer(1);
-            if (!added) return;
-            if (!account.TrySpendCreditsServer(price))
-            {
-                Debug.LogError("[GameShop] Supply grant could not be charged; investigate profile state.");
-                return;
-            }
+            // Charge and grant the bundle atomically; the same persistent profile
+            // snapshot stores both the reduced balance and the new inventory count.
+            account.TryPurchaseSupplyServer(itemId, price);
         }
 
         private bool shopOpen;

@@ -16,6 +16,8 @@ const states = new Map();
 let accountStore = null;
 let accountWriteQueue = Promise.resolve();
 const guestRates = new Map();
+const liveServers = new Map();
+const SERVER_REGISTRATION_KEY = process.env.NR_SERVER_REGISTRATION_KEY || "";
 const APP_REDIRECT = "nezlamnyirubizh://auth";
 
 function json(res, status, body) {
@@ -116,6 +118,41 @@ function rateAllowed(ip) {
 }
 async function handle(req, res) {
   const url = new URL(req.url, BASE_URL || ("http://" + (req.headers.host || "localhost")));
+  if (req.method === "GET" && url.pathname === "/servers") {
+    const now = Date.now();
+    for (const [id, server] of liveServers)
+      if (now - server.lastSeen > 60000) liveServers.delete(id);
+    const servers = Array.from(liveServers.values()).map(server => ({
+      id: server.id, name: server.name, host: server.host, port: server.port,
+      players: server.players, maxPlayers: server.maxPlayers, map: server.map,
+      region: server.region, lastSeen: server.lastSeen
+    }));
+    return json(res, 200, { servers });
+  }
+  if (req.method === "POST" && url.pathname === "/servers/heartbeat") {
+    if (!SERVER_REGISTRATION_KEY ||
+        req.headers["x-server-key"] !== SERVER_REGISTRATION_KEY)
+      return json(res, 403, { error: "Server registration denied." });
+    let body;
+    try { body = JSON.parse(await readBody(req)); }
+    catch { return json(res, 400, { error: "Invalid heartbeat." }); }
+    const id = String(body.id || "").slice(0, 80);
+    const host = String(body.host || "").trim();
+    const port = Number(body.port);
+    const maxPlayers = Number(body.maxPlayers);
+    const players = Number(body.players);
+    if (!/^[a-zA-Z0-9_-]{8,80}$/.test(id) ||
+        !/^[a-zA-Z0-9.:-]{3,253}$/.test(host) ||
+        !Number.isInteger(port) || port < 1 || port > 65535 ||
+        !Number.isInteger(maxPlayers) || maxPlayers < 2 || maxPlayers > 100 ||
+        !Number.isInteger(players) || players < 0 || players > maxPlayers)
+      return json(res, 400, { error: "Invalid server fields." });
+    liveServers.set(id, { id, host, port, players, maxPlayers,
+      name: String(body.name || "Незламний рубіж").slice(0, 64),
+      map: String(body.map || "Тактичний світ").slice(0, 64),
+      region: String(body.region || "EU").slice(0, 24), lastSeen: Date.now() });
+    return json(res, 200, { ok: true });
+  }
   if (req.method === "GET" && url.pathname === "/health") {
     const ready = JWT_SECRET.length >= 32;
     return json(res, ready ? 200 : 503, { ok: ready, service: "nezlamnyi-rubizh-auth",

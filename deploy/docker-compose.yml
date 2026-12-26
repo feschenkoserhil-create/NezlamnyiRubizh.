@@ -21,10 +21,12 @@ services:
     build:
       context: ./server
     restart: unless-stopped
-    env_file:
-      - .env
     environment:
       NR_AUTH_API_URL: ${PUBLIC_BASE_URL}
+      NR_SERVER_REGISTRATION_KEY: ${NR_SERVER_REGISTRATION_KEY}
+      NR_SERVER_PUBLIC_ADDRESS: ${NR_SERVER_PUBLIC_ADDRESS}
+      NR_SERVER_NAME: ${NR_SERVER_NAME:-Nezlamnyi Rubizh}
+      NR_SERVER_REGION: ${NR_SERVER_REGION:-EU}
     ports:
       - "${GAME_SERVER_PORT:-7777}:${GAME_SERVER_PORT:-7777}/udp"
     command: ["${GAME_SERVER_PORT:-7777}", "${GAME_SERVER_MAX_CLIENTS:-100}"]

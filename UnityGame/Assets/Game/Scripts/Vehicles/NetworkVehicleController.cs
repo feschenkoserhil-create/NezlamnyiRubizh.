@@ -87,6 +87,23 @@ namespace NezlamnyiRubizh.Vehicles
                 NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
         }
 
+        public override void OnNetworkDespawn()
+        {
+            // The NetworkManager outlives pooled/despawned vehicles. Unsubscribe its
+            // disconnect callback so it cannot retain stale vehicle instances or
+            // invoke duplicate handlers if this NetworkObject is spawned again.
+            if (NetworkManager != null)
+                NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+
+            driverClientId.OnValueChanged -= OnDriverChanged;
+            replicatedPaintStyle.OnValueChanged -= OnPaintStyleChanged;
+            replicatedBrakeLamp.OnValueChanged -= OnReplicatedLampChanged;
+            replicatedReverseLamp.OnValueChanged -= OnReplicatedLampChanged;
+
+            if (vehicleAudio != null)
+                vehicleAudio.SetEngineRunning(false);
+        }
+
         public void RequestEnter()
         {
             if (IsSpawned && IsClient && !IsOccupied) RequestEnterRpc();

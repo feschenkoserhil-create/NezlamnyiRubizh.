@@ -1,5 +1,6 @@
 import http from "node:http";
 import crypto from "node:crypto";
+import fs from "node:fs/promises";
 
 const PORT = Number(process.env.PORT || 8080);
 const BASE_URL = (process.env.PUBLIC_BASE_URL || "").replace(/\/+$/, "");
@@ -9,7 +10,11 @@ const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || "";
 const FACEBOOK_APP_ID = process.env.FACEBOOK_APP_ID || "";
 const FACEBOOK_APP_SECRET = process.env.FACEBOOK_APP_SECRET || "";
 const FACEBOOK_GRAPH_VERSION = process.env.FACEBOOK_GRAPH_VERSION || "v22.0";
+const DATA_DIR = process.env.DATA_DIR || "/data";
+const ACCOUNT_FILE = DATA_DIR + "/accounts.json";
 const states = new Map();
+let accountStore = null;
+let accountWriteQueue = Promise.resolve();
 const guestRates = new Map();
 const APP_REDIRECT = "nezlamnyirubizh://auth";
 
@@ -78,6 +83,28 @@ async function readBody(req) {
   }
   return Buffer.concat(chunks).toString("utf8");
 }
+async function loadAccounts() {
+  if (accountStore) return accountStore;
+  try {
+    accountStore = JSON.parse(await fs.readFile(ACCOUNT_FILE, "utf8"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    accountStore = {};
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    await fs.writeFile(ACCOUNT_FILE, "{}", { mode: 0o600 });
+  }
+  return accountStore;
+}
+async function saveAccounts() {
+  const snapshot = JSON.stringify(accountStore);
+  accountWriteQueue = accountWriteQueue.then(async () => {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    const temporary = ACCOUNT_FILE + ".tmp";
+    await fs.writeFile(temporary, snapshot, { mode: 0o600 });
+    await fs.rename(temporary, ACCOUNT_FILE);
+  });
+  await accountWriteQueue;
+}
 function rateAllowed(ip) {
   const now = Date.now();
   const entry = guestRates.get(ip);
@@ -102,6 +129,38 @@ async function handle(req, res) {
     return json(res, claims ? 200 : 401, claims ? {
       valid: true, userId: claims.sub, provider: claims.provider, displayName: claims.name
     } : { valid: false });
+  }
+  if (req.method === "POST" && (url.pathname === "/auth/register" || url.pathname === "/auth/login")) {
+    if (!rateAllowed("email:" + (req.socket.remoteAddress || "unknown")))
+      return json(res, 429, { error: "Забагато спроб. Спробуйте пізніше." });
+    let body;
+    try { body = JSON.parse(await readBody(req)); }
+    catch { return json(res, 400, { error: "Некоректні дані запиту." }); }
+    const email = String(body.email || "").trim().toLowerCase();
+    const password = String(body.password || "");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
+        password.length < 10 || password.length > 128)
+      return json(res, 400, { error: "Вкажіть коректну пошту та пароль від 10 до 128 символів." });
+    const accounts = await loadAccounts();
+    if (url.pathname === "/auth/register") {
+      if (accounts[email]) return json(res, 409, { error: "Акаунт з такою поштою вже існує." });
+      const id = "email_" + crypto.randomUUID();
+      const salt = crypto.randomBytes(16).toString("hex");
+      const passwordHash = crypto.scryptSync(password, salt, 64).toString("hex");
+      const name = String(body.displayName || email.split("@")[0]).trim().slice(0, 40) || "Гравець";
+      accounts[email] = { id, email, salt, passwordHash, name };
+      await saveAccounts();
+      const token = signToken({ id, provider: "email", name, email });
+      return json(res, 201, { token, userId: id, displayName: name, provider: "email" });
+    }
+    const account = accounts[email];
+    if (!account) return json(res, 401, { error: "Неправильна пошта або пароль." });
+    const candidate = crypto.scryptSync(password, account.salt, 64);
+    const stored = Buffer.from(account.passwordHash, "hex");
+    if (candidate.length !== stored.length || !crypto.timingSafeEqual(candidate, stored))
+      return json(res, 401, { error: "Неправильна пошта або пароль." });
+    const token = signToken({ id: account.id, provider: "email", name: account.name, email });
+    return json(res, 200, { token, userId: account.id, displayName: account.name, provider: "email" });
   }
   if (req.method === "POST" && url.pathname === "/auth/guest") {
     if (!rateAllowed(req.socket.remoteAddress || "unknown"))

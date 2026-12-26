@@ -782,7 +782,7 @@ jobs:
           ])
           require("UnityGame/Assets/Game/Editor/MobileHudBuilder.cs", [
               'new GameObject("ANDROID_TOUCH_CONTROLS"',
-              "new GraphicRaycaster()",
+              "typeof(GraphicRaycaster)",
               "look.AddComponent<CameraLookTouchArea>();",
               "AddCameraViewToggle(canvas.transform",
               "go.AddComponent<TouchCameraViewButton>();",

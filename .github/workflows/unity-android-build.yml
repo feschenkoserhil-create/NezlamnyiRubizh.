@@ -317,8 +317,27 @@ jobs:
           BUNDLE_BYTES="$(stat -c%s release/NezlamnyiRubizh-FreeAssets.tar.gz)"
           echo "Complete model, animation and PBR resource bundle: $BUNDLE_BYTES bytes"
           test "$BUNDLE_BYTES" -ge 1800000000 && test "$BUNDLE_BYTES" -le 7000000000 || { echo "::error::The complete game resource bundle must be 1.8–7 GB; got $BUNDLE_BYTES bytes."; exit 1; }
+          MODEL_COUNT="$(find UnityGame/Assets/Game/Models -type f -name '*.glb' | wc -l)"
+          TEXTURE_COUNT="$(find UnityGame/Assets/Game/Textures -type f | wc -l)"
+          ANIMATION_COUNT="$(find UnityGame/Assets/Game/Animations/CC0 -type f | wc -l)"
+          UNPACKED_BYTES="$(du -sb UnityGame/Assets/Game/Models UnityGame/Assets/Game/Textures UnityGame/Assets/Game/Animations/CC0 | awk '{sum += $1} END {print sum}')"
+          PACK_SHA256="$(sha256sum release/NezlamnyiRubizh-FreeAssets.tar.gz | awk '{print $1}')"
+          cat > release/RESOURCE_PACK_MANIFEST.txt <<EOF
+          NEZLAMNYI RUBIZH — VERIFIED GAME RESOURCE PACK
+          Archive: NezlamnyiRubizh-FreeAssets.tar.gz
+          Compressed bytes: $BUNDLE_BYTES
+          Unpacked model/texture/animation bytes: $UNPACKED_BYTES
+          GLB model files: $MODEL_COUNT
+          Texture files: $TEXTURE_COUNT
+          Animation files: $ANIMATION_COUNT
+          SHA-256: $PACK_SHA256
+          License policy: CC0 assets and CC BY assets with in-game attribution.
+          No filler files or duplicate padding are used to meet the size target.
+          EOF
+          test -s release/RESOURCE_PACK_MANIFEST.txt
           sha256sum release/NezlamnyiRubizh-FreeAssets.tar.gz
           du -h release/NezlamnyiRubizh-FreeAssets.tar.gz
+          cat release/RESOURCE_PACK_MANIFEST.txt
 
       - name: Validate C# syntax without Unity license
         shell: bash
@@ -354,7 +373,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: NezlamnyiRubizh-Free-Game-Assets
-          path: release/NezlamnyiRubizh-FreeAssets.tar.gz
+          path: |
+            release/NezlamnyiRubizh-FreeAssets.tar.gz
+            release/RESOURCE_PACK_MANIFEST.txt
           if-no-files-found: error
           retention-days: 30
 

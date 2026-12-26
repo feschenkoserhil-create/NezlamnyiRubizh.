@@ -4,6 +4,8 @@ import {Engine,Scene,Mesh,VertexData,Vector3,Color4,HemisphericLight,Directional
 import "@babylonjs/loaders/glTF";
 import {SceneLoader} from "@babylonjs/core/Loading/sceneLoader.js";
 const $=id=>document.getElementById(id),canvas=$("world"),minimapContext=$("minimap").getContext("2d");
+// Prevent Android WebView long-press selection/context menus from stealing game controls.
+for(const eventName of ["contextmenu","selectstart","dragstart"]){document.addEventListener(eventName,event=>{if(!event.target.closest("input,textarea,[contenteditable=true]"))event.preventDefault();},{passive:false});}
 const engine=new Engine(canvas,true,{antialias:false,powerPreference:"high-performance"});
 let scene=null,camera=null,localRoot=null,playerCollider=null,ws=null,online=false,localPlayerId=null,localSquad=1,worldSky=null,worldSun=null,rainSystem=null,worldMinute=480,worldWeather="clear",players=new Map(),soldierTemplates=new Map(),weaponTemplates=new Map(),worldLodPairs=[],lastWorldLodUpdate=0,vehicles=new Map(),sectorMarkers=new Map(),sectorMaterials={},activeVehicleId=null,yaw=0,pitch=.12,mx=0,my=0,sprint=false,lastSend=0,faction="zsu",weapon="ak74",role="rifleman",health=100,ammo=30,reserveAmmo=90,kills=0,spawnX=0,spawnZ=0,soldierAnimations=[],activeAnimation="",latestPlayers=[],latestSectors=[],lastMinimap=0,audioContext=null,radioStream=null,radioEnabled=false,radioPeers=new Map(),radioAudioElements=new Map(),handshakeTimeout=null,pendingDisconnectMessage="",reconnectTimer=null,reconnectAttempts=0;
 const serverInput=$("server");const configuredServer=import.meta.env.VITE_GAME_SERVER_URL||"";serverInput.value=configuredServer||localStorage.getItem("nr_online_server")||"";

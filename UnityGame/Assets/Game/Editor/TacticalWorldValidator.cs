@@ -366,6 +366,7 @@ namespace NezlamnyiRubizh.EditorTools
                 Check<NetworkFactionSelection>(prefab, errors);
                 Check<CombatHealth>(prefab, errors);
                 Check<ThirdPersonMotor>(prefab, errors);
+                Check<GroundImprintTrail>(prefab, errors);
                 Check<NetworkThirdPersonInputRelay>(prefab, errors);
                 Check<NetworkInfantryWeapon>(prefab, errors);
                 Check<WeaponInputBridge>(prefab, errors);
@@ -567,6 +568,7 @@ namespace NezlamnyiRubizh.EditorTools
                 CheckVehicle<VehicleDriveController>(vehiclePrefab, errors);
                 CheckVehicle<NetworkVehicleController>(vehiclePrefab, errors);
                 CheckVehicle<NetworkVehicleWheelVisualSync>(vehiclePrefab, errors);
+                CheckVehicle<GroundImprintTrail>(vehiclePrefab, errors);
                 if (!HasRenderable3DGeometry(vehiclePrefab))
                     errors.Add("Utility 4x4 prefab has no valid visible 3D mesh geometry.");
                 if (vehiclePrefab.GetComponentsInChildren<WheelCollider>(true).Length < 4)
@@ -590,6 +592,7 @@ namespace NezlamnyiRubizh.EditorTools
                 CheckVehicle<VehicleDriveController>(lightVehicle, errors);
                 CheckVehicle<NetworkVehicleController>(lightVehicle, errors);
                 CheckVehicle<NetworkVehicleWheelVisualSync>(lightVehicle, errors);
+                CheckVehicle<GroundImprintTrail>(lightVehicle, errors);
                 if (!HasRenderable3DGeometry(lightVehicle))
                     errors.Add("Light vehicle prefab has no valid visible 3D mesh geometry: " + lightVehiclePath);
                 if (lightVehicle.GetComponentsInChildren<WheelCollider>(true).Length < 4)
@@ -608,6 +611,7 @@ namespace NezlamnyiRubizh.EditorTools
                 CheckVehicle<NetworkVehicleController>(motorcycle, errors);
                 CheckVehicle<NetworkVehicleWheelVisualSync>(motorcycle, errors);
                 CheckVehicle<MotorcycleUprightStabilizer>(motorcycle, errors);
+                CheckVehicle<GroundImprintTrail>(motorcycle, errors);
                 if (!HasRenderable3DGeometry(motorcycle))
                     errors.Add("Motorcycle/sidecar prefab has no valid visible 3D mesh geometry.");
                 if (motorcycle.GetComponentsInChildren<WheelCollider>(true).Length < 3)

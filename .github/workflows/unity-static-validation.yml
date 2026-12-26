@@ -133,6 +133,11 @@ jobs:
           require("UnityGame/Assets/Game/Scripts/Networking/OnlineSessionController.cs", [
               "Mathf.Clamp(requestedMaxPlayers, 2, 100)",
           ])
+          require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcBrain.cs", [
+              "public TacticalNpcState State => (TacticalNpcState)replicatedState.Value;",
+              "private void Think()",
+              "private Transform FindBestVisibleEnemy()",
+          ])
           require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcPopulationDirector.cs", [
               "targetBattlefieldPopulation = 100",
               "maxBots = 32",

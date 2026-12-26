@@ -682,6 +682,8 @@ jobs:
               "private const int StartingEnergyDrinks = 0;",
               "cigarettes.Value = StartingCigarettes",
               "energyDrinks.Value = StartingEnergyDrinks",
+              "public bool TryConsumeRepairKitServer()",
+              "public bool AddRepairKitsServer(int amount)",
           ])
           require("UnityGame/Assets/Game/Scripts/Player/NetworkCamouflageShop.cs", [
               "private bool shopOpen;",
@@ -699,7 +701,6 @@ jobs:
               "supplies.AddCigarettesServer(5)",
               "supplies.AddEnergyDrinksServer(3)",
               "supplies.AddRepairKitsServer(1)",
-              "TryConsumeRepairKitServer()",
               "credits.Value -= price;",
               "rpcParams.Receive.SenderClientId != OwnerClientId",
               "ІГРОВИЙ МАГАЗИН",

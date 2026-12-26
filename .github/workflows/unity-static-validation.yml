@@ -155,6 +155,11 @@ jobs:
               "CalculateBotTargets",
               "manager.ConnectedClientsIds.Count == 0",
           ])
+          require("UnityGame/Assets/Game/Scripts/AI/NetworkTacticalNpcPopulationDirector.cs", [
+              "livingFactionBots.Count > targetCount",
+              "networkObject.Despawn(true)",
+              "humans + NPCs never exceed",
+          ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
               'FindProperty("targetBattlefieldPopulation").intValue = 100',
               'FindProperty("maxBots").intValue = 32',

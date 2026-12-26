@@ -1107,6 +1107,10 @@ jobs:
               "ASSAULT_BACKPACK",
               "SHOULDER_RADIO_HOUSING",
               "CombineEquipmentMeshes",
+              "EquippedCamouflageSuitChanged += OnAccountCamouflageSuitChanged",
+              "EquippedCamouflageSuitChanged -= OnAccountCamouflageSuitChanged",
+              "accountCosmetics.EquippedCamouflageSuit",
+              "camouflageVisual.SetSuit(selected)",
           ])
           require("UnityGame/Assets/Game/Editor/TacticalWorldSceneBootstrap.cs", [
               "CAN_TOP_RIM",

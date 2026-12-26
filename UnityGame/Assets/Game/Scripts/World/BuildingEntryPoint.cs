@@ -27,13 +27,18 @@ namespace NezlamnyiRubizh.World
         private void OnTriggerExit(Collider other)
         {
             NetworkBuildingInterior player = other.GetComponentInParent<NetworkBuildingInterior>();
-            if (player != null && nearbyPlayer == player) nearbyPlayer = null;
+            // Keep the local interaction target after teleporting inside so the
+            // same doorway can be used to leave the building.
+            if (player != null && nearbyPlayer == player && !player.IsInsideBuilding)
+                nearbyPlayer = null;
         }
 
         private void ResolvePlayer(Collider other)
         {
             NetworkBuildingInterior player = other.GetComponentInParent<NetworkBuildingInterior>();
-            if (player != null && player.IsOwner && player.IsSpawned) nearbyPlayer = player;
+            if (player != null && player.IsOwner && player.IsSpawned &&
+                (nearbyPlayer == null || nearbyPlayer == player || !nearbyPlayer.IsInsideBuilding))
+                nearbyPlayer = player;
         }
 
         private void OnGUI()

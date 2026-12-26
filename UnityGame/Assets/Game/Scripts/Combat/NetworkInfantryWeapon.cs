@@ -432,6 +432,9 @@ namespace NezlamnyiRubizh.Combat
             // automatic fire. A replicated "latest shot" NetworkVariable could
             // collapse several rapid shots into one visual update.
             ShowTracer(start, end);
+            SpatialCombatAudio spatialAudio = GetComponent<SpatialCombatAudio>();
+            if (spatialAudio == null) spatialAudio = gameObject.AddComponent<SpatialCombatAudio>();
+            spatialAudio.PlayWeaponReport(selectedClass.Value);
             NetworkSoldierVisuals visuals = GetComponent<NetworkSoldierVisuals>();
             if (visuals != null) visuals.PlayWeaponMuzzleFlash();
             if (IsOwner && Camera.main != null)

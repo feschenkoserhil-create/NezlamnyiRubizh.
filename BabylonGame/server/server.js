@@ -131,6 +131,7 @@ function moveBotToward(bot,targetX,targetZ,distance){
  if(best.rank===0){bot.stuckTicks=0;}else{bot.stuckTicks=(bot.stuckTicks||0)+1;if(bot.stuckTicks>=4){bot.pathSide=-side;bot.stuckTicks=0;}}
 }
 function tickBots(now){
+ const assignedMedicTargets=new Set(),assignedEngineerTargets=new Set();
  for(const bot of bots){
   if(!bot.alive){
    if(now>=bot.respawnAt){bot.health=100;bot.alive=true;const spawn=findSpawnPosition(bot.faction,bot.id);bot.x=spawn.x;bot.z=spawn.z;const magazine=weapons[bot.weapon]?.magazine??30;bot.ammo=magazine;bot.reserveAmmo=magazine*3;bot.ammoByWeapon[bot.weapon]=bot.ammo;bot.reserveByWeapon[bot.weapon]=bot.reserveAmmo;bot.lastSupport=0;bot.pathSide=undefined;bot.stuckTicks=0;}
@@ -138,7 +139,8 @@ function tickBots(now){
   }
   let supportTarget=null;
   if(bot.role==="medic"){
-   const wounded=allPlayers().filter(p=>p.alive&&p.faction===bot.faction&&p.id!==bot.id&&p.health<=75&&now-(p.lastBotHeal||0)>=12000).sort((a,b)=>a.health-b.health)[0];
+   const wounded=allPlayers().filter(p=>p.alive&&p.faction===bot.faction&&p.id!==bot.id&&!assignedMedicTargets.has(p.id)&&p.health<=75&&now-(p.lastBotHeal||0)>=12000).sort((a,b)=>(a.health-b.health)||(Math.hypot(a.x-bot.x,a.z-bot.z)-Math.hypot(b.x-bot.x,b.z-bot.z)))[0];
+   if(wounded)assignedMedicTargets.add(wounded.id);
    if(wounded){
     const distance=Math.hypot(wounded.x-bot.x,wounded.z-bot.z);
     if(distance<=9&&!shotPathBlocked(bot.x,bot.z,wounded.x,wounded.z,.4)&&now-(bot.lastSupport||0)>=12000){wounded.health=Math.min(100,wounded.health+35);bot.lastSupport=now;wounded.lastBotHeal=now;const woundedSocket=[...clients.entries()].find(([,p])=>p===wounded)?.[0];if(woundedSocket)send(woundedSocket,{type:"combat",health:wounded.health,ammo:wounded.ammo,reserveAmmo:wounded.reserveAmmo,kills:wounded.kills,healed:true});}
@@ -146,7 +148,8 @@ function tickBots(now){
    }
   }
   if(bot.role==="engineer"){
-   const damaged=vehicles.filter(v=>v.faction===bot.faction&&(v.health<v.maxHealth||(v.parts&&Object.values(v.parts).some(value=>value<100)))&&now-(v.lastBotRepair||0)>=18000).sort((a,b)=>(a.health/a.maxHealth)-(b.health/b.maxHealth))[0];
+   const damaged=vehicles.filter(v=>v.faction===bot.faction&&!assignedEngineerTargets.has(v.id)&&(v.health<v.maxHealth||(v.parts&&Object.values(v.parts).some(value=>value<100)))&&now-(v.lastBotRepair||0)>=18000).sort((a,b)=>((a.health/a.maxHealth)-(b.health/b.maxHealth))||(Math.hypot(a.x-bot.x,a.z-bot.z)-Math.hypot(b.x-bot.x,b.z-bot.z)))[0];
+   if(damaged)assignedEngineerTargets.add(damaged.id);
    if(damaged){
     const distance=Math.hypot(damaged.x-bot.x,damaged.z-bot.z);
     if(distance<=10&&!shotPathBlocked(bot.x,bot.z,damaged.x,damaged.z,.5,damaged.id)&&now-(bot.lastSupport||0)>=18000){damaged.health=Math.min(damaged.maxHealth,damaged.health+90);damaged.parts??={engine:100,mobility:100,steering:100};for(const part of Object.keys(damaged.parts))damaged.parts[part]=Math.min(100,damaged.parts[part]+25);damaged.lastBotRepair=now;bot.lastSupport=now;}

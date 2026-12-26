@@ -91,6 +91,9 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Generate current game launcher icons
+        run: npm run android:icons
+
       - name: Request Android microphone permission for squad radio
         shell: bash
         run: |

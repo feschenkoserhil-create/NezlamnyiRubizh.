@@ -19,30 +19,61 @@ jobs:
       - name: Checkout current Unity project
         uses: actions/checkout@v4
 
-      - name: Download verified free 3D asset bundle
+      - name: Find latest verified Unity asset-pack run
+        id: asset_run
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p package/UnityGame package/Legacy
-          curl -fL --retry 3 \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/17818718975/zip" \
-            -o /tmp/free-assets.zip
-          unzip -t /tmp/free-assets.zip
-          mkdir -p /tmp/assets
-          unzip -q /tmp/free-assets.zip -d /tmp/assets
-          tar -tzf /tmp/assets/NezlamnyiRubizh-FreeAssets.tar.gz >/dev/null
-          mkdir -p /tmp/free-assets
-          tar -xzf /tmp/assets/NezlamnyiRubizh-FreeAssets.tar.gz -C /tmp/free-assets
-          cp -a UnityGame/. package/UnityGame/
-          mkdir -p package/UnityGame/Assets/Game package/UnityGame/Assets/StreamingAssets
-          cp -a /tmp/free-assets/Game/. package/UnityGame/Assets/Game/
-          if [ -f /tmp/free-assets/StreamingAssets/THIRD_PARTY_NOTICES.txt ]; then
-            cp /tmp/free-assets/StreamingAssets/THIRD_PARTY_NOTICES.txt package/UnityGame/Assets/StreamingAssets/
-          fi
+          RUNS="$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/unity-android-build.yml/runs?branch=unity-3d-foundation&per_page=20")"
+          RUN_ID="$(printf '%s' "$RUNS" | jq -r '[.workflow_runs[] | select(.head_branch == "unity-3d-foundation")] | sort_by(.run_number) | last | .id // empty')"
+          test -n "$RUN_ID" || { echo "::error::No Unity Android Build run was found on unity-3d-foundation."; exit 1; }
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "Using Unity asset artifacts from workflow run $RUN_ID"
+
+      - name: Download all four verified asset packs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET_RUN_ID: ${{ steps.asset_run.outputs.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/asset-zips /tmp/asset-packs package/UnityGame/Assets
+          API="https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs/${ASSET_RUN_ID}/artifacts?per_page=100"
+          ARTIFACTS="$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "$API")"
+          download_pack() {
+            local name="$1"
+            local expected="$2"
+            local id
+            id="$(printf '%s' "$ARTIFACTS" | jq -r --arg n "$name" '[.artifacts[] | select(.name == $n and .expired == false)] | sort_by(.created_at) | last | .id // empty')"
+            test -n "$id" || { echo "::error::Missing non-expired artifact: $name"; exit 1; }
+            echo "Downloading $name (artifact $id)"
+            curl -fL --retry 3 --retry-all-errors -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}/zip" -o "/tmp/asset-zips/${name}.zip"
+            unzip -tq "/tmp/asset-zips/${name}.zip"
+            mkdir -p "/tmp/asset-packs/${name}"
+            unzip -q "/tmp/asset-zips/${name}.zip" -d "/tmp/asset-packs/${name}"
+            test -s "/tmp/asset-packs/${name}/${expected}" || { echo "::error::Expected archive missing from $name"; find "/tmp/asset-packs/${name}" -maxdepth 2 -type f; exit 1; }
+            tar -tzf "/tmp/asset-packs/${name}/${expected}" >/dev/null
+          }
+          download_pack "NezlamnyiRubizh-Models-Pack" "NezlamnyiRubizh-ModelsPack.tar.gz"
+          download_pack "NezlamnyiRubizh-Textures-Pack" "NezlamnyiRubizh-TexturesPack.tar.gz"
+          download_pack "NezlamnyiRubizh-Animations-Pack" "NezlamnyiRubizh-AnimationsPack.tar.gz"
+          download_pack "NezlamnyiRubizh-Audio-Pack" "NezlamnyiRubizh-AudioPack.tar.gz"
+          tar -xzf /tmp/asset-packs/NezlamnyiRubizh-Models-Pack/NezlamnyiRubizh-ModelsPack.tar.gz -C package/UnityGame/Assets
+          tar -xzf /tmp/asset-packs/NezlamnyiRubizh-Textures-Pack/NezlamnyiRubizh-TexturesPack.tar.gz -C package/UnityGame/Assets
+          tar -xzf /tmp/asset-packs/NezlamnyiRubizh-Animations-Pack/NezlamnyiRubizh-AnimationsPack.tar.gz -C package/UnityGame/Assets
+          tar -xzf /tmp/asset-packs/NezlamnyiRubizh-Audio-Pack/NezlamnyiRubizh-AudioPack.tar.gz -C package/UnityGame/Assets
+          test -s package/UnityGame/Assets/Game/Models/Soldiers/InfantrySoldier.glb
+          test -s package/UnityGame/Assets/Game/Textures/HDWorld/Concrete049/Concrete049_4K-JPG_Color.jpg
+          test -s package/UnityGame/Assets/Game/Animations/CC0/FBX/Idle_crouching.fbx
+          test -s package/UnityGame/Assets/Game/Audio/Resources/CombatAudio/AK47/AK47_Take_01.wav
+          echo "Models: $(find package/UnityGame/Assets/Game/Models -type f | wc -l)"
+          echo "Texture files: $(find package/UnityGame/Assets/Game/Textures -type f | wc -l)"
+          echo "Animation files: $(find package/UnityGame/Assets/Game/Animations -type f | wc -l)"
+          echo "Audio files: $(find package/UnityGame/Assets/Game/Audio -type f | wc -l)"
+          echo "Total unpacked assets:"
+          du -sh package/UnityGame/Assets/Game
 
       - name: Include legacy Godot project as reference
         shell: bash

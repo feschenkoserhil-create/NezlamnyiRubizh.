@@ -99,12 +99,14 @@ namespace NezlamnyiRubizh.World
             {
                 previousWeather = currentWeather;
                 currentWeather = target;
-                transitionStartedAt = (float)sharedTime;
-                transitionFromFogDensity = currentFogDensity;
-                transitionFromFogColor = currentFogColor;
-                transitionFromWind = currentWind;
-                transitionFromPrecipitation = currentPrecipitation;
-                transitionFromParticleColor = currentParticleColor;
+
+                // Anchor the transition to the shared weather-window boundary, not
+                // the local scene-entry/frame time. A late-joining client therefore
+                // renders the same transition phase as everyone already in the match.
+                transitionStartedAt = (float)(window * (double)weatherWindowSeconds);
+                GetWeatherTargets(previousWeather, out transitionFromFogDensity,
+                    out transitionFromFogColor, out transitionFromWind,
+                    out transitionFromPrecipitation, out transitionFromParticleColor);
             }
 
             float blend = transitionSeconds <= 0f

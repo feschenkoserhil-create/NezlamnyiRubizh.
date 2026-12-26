@@ -205,8 +205,10 @@ namespace NezlamnyiRubizh.EditorTools
                             errors.Add("Tactical " + factionLabel + " NPC has no visible 3D soldier model.");
                         Transform soldierVisual = npcPrefab.transform.Find("RIGGED_SOLDIER_VISUAL");
                         bool hasRifle = false, hasHelmet = false, hasCarrier = false;
-                        bool hasBackpack = false, hasRadio = false, hasFactionTape = false;
-                        bool hasFactionUniform = false;
+                        bool hasBackpack = false, hasRadio = false;
+                        bool hasZsuBlueTape = false, hasZsuYellowTape = false, hasZsuGreenTape = false;
+                        bool hasOccupierRedTape = false, hasOccupierWhiteTape = false;
+                        bool hasFactionTape = false, hasFactionUniform = false;
                         if (soldierVisual != null)
                         {
                             foreach (Transform child in soldierVisual.GetComponentsInChildren<Transform>(true))
@@ -216,10 +218,15 @@ namespace NezlamnyiRubizh.EditorTools
                                 hasCarrier |= child.name == "PLATE_CARRIER_FRONT";
                                 hasBackpack |= child.name == "ASSAULT_BACKPACK";
                                 hasRadio |= child.name == "RADIO_HOUSING";
-                                hasFactionTape |= factionLabel == "ZSU"
-                                    ? child.name.StartsWith("ZSU_")
-                                    : child.name.StartsWith("OCCUPIER_");
+                                hasZsuBlueTape |= child.name == "ZSU_BLUE_TAPE";
+                                hasZsuYellowTape |= child.name == "ZSU_YELLOW_TAPE";
+                                hasZsuGreenTape |= child.name == "ZSU_GREEN_TAPE";
+                                hasOccupierRedTape |= child.name == "OCCUPIER_RED_TAPE";
+                                hasOccupierWhiteTape |= child.name == "OCCUPIER_WHITE_TAPE";
                             }
+                            hasFactionTape = factionLabel == "ZSU"
+                                ? hasZsuBlueTape && hasZsuYellowTape && hasZsuGreenTape
+                                : hasOccupierRedTape && hasOccupierWhiteTape;
                             foreach (Renderer renderer in soldierVisual.GetComponentsInChildren<Renderer>(true))
                                 foreach (Material material in renderer.sharedMaterials)
                                 {

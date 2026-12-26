@@ -4,6 +4,7 @@ using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 using NezlamnyiRubizh.Player;
+using NezlamnyiRubizh.Combat;
 
 namespace NezlamnyiRubizh.Networking
 {
@@ -13,6 +14,8 @@ namespace NezlamnyiRubizh.Networking
         public byte Faction;
         public byte SquadNumber;
         public FixedString64Bytes Callsign;
+        public ushort HealthPermille;
+        public bool IsDead;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
         {
@@ -20,11 +23,14 @@ namespace NezlamnyiRubizh.Networking
             serializer.SerializeValue(ref Faction);
             serializer.SerializeValue(ref SquadNumber);
             serializer.SerializeValue(ref Callsign);
+            serializer.SerializeValue(ref HealthPermille);
+            serializer.SerializeValue(ref IsDead);
         }
 
         public bool Equals(SquadRosterEntry other) =>
             ClientId == other.ClientId && Faction == other.Faction &&
-            SquadNumber == other.SquadNumber && Callsign.Equals(other.Callsign);
+            SquadNumber == other.SquadNumber && Callsign.Equals(other.Callsign) &&
+            HealthPermille == other.HealthPermille && IsDead == other.IsDead;
 
         public override bool Equals(object obj) => obj is SquadRosterEntry other && Equals(other);
         public override int GetHashCode() => HashCode.Combine(ClientId, Faction, SquadNumber, Callsign);
@@ -41,6 +47,8 @@ namespace NezlamnyiRubizh.Networking
         [SerializeField, Min(1)] private int membersPerSquad = 7;
         [SerializeField, Min(1)] private int maxSquadsPerFaction = 25;
         private readonly NetworkList<SquadRosterEntry> members = new NetworkList<SquadRosterEntry>();
+        [SerializeField, Min(0.1f)] private float healthRefreshInterval = 0.5f;
+        private float healthRefreshTimer;
 
         public NetworkList<SquadRosterEntry> Members => members;
 
@@ -59,6 +67,30 @@ namespace NezlamnyiRubizh.Networking
             {
                 NetworkManager.OnClientConnectedCallback -= HandleClientConnected;
                 NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+            }
+        }
+
+        private void Update()
+        {
+            if (!IsServer || !IsSpawned) return;
+            healthRefreshTimer += Time.unscaledDeltaTime;
+            if (healthRefreshTimer < healthRefreshInterval) return;
+            healthRefreshTimer = 0f;
+            // Health is sampled on the server and replicated with the roster.
+            for (int i = 0; i < members.Count; i++)
+            {
+                SquadRosterEntry entry = members[i];
+                if (!NetworkManager.ConnectedClients.TryGetValue(entry.ClientId, out NetworkClient client) ||
+                    client.PlayerObject == null || !client.PlayerObject.IsSpawned) continue;
+                CombatHealth health = client.PlayerObject.GetComponent<CombatHealth>();
+                if (health == null) continue;
+                float normalized = health.MaxHealth > 0f ? Mathf.Clamp01(health.CurrentHealth / health.MaxHealth) : 0f;
+                ushort permille = (ushort)Mathf.RoundToInt(normalized * 1000f);
+                bool dead = health.IsDead;
+                if (entry.HealthPermille == permille && entry.IsDead == dead) continue;
+                entry.HealthPermille = permille;
+                entry.IsDead = dead;
+                members[i] = entry;
             }
         }
 
@@ -118,8 +150,17 @@ namespace NezlamnyiRubizh.Networking
                 ClientId = clientId,
                 Faction = faction,
                 SquadNumber = squad,
-                Callsign = new FixedString64Bytes(identity.Callsign)
+                Callsign = new FixedString64Bytes(identity.Callsign),
+                HealthPermille = 1000,
+                IsDead = false
             };
+            CombatHealth playerHealth = identity.GetComponent<CombatHealth>();
+            if (playerHealth != null)
+            {
+                entry.HealthPermille = playerHealth.MaxHealth > 0f
+                    ? (ushort)Mathf.RoundToInt(Mathf.Clamp01(playerHealth.CurrentHealth / playerHealth.MaxHealth) * 1000f) : (ushort)0;
+                entry.IsDead = playerHealth.IsDead;
+            }
 
             if (existingIndex >= 0) members[existingIndex] = entry;
             else members.Add(entry);

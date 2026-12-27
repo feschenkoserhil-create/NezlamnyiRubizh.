@@ -30,6 +30,27 @@ jobs:
           pattern: NezlamnyiRubizh-*-Pack
           path: resource-packs
 
+      - name: Preserve the complete original 3+ GB source resource library
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          zip -0 -r release/NezlamnyiRubizh-Source-Resources-3GB.zip resource-packs
+          SIZE="$(stat -c%s release/NezlamnyiRubizh-Source-Resources-3GB.zip)"
+          echo "Original resource archive: $SIZE bytes"
+          test "$SIZE" -gt 3000000000 || { echo "::error::Source resource archive must exceed 3,000,000,000 bytes."; exit 1; }
+          unzip -tq release/NezlamnyiRubizh-Source-Resources-3GB.zip
+          sha256sum release/NezlamnyiRubizh-Source-Resources-3GB.zip
+
+      - name: Upload original high-resolution source resources
+        uses: actions/upload-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Source-Resources-3GB
+          path: release/NezlamnyiRubizh-Source-Resources-3GB.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90
+
       - name: Install resource packs into the Unity project
         shell: bash
         run: |

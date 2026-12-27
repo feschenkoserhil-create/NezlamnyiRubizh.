@@ -66,6 +66,45 @@ async function loadWorldModel(folder,file,name,x,z,scale=1){const imported=await
 function freezeStaticModel(root){if(!root)return root;for(const mesh of root.getChildMeshes()){mesh.isPickable=false;mesh.receiveShadows=true;shadowGenerator?.addShadowCaster(mesh,true);mesh.freezeWorldMatrix();}return root;}
 function loadBuilding(file,name,x,z,scale=1){return loadWorldModel("buildings",file,name,x,z,scale);}
 async function loadVehicle(file,name,x,z,scale=1,id=name){const imported=await retryAssetLoad("Техніка "+file,()=>SceneLoader.ImportMeshAsync("","/assets/vehicles/",file,scene));const root=new TransformNode(name,scene);for(const mesh of imported.meshes){if(mesh.parent===null)mesh.parent=root;mesh.checkCollisions=true;mesh.receiveShadows=true;shadowGenerator?.addShadowCaster(mesh,true);}root.position.set(x,terrainHeightAt(x,z),z);root.scaling.setAll(scale);vehicles.set(id,root);return root;}
+async function loadOriginalSourceLibraryAssets(){
+ try{
+  const response=await fetch("/assets/source-library/source-manifest.json",{cache:"no-store"});
+  if(!response.ok)throw new Error("source manifest HTTP "+response.status);
+  const manifest=await response.json();
+  const specs=[["buildings",-1880,-1000,18],["nature",-1810,-1050,9],["nature",-1740,-980,9],["props",-1670,-1050,4]];
+  const loaded=[];
+  for(const [category,x,z,targetSize] of specs){
+   const entry=(manifest.models||[]).find(item=>item.category===category&&item.bytes>20000&&!loaded.some(done=>done.path===item.path));
+   if(!entry)continue;
+   try{
+    const imported=await retryAssetLoad("Оригінальний ресурс "+entry.name,()=>SceneLoader.ImportMeshAsync("","/assets/",entry.path,scene));
+    const root=new TransformNode("source_library_"+entry.name.replace(/[^a-z0-9]/gi,"_"),scene);
+    let maxExtent=0;
+    for(const mesh of imported.meshes){
+     if(mesh.parent===null)mesh.parent=root;
+     mesh.receiveShadows=true;
+     if(category==="buildings")mesh.checkCollisions=true;
+     const bounds=mesh.getBoundingInfo?.().boundingBox;
+     if(bounds)maxExtent=Math.max(maxExtent,bounds.extendSize.x*2,bounds.extendSize.y*2,bounds.extendSize.z*2);
+     shadowGenerator?.addShadowCaster(mesh,true);
+    }
+    root.scaling.setAll(maxExtent>0?targetSize/maxExtent:1);
+    root.position.set(x,terrainHeightAt(x,z),z);
+    if(category==="buildings"||category==="nature"||category==="props")freezeStaticModel(root);
+    loaded.push(entry);
+   }catch(error){console.warn("Original source model skipped:",entry.path,error);}
+  }
+  if(window.__NR_DEBUG__){
+   window.__NR_DEBUG__.sourceLibraryModelsLoaded=loaded.length;
+   window.__NR_DEBUG__.sourceLibraryCounts={models:manifest.models?.length||0,textures:manifest.textures?.length||0,animations:manifest.animations?.length||0,audio:manifest.audio?.length||0};
+  }
+  return loaded.length;
+ }catch(error){
+  console.error("Original 3GB source library manifest failed:",error);
+  if(window.__NR_DEBUG__)window.__NR_DEBUG__.sourceLibraryError=String(error?.message||error);
+  return 0;
+ }
+}
 async function enterGame(){if(!online||!ws||ws.readyState!==WebSocket.OPEN)return;buildWorld();window.__NR_DEBUG__={online:true,sceneReady:!!scene,meshCount:scene?.meshes.length||0,activePlayers:0,loadedSoldierModel:false,loadedVehicleModels:0,loadedBuildingModels:0};localRoot.setEnabled(true);localRoot.position.set(spawnX,terrainHeightAt(spawnX,spawnZ),spawnZ);playerCollider.position.set(spawnX,terrainHeightAt(spawnX,spawnZ)+.9,spawnZ);$("join").style.display="none";$("crosshair").style.display="block";$("stickArea").style.display="block";$("lookArea").style.display="block";$("controls").style.display="flex";$("roster").style.display="block";$("squadList").style.display="block";$("minimap").style.display="block";$("vitals").style.display="block";updateVitals();showError("Онлайн-сесія активна. Завантажуємо 3D-модель бійця…");try{const imported=await retryAssetLoad("Модель гравця InfantrySoldier.glb",()=>SceneLoader.ImportMeshAsync("","/assets/soldiers/","InfantrySoldier.glb",scene));const modelRoot=new TransformNode("local_soldier_glb",scene);for(const mesh of imported.meshes){if(mesh.parent===null)mesh.parent=modelRoot;mesh.receiveShadows=true;shadowGenerator?.addShadowCaster(mesh,true);}modelRoot.scaling.setAll(1);attachFactionTapes(modelRoot,faction==="occupier","local_player");setWeaponVisual(modelRoot,weapon,"local");soldierAnimations=imported.animationGroups||[];activeAnimation="";playSoldierAnimation("Idle");modelRoot.position.copyFrom(localRoot.position);localRoot.setEnabled(false);localRoot=modelRoot;const weaponTemplateResults=await Promise.allSettled([loadWeaponTemplate("ak74","AssaultRifle.glb"),loadWeaponTemplate("dmr","DesignatedMarksmanRifle.glb"),loadWeaponTemplate("shotgun","PumpShotgun.glb")]);if(window.__NR_DEBUG__)window.__NR_DEBUG__.loadedWeaponTemplates=weaponTemplateResults.filter(x=>x.status==="fulfilled").length;setWeaponVisual(modelRoot,weapon,"local");const soldierTemplateResults=await Promise.allSettled([loadSoldierTemplate("rifleman","InfantrySoldier.glb"),loadSoldierTemplate("medic","CombatMedic.glb"),loadSoldierTemplate("marksman","FieldOfficer.glb"),loadSoldierTemplate("engineer","CombatEngineer.glb")]);if(window.__NR_DEBUG__)window.__NR_DEBUG__.loadedSoldierTemplates=soldierTemplateResults.filter(x=>x.status==="fulfilled").length;if(window.__NR_DEBUG__)window.__NR_DEBUG__.loadedSoldierModel=true;showError("Моделі бійців завантажено. Додаємо техніку та райони…");const assetResults=await Promise.allSettled([
 loadVehicle("MilitaryUtilityVehicle.glb","utility_vehicle",-18,12,.7,"utility"),
 loadVehicle("TrackedIFV.glb","tracked_ifv",22,18,.65,"ifv"),
@@ -99,7 +138,7 @@ loadWorldModel("buildings","EarthFilledBarrier_LOD1.glb","earth_barrier",-330,20
 loadWorldModel("props","WoodenCrate_LOD1.glb","wooden_crate",-320,30,.8),
 loadWorldModel("nature","MossyGraniteRocks_LOD1.glb","mossy_rocks",120,-740,.9)
 ]);
-const vehicleCount=7,buildingStart=7,buildingLodStart=14,natureStart=21,propStart=25;
+const sourceLibraryModelsLoaded=await loadOriginalSourceLibraryAssets();if(window.__NR_DEBUG__)window.__NR_DEBUG__.sourceLibraryModelsLoaded=sourceLibraryModelsLoaded;const vehicleCount=7,buildingStart=7,buildingLodStart=14,natureStart=21,propStart=25;
 const loadedVehicles=assetResults.slice(0,vehicleCount).filter(x=>x.status==="fulfilled").length;
 for(const mesh of [...scene.meshes]){if(/^(building_|roof_|village_house_|village_roof_|tree_|crown_)/.test(mesh.name))mesh.dispose(false,true);}
 const cityCenters=[[-1300,-240],[-80,-40],[860,-460],[460,-140],[540,260],[820,600],[1140,920],[1380,240],[1640,-200]],citySites=[];const worldCityLabels=[["ЛЬВІВ",-1300,-240],["КИЇВ",-80,-40],["ХАРКІВ",860,-460],["ДНІПРО",460,-140],["ЗАПОРІЖЖЯ",540,260],["ГУЛЯЙПОЛЕ",820,600],["БЕРДЯНСЬК",1140,920],["ДОНЕЦЬК",1380,240],["ЛУГАНСЬК",1640,-200]];

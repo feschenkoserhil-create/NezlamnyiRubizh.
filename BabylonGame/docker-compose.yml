@@ -5,13 +5,14 @@ services:
     environment:
       PORT: 7777
       NODE_ENV: production
-    ports:
-      - "7777:7777"
+    expose:
+      - "7777"
     healthcheck:
-      test: ["CMD","node","-e","fetch('http://127.0.0.1:7777/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:7777/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3
+
   caddy:
     image: caddy:2
     restart: unless-stopped
@@ -22,6 +23,7 @@ services:
       - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./dist:/srv:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

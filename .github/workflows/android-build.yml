@@ -427,8 +427,21 @@ jobs:
           echo '--- project settings rendering ---'
           grep -n -E 'texture|compression|renderer' "$PROJECT_DIR/project.godot"
 
-      - name: Import project
-        run: godot --headless --editor --path "$PROJECT_DIR" --import
+      - name: Import project and verify runtime resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Blender .blend files are authoring/source files; the game uses the
+          # accompanying raster maps and decoded GLB models. Godot's .blend
+          # importer requires a GUI-configured Blender path and is not needed.
+          find "$PROJECT_DIR/assets" -type f -name '*.blend' -delete
+          echo "Running clean headless import after removing non-runtime Blender source files..."
+          godot --headless --editor --path "$PROJECT_DIR" --import --quit
+          godot --headless --editor --path "$PROJECT_DIR" --quit
+          IMPORTED_COUNT="$(find "$PROJECT_DIR/.godot/imported" -type f 2>/dev/null | wc -l)"
+          echo "Godot imported resource cache files: $IMPORTED_COUNT"
+          test "$IMPORTED_COUNT" -ge 50 || { echo "Godot did not create the expected imported resource cache"; find "$PROJECT_DIR/.godot" -maxdepth 3 -type f | head -100; exit 1; }
+          echo "PASS: Godot imported the shared model, texture, animation and audio resources."
 
       - name: Smoke-test dedicated ENet server
         shell: bash

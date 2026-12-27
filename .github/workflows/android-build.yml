@@ -272,11 +272,16 @@ jobs:
           mkdir -p source-resource-artifact
           cp "$SOURCE_ZIP" source-resource-artifact/NezlamnyiRubizh-Source-Resources-3GB.zip
           test -s "$SOURCE_ZIP" || { echo "3GB source resource archive missing"; exit 1; }
-          unzip -q "$SOURCE_ZIP" -d /tmp/nezlamnyi-source
-          # The source archive is created with:
-          # zip -r ... resource-packs, so its root folder is exactly resource-packs/.
+          # GitHub Actions artifact downloads are an outer ZIP containing the
+          # uploaded source ZIP as a file. Extract both layers explicitly.
+          ARTIFACT_ROOT="/tmp/nezlamnyi-artifact"
+          mkdir -p "$ARTIFACT_ROOT"
+          unzip -q "$SOURCE_ZIP" -d "$ARTIFACT_ROOT"
+          INNER_SOURCE_ZIP="$ARTIFACT_ROOT/NezlamnyiRubizh-Source-Resources-3GB.zip"
+          test -s "$INNER_SOURCE_ZIP" || { echo "Inner source ZIP missing from GitHub artifact:"; find "$ARTIFACT_ROOT" -maxdepth 3 -type f -print; exit 1; }
+          unzip -q "$INNER_SOURCE_ZIP" -d /tmp/nezlamnyi-source
           RESOURCE_ROOT="/tmp/nezlamnyi-source/resource-packs"
-          test -d "$RESOURCE_ROOT" || { echo "Expected resource-packs/ at archive root; actual archive layout:"; find /tmp/nezlamnyi-source -maxdepth 3 -type d -print | head -80; exit 1; }
+          test -d "$RESOURCE_ROOT" || { echo "Expected resource-packs/ inside source ZIP; actual extracted layout:"; find /tmp/nezlamnyi-source -maxdepth 4 -type d -print | head -100; exit 1; }
           for pack in Models Textures Animations Audio; do
             PACK_DIR="$(find "$RESOURCE_ROOT" -maxdepth 1 -type d -name "NezlamnyiRubizh-$pack-Pack" -print -quit)"
             test -n "$PACK_DIR" || { echo "Missing $pack resource pack"; exit 1; }

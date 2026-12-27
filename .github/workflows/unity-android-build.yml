@@ -51,6 +51,7 @@ jobs:
         run: node services/auth/smoke-test.mjs
 
   prepare-free-assets:
+    needs: verify-unity-license
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

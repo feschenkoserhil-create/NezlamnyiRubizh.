@@ -1,0 +1,111 @@
+name: Browser 3D build and verification
+
+on:
+  push:
+    branches:
+      - browser-3d
+    paths:
+      - 'BabylonGame/**'
+      - '.github/workflows/browser-3d-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nezlamnyi-browser-3d
+  cancel-in-progress: false
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: BabylonGame
+    steps:
+      - name: Checkout standalone browser branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: BabylonGame/package.json
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Download free licensed game assets
+        run: npm run assets:download
+
+      - name: Verify downloaded asset integrity
+        run: npm run assets:verify
+
+      - name: Run authoritative multiplayer server tests
+        run: npm test
+
+      - name: Stress test 100 concurrent simulated clients
+        run: npm run test:load
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify real 3D browser scene and multiplayer join
+        run: npm run test:browser
+
+      - name: Build optimized browser client
+        run: npm run build
+
+      - name: Verify built browser files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          test -d dist/assets
+          find dist -type f -size +0c | grep -q .
+          du -sh dist
+
+      - name: Assemble one browser deployment package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ../release/browser-one-package
+          cp -a dist ../release/browser-one-package/dist
+          cp -a server ../release/browser-one-package/server
+          cp package.json ../release/browser-one-package/package.json
+          cp Dockerfile ../release/browser-one-package/Dockerfile
+          cp docker-compose.yml ../release/browser-one-package/docker-compose.yml
+          cp Caddyfile ../release/browser-one-package/Caddyfile
+          cp public/assets/ASSET_CREDITS.md ../release/browser-one-package/ASSET_CREDITS.md
+          cat > ../release/browser-one-package/START-HERE.txt <<'EOF'
+          НЕЗЛАМНИЙ РУБІЖ — ОКРЕМА БРАУЗЕРНА 3D-ВЕРСІЯ
+
+          Пакет містить готовий браузерний клієнт, сервер онлайн-матчів і конфігурацію HTTPS/WSS.
+          Для публічного запуску потрібен Linux-хост із Docker та власний домен, спрямований на нього.
+          На сервері розпакувати архів, перейти до каталогу пакета, задати GAME_DOMAIN у .env
+          та запустити: docker compose up -d --build
+
+          Після розгортання гравець відкриває https://ВАШ-ДОМЕН у Chrome.
+          Клієнт автоматично під'єднується до WSS на тому самому домені.
+          Не відкривати dist/index.html напряму з файлової системи: потрібен HTTPS-вебсервер.
+
+          Перевірки CI: серверні тести, 100 симульованих WebSocket-клієнтів,
+          Chromium smoke test із завантаженням 3D-ресурсів та підключенням другого гравця.
+
+          Важливо: 100 симульованих клієнтів не дорівнюють тесту на 100 реальних телефонах.
+          Це окрема браузерна збірка; вона не замінює Android APK.
+          EOF
+          cd ../release
+          zip -qr NezlamnyiRubizh-Browser-ONE-PACKAGE.zip browser-one-package
+          sha256sum NezlamnyiRubizh-Browser-ONE-PACKAGE.zip
+          ls -lh NezlamnyiRubizh-Browser-ONE-PACKAGE.zip
+
+      - name: Upload single browser package
+        uses: actions/upload-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Browser-ONE-PACKAGE
+          path: release/NezlamnyiRubizh-Browser-ONE-PACKAGE.zip
+          if-no-files-found: error
+          retention-days: 90

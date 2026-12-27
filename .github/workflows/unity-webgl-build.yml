@@ -190,10 +190,35 @@ jobs:
           sha256sum release/NezlamnyiRubizh-Browser-WebGL.tar.gz
           du -h release/NezlamnyiRubizh-Browser-WebGL.tar.gz
 
-      - name: Upload browser WebGL build
+      - name: Assemble ONE game package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s release/NezlamnyiRubizh-Browser-WebGL.tar.gz
+          test -s release/NezlamnyiRubizh-Browser-WebSocket-Server.tar.gz
+          mkdir -p one-file-package
+          cp release/NezlamnyiRubizh-Browser-WebGL.tar.gz one-file-package/
+          cp release/NezlamnyiRubizh-Browser-WebSocket-Server.tar.gz one-file-package/
+          cat > one-file-package/START-HERE.txt <<'EOF'
+          НЕЗЛАМНИЙ РУБІЖ — ЄДИНИЙ ПАКЕТ
+          
+          Це один пакет гри: браузерний клієнт і сервер для онлайн-кімнат.
+          Розпакування та публікацію має виконати адміністратор хостингу один раз.
+          Гравцю не потрібно шукати файли: після розгортання він відкриває одну HTTPS-посилання в Chrome.
+          
+          ВАЖЛИВО: цей пакет ще не є самостійним HTML-файлом і не запускається подвійним натисканням
+          на телефоні. WebGL потребує HTTPS-вебсервера, а онлайн — TLS/WSS reverse proxy.
+          EOF
+          cd one-file-package
+          zip -qr ../release/NezlamnyiRubizh-ONE-FILE-PACKAGE.zip .
+          cd ..
+          sha256sum release/NezlamnyiRubizh-ONE-FILE-PACKAGE.zip
+          ls -lh release/NezlamnyiRubizh-ONE-FILE-PACKAGE.zip
+
+      - name: Upload ONLY one game package
         uses: actions/upload-artifact@v4
         with:
-          name: NezlamnyiRubizh-Browser-WebGL
-          path: release/NezlamnyiRubizh-Browser-WebGL.tar.gz
+          name: NezlamnyiRubizh-ONE-FILE-PACKAGE
+          path: release/NezlamnyiRubizh-ONE-FILE-PACKAGE.zip
           if-no-files-found: error
           retention-days: 90

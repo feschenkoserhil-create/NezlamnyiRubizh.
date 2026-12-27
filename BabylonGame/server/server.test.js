@@ -32,7 +32,7 @@ function connectAt(targetPort,faction){
 function connect(faction){return connectAt(port,faction)}
 
 test("online-only server handshake, factions and health endpoint",async t=>{
-  child=spawn(process.execPath,["server/server.js"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port)},stdio:"ignore"});
+  child=spawn(process.execPath,["server/server.js"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port)},stdio:"inherit"});
   t.after(()=>{for(const ws of sockets)try{ws.close()}catch{};child?.kill("SIGTERM")});
   await waitForServer();
   const blue=await connect("zsu");
@@ -184,7 +184,7 @@ test("online-only server handshake, factions and health endpoint",async t=>{
 
 test("NPCs fill a missing faction only after the waiting period and leave room for real players",async t=>{
   const botPort=18780,botBase=`http://127.0.0.1:${botPort}`;
-  child=spawn(process.execPath,["server/server.js"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(botPort),BOT_WAIT_SECONDS:"1",JOIN_TIMEOUT_MS:"180"},stdio:"ignore"});
+  child=spawn(process.execPath,["server/server.js"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(botPort),BOT_WAIT_SECONDS:"1",JOIN_TIMEOUT_MS:"180"},stdio:"inherit"});
   t.after(()=>{for(const ws of sockets)try{ws.close()}catch{};child?.kill("SIGTERM")});
   await waitForServerAt(botBase);
   const blue=await connectAt(botPort,"zsu");

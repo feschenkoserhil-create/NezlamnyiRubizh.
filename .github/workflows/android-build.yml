@@ -1,12 +1,9 @@
 name: Godot Android APK Build (free, no Unity license)
 
+# Legacy Godot path retained for reference; Unity is the active Android game pipeline.
+# Run manually only if a deliberate Godot comparison is requested.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - unity-3d-foundation
-    paths:
-      - '.github/workflows/android-build.yml'
 
 permissions:
   contents: read

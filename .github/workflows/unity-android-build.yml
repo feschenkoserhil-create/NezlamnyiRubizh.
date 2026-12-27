@@ -32,6 +32,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -612,42 +613,66 @@ jobs:
         with:
           lfs: true
 
-      - name: Download 3D model pack
+      - name: Locate latest verified 3+ GB source resource archive
+        id: source_resources
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          API_URL="https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts?name=NezlamnyiRubizh-Source-Resources-3GB&per_page=100"
+          RUN_ID="$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "$API_URL" | jq -r '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .workflow_run.id // empty')"
+          test -n "$RUN_ID" || { echo "::error::No unexpired NezlamnyiRubizh-Source-Resources-3GB artifact is available."; exit 1; }
+          echo "Using verified source resource archive from workflow run $RUN_ID"
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Download original 3+ GB source resource archive
         uses: actions/download-artifact@v4
         with:
-          name: NezlamnyiRubizh-Models-Pack
-          path: asset-bundle/models
+          name: NezlamnyiRubizh-Source-Resources-3GB
+          run-id: ${{ steps.source_resources.outputs.run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: source-resource-artifact
 
-      - name: Download PBR texture pack
-        uses: actions/download-artifact@v4
-        with:
-          name: NezlamnyiRubizh-Textures-Pack
-          path: asset-bundle/textures
-
-      - name: Download soldier animation pack
-        uses: actions/download-artifact@v4
-        with:
-          name: NezlamnyiRubizh-Animations-Pack
-          path: asset-bundle/animations
-
-      - name: Download CC0 combat and soldier audio pack
-        uses: actions/download-artifact@v4
-        with:
-          name: NezlamnyiRubizh-Audio-Pack
-          path: asset-bundle/audio
-
-      - name: Install free assets into Unity project
+      - name: Unpack and verify original resource library
         shell: bash
         run: |
           set -euo pipefail
-          test -s asset-bundle/models/NezlamnyiRubizh-ModelsPack.tar.gz
-          test -s asset-bundle/textures/NezlamnyiRubizh-TexturesPack.tar.gz
-          test -s asset-bundle/animations/NezlamnyiRubizh-AnimationsPack.tar.gz
-          test -s asset-bundle/audio/NezlamnyiRubizh-AudioPack.tar.gz
-          tar -xzf asset-bundle/models/NezlamnyiRubizh-ModelsPack.tar.gz -C UnityGame/Assets
-          tar -xzf asset-bundle/textures/NezlamnyiRubizh-TexturesPack.tar.gz -C UnityGame/Assets
-          tar -xzf asset-bundle/animations/NezlamnyiRubizh-AnimationsPack.tar.gz -C UnityGame/Assets
-          tar -xzf asset-bundle/audio/NezlamnyiRubizh-AudioPack.tar.gz -C UnityGame/Assets
+          ARCHIVE="source-resource-artifact/NezlamnyiRubizh-Source-Resources-3GB.zip"
+          test -s "$ARCHIVE" || { echo "::error::The downloaded 3+ GB source archive is missing."; exit 1; }
+          ARCHIVE_BYTES="$(stat -c%s "$ARCHIVE")"
+          echo "Downloaded original resource archive: $ARCHIVE_BYTES bytes"
+          test "$ARCHIVE_BYTES" -gt 3000000000 || { echo "::error::The source resource archive is smaller than 3,000,000,000 bytes."; exit 1; }
+          unzip -tq "$ARCHIVE"
+          mkdir -p source-resource-extracted
+          unzip -q "$ARCHIVE" -d source-resource-extracted
+          rm -f "$ARCHIVE"
+          RESOURCE_ROOT="source-resource-extracted/resource-packs"
+          test -s "$RESOURCE_ROOT/NezlamnyiRubizh-Models-Pack/NezlamnyiRubizh-ModelsPack.tar.gz"
+          test -s "$RESOURCE_ROOT/NezlamnyiRubizh-Textures-Pack/NezlamnyiRubizh-TexturesPack.tar.gz"
+          test -s "$RESOURCE_ROOT/NezlamnyiRubizh-Animations-Pack/NezlamnyiRubizh-AnimationsPack.tar.gz"
+          test -s "$RESOURCE_ROOT/NezlamnyiRubizh-Audio-Pack/NezlamnyiRubizh-AudioPack.tar.gz"
+          echo "PASS: original 3+ GB archive contains all four verified resource packs."
+
+      - name: Install original 3+ GB resource library into Unity project
+        shell: bash
+        run: |
+          set -euo pipefail
+          RESOURCE_ROOT="source-resource-extracted/resource-packs"
+          tar -xzf "$RESOURCE_ROOT/NezlamnyiRubizh-Models-Pack/NezlamnyiRubizh-ModelsPack.tar.gz" -C UnityGame/Assets
+          tar -xzf "$RESOURCE_ROOT/NezlamnyiRubizh-Textures-Pack/NezlamnyiRubizh-TexturesPack.tar.gz" -C UnityGame/Assets
+          tar -xzf "$RESOURCE_ROOT/NezlamnyiRubizh-Animations-Pack/NezlamnyiRubizh-AnimationsPack.tar.gz" -C UnityGame/Assets
+          tar -xzf "$RESOURCE_ROOT/NezlamnyiRubizh-Audio-Pack/NezlamnyiRubizh-AudioPack.tar.gz" -C UnityGame/Assets
+          test -s UnityGame/Assets/Game/Models/Soldiers/InfantrySoldier.glb
+          test -s UnityGame/Assets/Game/Models/Weapons/AssaultRifle.glb
+          test -s UnityGame/Assets/Game/Models/Vehicles/MilitaryUtilityVehicle.glb
+          test -s UnityGame/Assets/Game/Animations/CC0/FBX/Idle_crouching.fbx
+          test -s UnityGame/Assets/Game/Audio/Resources/CombatAudio/AK47/AK47_Take_01.wav
+          test -s UnityGame/Assets/Game/Textures/Ground/Grass002/Grass002_1K-JPG_Color.jpg
+          HD_MATERIAL_COUNT="$(find UnityGame/Assets/Game/Textures/HDWorld -mindepth 1 -maxdepth 1 -type d | wc -l)"
+          test "$HD_MATERIAL_COUNT" -eq 30 || { echo "::error::Expected all 30 high-resolution PBR material sets; found $HD_MATERIAL_COUNT."; exit 1; }
+          echo "PASS: soldier, weapon, vehicle, building, animation, audio and 30 PBR material sets installed into Unity."
           test -s UnityGame/Assets/Game/Audio/Resources/CombatAudio/AK47/AK47_Take_01.wav
           test -s UnityGame/Assets/Game/Audio/Resources/CombatAudio/DMR/DMR_Take_01.wav
           test -s UnityGame/Assets/Game/Audio/Resources/CombatAudio/Shotgun/Shotgun_Take_01.wav

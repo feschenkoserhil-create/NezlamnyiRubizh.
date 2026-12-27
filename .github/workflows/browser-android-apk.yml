@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: nezlamnyi-browser-android-apk
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-apk:
@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Checkout browser game revision
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -55,11 +57,8 @@ jobs:
           CURRENT_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          if [ "$EVENT_NAME" = "push" ] && [ -n "$EVENT_BEFORE" ] && [ "$EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]; then
-            EXPECTED_SHA="$EVENT_BEFORE"
-          else
-            EXPECTED_SHA="$CURRENT_SHA"
-          fi
+          EXPECTED_SHA="$(git log -1 --format=%H HEAD -- BabylonGame .github/workflows/browser-3d-build.yml)"
+          test -n "$EXPECTED_SHA" || { echo "::error::Cannot identify browser game source revision."; exit 1; }
           echo "Waiting for browser build commit $EXPECTED_SHA"
           for attempt in $(seq 1 120); do
             curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs?branch=browser-3d&per_page=100" -o /tmp/runs.json

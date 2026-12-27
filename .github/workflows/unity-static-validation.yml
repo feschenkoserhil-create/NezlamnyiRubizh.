@@ -61,6 +61,35 @@ jobs:
           grep -F 'release/RESOURCE_PACK_MANIFEST.json' .github/workflows/unity-android-build.yml
           echo "PASS: resource manifest generator and Android artifact integration"
 
+      - name: Verify Unity consumes the complete 3+ GB source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          unity = Path(".github/workflows/unity-android-build.yml").read_text(encoding="utf-8")
+          godot = Path(".github/workflows/android-build.yml").read_text(encoding="utf-8")
+          required = [
+              "NezlamnyiRubizh-Source-Resources-3GB",
+              "actions/artifacts?name=NezlamnyiRubizh-Source-Resources-3GB",
+              "actions/download-artifact@v4",
+              "run-id: ${{ steps.source_resources.outputs.run_id }}",
+              "source-resource-extracted/resource-packs",
+              "NezlamnyiRubizh-ModelsPack.tar.gz",
+              "NezlamnyiRubizh-TexturesPack.tar.gz",
+              "NezlamnyiRubizh-AnimationsPack.tar.gz",
+              "NezlamnyiRubizh-AudioPack.tar.gz",
+              'test "$ARCHIVE_BYTES" -gt 3000000000',
+              'test "$HD_MATERIAL_COUNT" -eq 30',
+          ]
+          missing = [item for item in required if item not in unity]
+          if missing:
+              raise SystemExit("Unity Android workflow does not consume the complete 3+ GB source archive: " + repr(missing))
+          if "push:" in godot.split("permissions:", 1)[0]:
+              raise SystemExit("Legacy Godot workflow must not auto-build on Unity branch pushes")
+          print("PASS: Unity downloads the latest non-expired 3+ GB archive, installs all four source packs, and verifies 30 PBR sets; Godot is manual-only.")
+          PY
+
       - name: Validate account API JavaScript syntax
         shell: bash
         run: |

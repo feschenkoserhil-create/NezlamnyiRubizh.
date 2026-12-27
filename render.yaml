@@ -5,9 +5,12 @@ services:
     plan: free
     region: frankfurt
     rootDir: BabylonGame
-    buildCommand: npm install
+    buildCommand: npm install --no-audit --no-fund && npm run assets:download && npm run build
     startCommand: node server/server.js
     healthCheckPath: /health
+    autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production
+      - key: STATIC_ROOT
+        value: dist

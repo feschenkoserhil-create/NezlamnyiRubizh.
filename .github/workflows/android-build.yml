@@ -359,6 +359,9 @@ jobs:
           
           static func _place(parent: Node3D, relative_path: String, position: Vector3, uniform_scale: float) -> void:
           	var path := "res://assets/unity_import/Game/Models/" + relative_path
+          	if not ResourceLoader.exists(path):
+          		push_warning("Optional source model is not present in this platform pack: " + path)
+          		return
           	var packed := ResourceLoader.load(path) as PackedScene
           	if packed == null:
           		push_warning("3D asset could not be loaded: " + path)

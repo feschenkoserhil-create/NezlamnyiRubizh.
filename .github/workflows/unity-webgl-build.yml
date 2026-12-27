@@ -1,0 +1,149 @@
+name: Unity Browser WebGL Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - browser-webgl
+    paths:
+      - '.github/workflows/unity-webgl-build.yml'
+      - 'UnityGame/**'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: nezlamnyi-browser-webgl-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-unity-license:
+    name: Verify Unity license
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require Unity Personal license
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        shell: bash
+        run: |
+          if [[ -n "${UNITY_LICENSE:-}" ]] || { [[ -n "${UNITY_EMAIL:-}" ]] && [[ -n "${UNITY_PASSWORD:-}" ]]; }; then
+            echo "Unity license secret is configured."
+          else
+            echo "::error::Add UNITY_LICENSE (.ulf) or both UNITY_EMAIL and UNITY_PASSWORD to repository Actions secrets."
+            exit 1
+          fi
+
+  build-webgl:
+    name: Build browser version
+    needs: verify-unity-license
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout browser copy
+        uses: actions/checkout@v4
+
+      - name: Restore original verified 3+ GB game resource archive
+        uses: actions/download-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Source-Resources-3GB
+          repository: feschenkoserhil-create/NezlamnyiRubizh.
+          run-id: 52174779421
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: source-resource-artifact
+
+      - name: Extract original resource archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p source-resource-extracted
+          ARCHIVE="$(find source-resource-artifact -maxdepth 2 -type f \( -name '*.zip' -o -name '*.tar.gz' \) -print -quit)"
+          test -n "$ARCHIVE" || { echo "::error::The verified source resource archive was not found."; find source-resource-artifact -maxdepth 3 -type f -print; exit 1; }
+          case "$ARCHIVE" in
+            *.zip) unzip -q "$ARCHIVE" -d source-resource-extracted ;;
+            *.tar.gz) tar -xzf "$ARCHIVE" -C source-resource-extracted ;;
+          esac
+          RESOURCE_ROOT="source-resource-extracted/resource-packs"
+          test -s "$RESOURCE_ROOT/NezlamnyiRubizh-Models-Pack/NezlamnyiRubizh-ModelsPack.tar.gz"
+          test -s "$RESOURCE_ROOT/NezlamnyiRubizh-Textures-Pack/NezlamnyiRubizh-TexturesPack.tar.gz"
+          test -s "$RESOURCE_ROOT/NezlamnyiRubizh-Animations-Pack/NezlamnyiRubizh-AnimationsPack.tar.gz"
+          test -s "$RESOURCE_ROOT/NezlamnyiRubizh-Audio-Pack/NezlamnyiRubizh-AudioPack.tar.gz"
+          tar -xzf "$RESOURCE_ROOT/NezlamnyiRubizh-Models-Pack/NezlamnyiRubizh-ModelsPack.tar.gz" -C UnityGame/Assets
+          tar -xzf "$RESOURCE_ROOT/NezlamnyiRubizh-Textures-Pack/NezlamnyiRubizh-TexturesPack.tar.gz" -C UnityGame/Assets
+          tar -xzf "$RESOURCE_ROOT/NezlamnyiRubizh-Animations-Pack/NezlamnyiRubizh-AnimationsPack.tar.gz" -C UnityGame/Assets
+          tar -xzf "$RESOURCE_ROOT/NezlamnyiRubizh-Audio-Pack/NezlamnyiRubizh-AudioPack.tar.gz" -C UnityGame/Assets
+          test -s UnityGame/Assets/Game/Models/Soldiers/InfantrySoldier.glb
+          test -s UnityGame/Assets/Game/Models/Weapons/AssaultRifle.glb
+          test -s UnityGame/Assets/Game/Models/Vehicles/MilitaryUtilityVehicle.glb
+          test -s UnityGame/Assets/Game/Audio/Resources/CombatAudio/AK47/AK47_Take_01.wav
+          echo "PASS: original model, texture, animation and audio resources installed."
+
+      - name: Generate tactical scene and validate game content
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UnityGame
+          unityVersion: 6000.0.23f1
+          targetPlatform: WebGL
+          buildMethod: NezlamnyiRubizh.EditorTools.TacticalWorldSceneBootstrap.BuildSceneForCI
+
+      - name: Validate tactical scene and resources
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UnityGame
+          unityVersion: 6000.0.23f1
+          targetPlatform: WebGL
+          buildMethod: NezlamnyiRubizh.EditorTools.TacticalWorldValidator.Validate
+
+      - name: Build browser WebGL player
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UnityGame
+          unityVersion: 6000.0.23f1
+          targetPlatform: WebGL
+          buildName: NezlamnyiRubizh
+          buildsPath: build
+
+      - name: Prepare browser launch page and verify output
+        shell: bash
+        run: |
+          set -euo pipefail
+          WEB_DIR="build/WebGL"
+          test -d "$WEB_DIR" || { echo "::error::Unity WebGL output directory is missing."; find build -maxdepth 3 -type f | head -80; exit 1; }
+          INDEX="$(find "$WEB_DIR" -maxdepth 2 -type f -name index.html -print -quit)"
+          test -n "$INDEX" || { echo "::error::WebGL index.html was not produced."; exit 1; }
+          cat > "$WEB_DIR/README-BROWSER.txt" <<'EOF'
+          НЕЗЛАМНИЙ РУБІЖ — БРАУЗЕРНА ЗБІРКА
+          Це WebGL-збірка Unity. Розмістіть увесь вміст папки WebGL на HTTPS-хостингу.
+          Відкривайте index.html через вебсервер, а не напряму з файлової системи.
+          Для Android рекомендовано Chrome у горизонтальній орієнтації.
+          Примітка: поточний мережевий транспорт проєкту використовує Unity Transport/UDP.
+          Браузерні клієнти потребують WebSocket-сумісного мережевого шлюзу; наявний UDP
+          dedicated server не є сумісним із WebGL-браузером без такого шлюзу.
+          EOF
+          mkdir -p release
+          tar -czf release/NezlamnyiRubizh-Browser-WebGL.tar.gz -C "$WEB_DIR" .
+          test -s release/NezlamnyiRubizh-Browser-WebGL.tar.gz
+          sha256sum release/NezlamnyiRubizh-Browser-WebGL.tar.gz
+          du -h release/NezlamnyiRubizh-Browser-WebGL.tar.gz
+
+      - name: Upload browser WebGL build
+        uses: actions/upload-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Browser-WebGL
+          path: release/NezlamnyiRubizh-Browser-WebGL.tar.gz
+          if-no-files-found: error
+          retention-days: 90

@@ -50,8 +50,12 @@ namespace NezlamnyiRubizh.Player
             capacityField = MakeInput(panel.transform, "МІСЦЬ 2–100",
                 new Vector2(210f, -112f), new Vector2(150f, 40f));
             capacityField.text = "100";
+#if UNITY_WEBGL && !UNITY_EDITOR
+            MakeButton(panel.transform, "БРАУЗЕР: ПІДКЛЮЧИТИСЯ", new Vector2(0f, -170f), JoinServer);
+#else
             MakeButton(panel.transform, "СТВОРИТИ HOST-КІМНАТУ", new Vector2(-145f, -170f), StartHost);
             MakeButton(panel.transform, "ПІДКЛЮЧИТИСЯ", new Vector2(145f, -170f), JoinServer);
+#endif
         }
 
         private void StartHost()

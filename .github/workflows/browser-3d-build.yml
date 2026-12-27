@@ -105,6 +105,53 @@ jobs:
               cp -a "$source_dir/." "$target/"
             fi
           done
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          public = Path("public/assets")
+          extracted = Path("/tmp/source-resource-assets/Models")
+          model_root = next(extracted.rglob("Game/Models"))
+          groups = {
+              "Soldiers": "soldiers",
+              "Weapons": "weapons",
+              "Vehicles": "vehicles",
+              "Buildings": "buildings",
+              "Nature": "nature",
+              "Props": "props",
+          }
+          models = []
+          for group, runtime in groups.items():
+              folder = model_root / group
+              if not folder.is_dir():
+                  continue
+              for item in sorted(folder.rglob("*.glb")):
+                  models.append({
+                      "category": runtime,
+                      "name": item.name,
+                      "path": f"{runtime}/{item.relative_to(folder).as_posix()}",
+                      "bytes": item.stat().st_size,
+                  })
+          def files(folder):
+              base = public / "source-library" / folder
+              return [
+                  {"path": item.relative_to(public).as_posix(), "name": item.name, "bytes": item.stat().st_size}
+                  for item in sorted(base.rglob("*")) if item.is_file()
+              ]
+          manifest = {
+              "source": "NezlamnyiRubizh-Source-Resources-3GB",
+              "artifact_id": "18002680603",
+              "models": models,
+              "textures": files("Textures"),
+              "animations": files("Animations"),
+              "audio": files("Audio"),
+          }
+          output = public / "source-library" / "source-manifest.json"
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+          print("Original source manifest:", len(models), "models,", len(manifest["textures"]), "textures,", len(manifest["animations"]), "animations,", len(manifest["audio"]), "audio files")
+          if not models or not manifest["textures"] or not manifest["animations"] or not manifest["audio"]:
+              raise SystemExit("Original 3GB source manifest is incomplete")
+          PY
           echo "Original 3GB library imported from source artifact 18002680603."
           echo "GLB models: $(find public/assets/soldiers public/assets/weapons public/assets/vehicles public/assets/buildings public/assets/nature public/assets/props -type f -iname '*.glb' 2>/dev/null | wc -l)"
           echo "Texture files: $(find public/assets/source-library/Textures -type f | wc -l)"

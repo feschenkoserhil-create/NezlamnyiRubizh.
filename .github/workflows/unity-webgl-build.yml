@@ -117,6 +117,56 @@ jobs:
           buildName: NezlamnyiRubizh
           buildsPath: build
 
+      - name: Build WebSocket dedicated server for browser players
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: UnityGame
+          unityVersion: 6000.0.23f1
+          targetPlatform: StandaloneLinux64
+          buildName: NezlamnyiRubizhWebSocketServer
+          buildsPath: build
+
+      - name: Package browser WebSocket server
+        shell: bash
+        run: |
+          set -euo pipefail
+          SERVER_DIR="build/StandaloneLinux64"
+          SERVER_BIN="$(find "$SERVER_DIR" -maxdepth 1 -type f -name '*.x86_64' -print -quit)"
+          test -n "$SERVER_BIN" || { echo "::error::WebSocket server executable was not produced."; exit 1; }
+          chmod +x "$SERVER_BIN"
+          cat > "$SERVER_DIR/run-browser-server.sh" <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          cd "$(dirname "$0")"
+          exec ./NezlamnyiRubizhWebSocketServer.x86_64 --server --websocket "--port=${1:-7777}" "--max-clients=${2:-100}"
+          EOF
+          chmod +x "$SERVER_DIR/run-browser-server.sh"
+          cat > "$SERVER_DIR/README-BROWSER-SERVER.txt" <<'EOF'
+          BROWSER MULTIPLAYER DEDICATED SERVER
+          Start: ./run-browser-server.sh 7777 100
+          This server uses Unity Transport WebSockets, not UDP.
+          Put a TLS-enabled reverse proxy (for example Nginx/Caddy) in front of it
+          and expose wss://your-domain:443 to browser clients. Forward WebSocket
+          upgrades to this server's internal port. Do not expose the internal port
+          publicly without firewall rules.
+          Native Android UDP clients must continue using the existing UDP server.
+          EOF
+          mkdir -p release
+          tar -czf release/NezlamnyiRubizh-Browser-WebSocket-Server.tar.gz -C "$SERVER_DIR" .
+          sha256sum release/NezlamnyiRubizh-Browser-WebSocket-Server.tar.gz
+
+      - name: Upload browser WebSocket server
+        uses: actions/upload-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Browser-WebSocket-Server
+          path: release/NezlamnyiRubizh-Browser-WebSocket-Server.tar.gz
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Prepare browser launch page and verify output
         shell: bash
         run: |

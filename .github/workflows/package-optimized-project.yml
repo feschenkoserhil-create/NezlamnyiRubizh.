@@ -80,7 +80,7 @@ jobs:
           Open UnityGame/ProjectSettings/ProjectVersion.txt to identify the Unity version.
           This is a Unity project archive, not an installable Android APK.
           EOF
-          zip -0 -r release/NezlamnyiRubizh-Unity-Project-600MB.zip UnityGame services README.md \
+          zip -0 -r release/NezlamnyiRubizh-Unity-Project-600MB.zip UnityGame services \
             -x '*/Library/*' '*/Temp/*' '*/obj/*' '*/.vs/*' '*/Builds/*' '*/Logs/*' '*/UserSettings/*' \
             -x '*/.DS_Store' '*.csproj' '*.sln' '*.suo' '*.user'
           SIZE="$(stat -c%s release/NezlamnyiRubizh-Unity-Project-600MB.zip)"

@@ -44,28 +44,24 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/source-resource-zip /tmp/source-resource-unpacked /tmp/source-resource-assets public/assets/source-library
-          curl -fL --retry 4 --retry-delay 5 \\
-            -H "Authorization: Bearer ${GH_TOKEN}" \\
-            -H "Accept: application/vnd.github+json" \\
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/18002680603/zip" \\
+          curl -fL --retry 4 --retry-delay 5 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/18002680603/zip" \
             -o /tmp/source-resource-zip/source-resources.zip
           unzip -tq /tmp/source-resource-zip/source-resources.zip
           unzip -q /tmp/source-resource-zip/source-resources.zip -d /tmp/source-resource-unpacked
           find /tmp/source-resource-unpacked -type f -name '*.tar.gz' -print
           for pack in Models Textures Animations Audio; do
-            archive="$(find /tmp/source-resource-unpacked -type f -iname "*''${pack}''Pack.tar.gz" -print -quit)"
+            archive="$(find /tmp/source-resource-unpacked -type f -iname "*${pack}Pack.tar.gz" -print -quit)"
             test -n "$archive" || { echo "::error::Missing original ${pack} resource pack"; exit 1; }
             tar -tzf "$archive" >/dev/null
             mkdir -p "/tmp/source-resource-assets/${pack}"
             tar -xzf "$archive" -C "/tmp/source-resource-assets/${pack}"
-          done
-          ROOT="$(find /tmp/source-resource-assets/Models -type d -path '*/Game/Models' -print -quit)"
-          test -n "$ROOT" || { echo "::error::Could not locate original Game/Models"; exit 1; }
-          GAME_ROOT="${ROOT%/Models}"
-          for category in Models Textures Animations Audio; do
-            test -d "$GAME_ROOT/$category" || { echo "::error::Missing original Game/$category"; exit 1; }
-            mkdir -p "public/assets/source-library/$category"
-            cp -a "$GAME_ROOT/$category/." "public/assets/source-library/$category/"
+            source_dir="$(find "/tmp/source-resource-assets/${pack}" -type d -path "*/Game/${pack}" -print -quit)"
+            test -n "$source_dir" || { echo "::error::Could not locate original Game/${pack}"; exit 1; }
+            mkdir -p "public/assets/source-library/${pack}"
+            cp -a "$source_dir/." "public/assets/source-library/${pack}/"
           done
           echo "Original 3GB library imported from source artifact 18002680603."
           echo "GLB models: $(find public/assets/source-library/Models -type f -iname '*.glb' | wc -l)"

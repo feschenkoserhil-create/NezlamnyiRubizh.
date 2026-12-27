@@ -168,8 +168,9 @@ for(const [label,x,z] of fictionalRegions){const texture=new DynamicTexture("fic
   const vertical=MeshBuilder.CreateGround("city_avenue_v_"+city+"_"+lane,{width:10,height:180},scene);
   vertical.position.set(cx+lane*48,terrainHeightAt(cx+lane*48,cz)+.07,cz);vertical.material=streetMaterial;vertical.isPickable=false;
  }
- for(let row=0;row<3;row++)for(let column=0;column<4;column++){
-  const x=cx+(column-1.5)*48+(row%2)*5,z=cz+(row-1)*48;
+ // Six building plots across four neighbourhood rows make each named city a real district rather than a handful of showcase props.
+ for(let row=0;row<4;row++)for(let column=0;column<6;column++){
+  const x=cx+(column-2.5)*32+(row%2)*6,z=cz+(row-1.5)*40;
   citySites.push([x,z]);
  }
 }
@@ -202,7 +203,7 @@ for(const base of [{faction:"zsu",x:-700,z:0},{faction:"occupier",x:700,z:0}]){
 }
 for(const index of [25,26,28,29])if(assetResults[index]?.status==="fulfilled")assetResults[index].value.setEnabled(false);
 const loadedProps=assetResults.slice(propStart).filter(x=>x.status==="fulfilled").length;
-if(window.__NR_DEBUG__){window.__NR_DEBUG__.loadedVehicleModels=loadedVehicles;window.__NR_DEBUG__.loadedBuildingModels=loadedBuildings;window.__NR_DEBUG__.cityBuildingTypesUsed=cityBuildingTypesUsed.size;window.__NR_DEBUG__.loadedNatureModels=loadedNature;window.__NR_DEBUG__.loadedWorldProps=loadedProps;window.__NR_DEBUG__.loadedForwardBases=loadedForwardBases;}
+if(window.__NR_DEBUG__){window.__NR_DEBUG__.loadedVehicleModels=loadedVehicles;window.__NR_DEBUG__.loadedBuildingModels=loadedBuildings;window.__NR_DEBUG__.cityBuildingsPlaced=citySites.length;window.__NR_DEBUG__.cityBuildingTypesUsed=cityBuildingTypesUsed.size;window.__NR_DEBUG__.loadedNatureModels=loadedNature;window.__NR_DEBUG__.loadedWorldProps=loadedProps;window.__NR_DEBUG__.loadedForwardBases=loadedForwardBases;}
 const failedAssets=assetResults.length-assetResults.filter(x=>x.status==="fulfilled").length;
 showError(failedAssets?`3D-світ: техніка ${loadedVehicles}/7, будівлі ${loadedBuildings}, типи дерев ${loadedNature}/4, об’єкти ${loadedProps}/6. Не завантажено моделей: ${failedAssets}.`:`3D-світ: 7 машин, ${loadedBuildings} міських і сільських будівель, ліс із 4 типів дерев, 2 польові бази та військові об’єкти.`);}catch(error){if(!scene){online=false;status("ПОМИЛКА 3D-СЦЕНИ");pendingDisconnectMessage="Не вдалося створити 3D-світ: "+(error?.message||String(error));ws?.close();return;}localRoot.setEnabled(true);showError("Онлайн активний. Додаткова GLB-модель не завантажилась — тимчасово використовується резервна 3D-модель.");}}
 function disconnect(){online=false;if(handshakeTimeout){clearTimeout(handshakeTimeout);handshakeTimeout=null;}if(window.__NR_DEBUG__)window.__NR_DEBUG__={online:false,sceneReady:false,meshCount:0,activePlayers:0};activeVehicleId=null;radioEnabled=false;for(const track of radioStream?.getTracks()||[])track.stop();radioStream=null;for(const record of radioPeers.values())record.pc.close();radioPeers.clear();for(const audio of radioAudioElements.values())audio.remove();radioAudioElements.clear();$("radio").textContent="РАЦІЯ: ВИМК.";$("radio").classList.remove("active");$("radio").setAttribute("aria-pressed","false");vehicles.clear();sectorMarkers.clear();for(const container of soldierTemplates.values())container.dispose();soldierTemplates.clear();for(const container of weaponTemplates.values())container.dispose();weaponTemplates.clear();worldLodPairs=[];lastWorldLodUpdate=0;if(scene){scene.dispose();scene=null}players.clear();$("join").style.display="grid";$("crosshair").style.display="none";$("stickArea").style.display="none";$("lookArea").style.display="none";$("controls").style.display="none";$("roster").style.display="none";$("squadList").style.display="none";$("minimap").style.display="none";status("НЕ В МЕРЕЖІ");$("vitals").style.display="none";showError(pendingDisconnectMessage||"З’єднання втрачено. Офлайн-режиму немає — повторне підключення обов’язкове.");pendingDisconnectMessage="";}

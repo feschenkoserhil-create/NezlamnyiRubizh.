@@ -15,6 +15,7 @@ namespace NezlamnyiRubizh.Networking
         private bool attempted;
         private ushort requestedPort;
         private int requestedMaxPlayers = 100;
+        private bool useWebSockets;
 
         private void Awake()
         {
@@ -25,6 +26,8 @@ namespace NezlamnyiRubizh.Networking
             {
                 if (string.Equals(arg, "--server", StringComparison.OrdinalIgnoreCase))
                     serverModeRequested = true;
+                else if (string.Equals(arg, "--websocket", StringComparison.OrdinalIgnoreCase))
+                    useWebSockets = true;
                 else if (arg.StartsWith("--port=", StringComparison.OrdinalIgnoreCase) &&
                     ushort.TryParse(arg.Substring("--port=".Length), out ushort parsed) && parsed > 0)
                     requestedPort = parsed;
@@ -61,7 +64,9 @@ namespace NezlamnyiRubizh.Networking
 
             session.SetServerAddress("0.0.0.0", requestedPort);
             session.SetMaxPlayers(requestedMaxPlayers);
+            session.SetWebSocketTransport(useWebSockets);
             Debug.Log("[Nezlamnyi Rubizh] Dedicated server admission limit: " + requestedMaxPlayers + " clients.");
+            Debug.Log("[Nezlamnyi Rubizh] Transport protocol: " + (useWebSockets ? "WebSocket" : "UDP") + ".");
             if (!session.StartDedicatedServer())
             {
                 Debug.LogError("Dedicated server failed to start on UDP port " + requestedPort + ".");

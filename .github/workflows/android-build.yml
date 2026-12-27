@@ -1,12 +1,10 @@
 name: Godot Android APK Build (free, no Unity license)
 
 on:
-  workflow_dispatch:
-  push:
-    branches:
-      - unity-3d-foundation
-    paths:
-      - '.github/workflows/android-build.yml'
+  workflow_run:
+    workflows: ["Package optimized Unity project copy"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -18,12 +16,19 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: unity-3d-foundation
 
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      
+      - name: Set up Node.js for glTF Meshopt decoding
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
       - name: Install Android SDK packages
         shell: bash
@@ -247,30 +252,68 @@ jobs:
           grep -n 'HamletLane' "$PROJECT_DIR/scripts/terrain_builder.gd"
           grep -n 'var distance: float\|var delta: Vector2' "$PROJECT_DIR/scripts/hud.gd"
 
-      - name: Download Unity-authored GLB assets
+      - name: Download and prepare the complete 3GB source resource library
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          ASSET_ID="17827825879"
-          ARTIFACT_ZIP="/tmp/nezlamnyi-unity-assets.zip"
-          curl -fL --retry 3 \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/$ASSET_ID/zip" \
-            -o "$ARTIFACT_ZIP"
-          mkdir -p /tmp/nezlamnyi-assets "$PROJECT_DIR/assets/unity_import"
-          unzip -q "$ARTIFACT_ZIP" -d /tmp/nezlamnyi-assets
-          ASSET_TAR="$(find /tmp/nezlamnyi-assets -type f -name '*.tar.gz' -print -quit)"
-          test -n "$ASSET_TAR" || { echo "Unity free-asset bundle is missing"; exit 1; }
-          tar -xzf "$ASSET_TAR" -C "$PROJECT_DIR/assets/unity_import"
-          MODEL_ROOT="$PROJECT_DIR/assets/unity_import/Game/Models"
-          for model in Buildings/ApartmentBlock.glb Nature/ScotsPine_LOD1.glb Soldiers/InfantrySoldier.glb Vehicles/MilitaryUtilityVehicle.glb Vehicles/TrackedInfantryFightingVehicle_LOD1.glb Weapons/AssaultRifle.glb; do
-            test -s "$MODEL_ROOT/$model" || { echo "Missing shared model: $model"; exit 1; }
+          mkdir -p source-resource-artifact /tmp/nezlamnyi-source "$PROJECT_DIR/assets/unity_import"
+          # This workflow is triggered only after the 3GB source-resource artifact
+          # has been uploaded by the packaging workflow.
+          test -n "${{ github.event.workflow_run.id }}"
+          gh run download "${{ github.event.workflow_run.id }}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --name NezlamnyiRubizh-Source-Resources-3GB \
+            --dir source-resource-artifact
+          SOURCE_ZIP="source-resource-artifact/NezlamnyiRubizh-Source-Resources-3GB.zip"
+          test -s "$SOURCE_ZIP" || { echo "3GB source resource archive missing"; exit 1; }
+          unzip -q "$SOURCE_ZIP" -d /tmp/nezlamnyi-source
+          RESOURCE_ROOT="$(find /tmp/nezlamnyi-source -type d -name resource-packs -print -quit)"
+          test -n "$RESOURCE_ROOT" || { echo "resource-packs directory missing from 3GB archive"; exit 1; }
+          for pack in Models Textures Animations Audio; do
+            PACK_DIR="$(find "$RESOURCE_ROOT" -maxdepth 1 -type d -name "NezlamnyiRubizh-$pack-Pack" -print -quit)"
+            test -n "$PACK_DIR" || { echo "Missing $pack resource pack"; exit 1; }
+            PACK_TAR="$(find "$PACK_DIR" -maxdepth 1 -type f -name '*.tar.gz' -print -quit)"
+            test -s "$PACK_TAR" || { echo "Missing $pack tar.gz"; exit 1; }
+            tar -xzf "$PACK_TAR" -C "$PROJECT_DIR/assets/unity_import"
           done
+          MODEL_ROOT="$PROJECT_DIR/assets/unity_import/Game/Models"
+          test -s "$MODEL_ROOT/Buildings/ApartmentBlock.glb"
+          test -s "$MODEL_ROOT/Nature/ScotsPine_LOD1.glb"
+          test -s "$MODEL_ROOT/Soldiers/InfantrySoldier.glb"
+          test -s "$MODEL_ROOT/Vehicles/MilitaryUtilityVehicle.glb"
+          test -s "$MODEL_ROOT/Vehicles/TrackedInfantryFightingVehicle_LOD1.glb"
+          test -s "$MODEL_ROOT/Weapons/AssaultRifle.glb"
           GLB_COUNT="$(find "$MODEL_ROOT" -type f -name '*.glb' | wc -l)"
-          test "$GLB_COUNT" -ge 35 || { echo "Expected at least 35 imported GLB models, found $GLB_COUNT"; exit 1; }
+          test "$GLB_COUNT" -ge 35 || { echo "Expected at least 35 GLB models, found $GLB_COUNT"; exit 1; }
+
+          # Decode EXT_meshopt_compression to ordinary GLB buffers before Godot import.
+          npm install --global @gltf-transform/cli
+          while IFS= read -r -d '' model; do
+            tmp="${model%.glb}.decoded.glb"
+            gltf-transform copy "$model" "$tmp"
+            test -s "$tmp" || { echo "Meshopt conversion failed: $model"; exit 1; }
+            mv "$tmp" "$model"
+          done < <(find "$MODEL_ROOT" -type f -name '*.glb' -print0)
+
+          # Keep all original maps, but cap oversized raster maps at 2K for Android.
+          sudo apt-get update -qq
+          sudo apt-get install -y imagemagick
+          TEXTURE_ROOT="$PROJECT_DIR/assets/unity_import/Game/Textures"
+          if [ -d "$TEXTURE_ROOT" ]; then
+            while IFS= read -r -d '' tex; do
+              ext="${tex##*.}"
+              tmp="${tex%.*}.mobile.${ext}"
+              if [[ "$ext" =~ ^([jJ][pP][gG]|[jJ][pP][eE][gG])$ ]]; then
+                magick "$tex" -filter Lanczos -resize '2048x2048>' -quality 88 "$tmp"
+              else
+                magick "$tex" -filter Lanczos -resize '2048x2048>' "$tmp"
+              fi
+              mv "$tmp" "$tex"
+            done < <(find "$TEXTURE_ROOT" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' \) -print0)
+          fi
+          echo "PASS: imported $GLB_COUNT source GLB models, decoded Meshopt, and prepared source textures for Android."
           cat > "$PROJECT_DIR/scripts/android_asset_bridge.gd" <<'GDSCRIPT'
           extends RefCounted
           ## The Android build instantiates the same CC0 GLB library prepared for Unity.
@@ -320,7 +363,7 @@ jobs:
           	instance.scale = Vector3.ONE * uniform_scale
           	instance.name = path.get_file().get_basename()
           	parent.add_child(instance)
-          GDSCRIPT
+          GDSCRIP
           python3 - "$PROJECT_DIR/scripts/world.gd" <<'PY'
           from pathlib import Path
           import sys
@@ -341,7 +384,7 @@ jobs:
           print("PASS: shared 3D asset bridge connected to the live Android world")
           PY
           test -s "$PROJECT_DIR/scripts/android_asset_bridge.gd"
-          echo "PASS: imported $GLB_COUNT Unity-shared GLB models into Godot Android project"
+          echo "PASS: complete 3GB source resource library is connected to the Godot Android world."
 
       - name: Diagnose Godot project sources
         shell: bash

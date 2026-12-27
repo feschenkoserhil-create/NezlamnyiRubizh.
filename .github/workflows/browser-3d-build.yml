@@ -57,9 +57,22 @@ jobs:
             -o /tmp/source-resource-zip/source-resources.zip
           unzip -tq /tmp/source-resource-zip/source-resources.zip
           unzip -q /tmp/source-resource-zip/source-resources.zip -d /tmp/source-resource-unpacked
-          find /tmp/source-resource-unpacked -type f -name '*.tar.gz' -print
+          echo "Outer GitHub artifact contents:"
+          find /tmp/source-resource-unpacked -maxdepth 3 -type f -printf '%p %s bytes\\n' | head -40
+          inner_zip="$(find /tmp/source-resource-unpacked -type f -iname 'NezlamnyiRubizh-Source-Resources-3GB.zip' -print -quit)"
+          if [ -n "$inner_zip" ]; then
+            echo "Unpacking nested source archive: $inner_zip"
+            mkdir -p /tmp/source-resource-inner
+            unzip -tq "$inner_zip"
+            unzip -q "$inner_zip" -d /tmp/source-resource-inner
+          else
+            echo "No nested source ZIP; using the artifact contents directly."
+            cp -a /tmp/source-resource-unpacked/. /tmp/source-resource-inner/
+          fi
+          echo "Original resource pack files:"
+          find /tmp/source-resource-inner -type f -name '*.tar.gz' -printf '%p %s bytes\\n'
           for pack in Models Textures Animations Audio; do
-            archive="$(find /tmp/source-resource-unpacked -type f -iname "*${pack}Pack.tar.gz" -print -quit)"
+            archive="$(find /tmp/source-resource-inner -type f -iname "*${pack}Pack.tar.gz" -print -quit)"
             test -n "$archive" || { echo "::error::Missing original ${pack} resource pack"; exit 1; }
             tar -tzf "$archive" >/dev/null
             mkdir -p "/tmp/source-resource-assets/${pack}"

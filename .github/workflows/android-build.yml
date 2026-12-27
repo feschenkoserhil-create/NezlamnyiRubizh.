@@ -2,6 +2,11 @@ name: Godot Android APK Build (free, no Unity license)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - unity-3d-foundation
+    paths:
+      - '.github/workflows/android-build.yml'
 
 permissions:
   contents: read

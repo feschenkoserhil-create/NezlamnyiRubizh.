@@ -124,7 +124,7 @@ jobs:
               folder = model_root / group
               if not folder.is_dir():
                   continue
-              for item in sorted(folder.rglob("*.glb")):
+              for item in sorted(p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() == ".glb"):
                   models.append({
                       "category": runtime,
                       "name": item.name,

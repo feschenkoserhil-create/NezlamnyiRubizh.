@@ -44,7 +44,7 @@ namespace NezlamnyiRubizh.Player
 
             statusText = MakeText(panel.transform, "НЕ ПІДКЛЮЧЕНО · ПОТРІБЕН ОНЛАЙН-СЕРВЕР",
                 new Vector2(0f, -20f), new Vector2(580f, 30f), 20);
-            addressField = MakeInput(panel.transform, "ПУБЛІЧНА IP-АДРЕСА СЕРВЕРА",
+            addressField = MakeInput(panel.transform, "ДОМЕН ІГРОВОГО СЕРВЕРА",
                 new Vector2(0f, -58f), new Vector2(580f, 44f));
             addressField.text = string.Empty;
             capacityField = MakeInput(panel.transform, "МІСЦЬ 2–100",
@@ -81,7 +81,11 @@ namespace NezlamnyiRubizh.Player
                 SetStatus("ВКАЖІТЬ ЗОВНІШНЮ IP-АДРЕСУ АБО ДОМЕН ПУБЛІЧНОГО СЕРВЕРА");
                 return;
             }
+#if UNITY_WEBGL && !UNITY_EDITOR
+            session.SetServerAddress(host, 443);
+#else
             session.SetServerAddress(host, 7777);
+#endif
             SetStatus(session.StartClient() ? "НАДСИЛАЄМО ЗАПИТ НА ПІДКЛЮЧЕННЯ..." : "НЕ ВДАЛОСЯ ПОЧАТИ ПІДКЛЮЧЕННЯ");
         }
 

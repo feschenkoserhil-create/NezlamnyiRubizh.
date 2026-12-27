@@ -1,4 +1,5 @@
 name: Unity Android Build
+# Trigger refreshed verified resource packs for the optimized full-project archive.
 
 on:
   workflow_dispatch:

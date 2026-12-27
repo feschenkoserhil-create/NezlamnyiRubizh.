@@ -107,7 +107,7 @@ jobs:
           done
           python3 - <<'PY'
           from pathlib import Path
-          import json
+          import json, re
           public = Path("public/assets")
           extracted = Path("/tmp/source-resource-assets/Models")
           model_root = next(extracted.rglob("Game/Models"))
@@ -137,14 +137,29 @@ jobs:
                   {"path": item.relative_to(public).as_posix(), "name": item.name, "bytes": item.stat().st_size}
                   for item in sorted(base.rglob("*")) if item.is_file()
               ]
+          all_textures = files("Textures")
+          ground_texture = next((
+              item for item in all_textures
+              if re.search(r"(ground|terrain|grass|soil|dirt|earth|mud|rock|stone|sand)", item["name"], re.I)
+              and re.search(r"(albedo|base.?color|diffuse|color)", item["name"], re.I)
+              and re.search(r"\\.(png|jpe?g|webp)$", item["name"], re.I)
+          ), None)
+          if ground_texture is None:
+              raise SystemExit("No original ground color texture found for the runtime.")
+          for item in all_textures:
+              if item["path"] != ground_texture["path"]:
+                  candidate = public / item["path"]
+                  if candidate.is_file():
+                      candidate.unlink()
           manifest = {
               "source": "NezlamnyiRubizh-Source-Resources-3GB",
               "artifact_id": "18002680603",
               "models": models,
-              "textures": files("Textures"),
+              "textures": [ground_texture],
               "animations": files("Animations"),
               "audio": files("Audio"),
           }
+          print("Runtime ground texture retained:", ground_texture["name"], ground_texture["bytes"], "bytes; omitted", len(all_textures)-1, "unused source texture files.")
           output = public / "source-library" / "source-manifest.json"
           output.parent.mkdir(parents=True, exist_ok=True)
           output.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

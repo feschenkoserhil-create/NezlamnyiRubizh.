@@ -884,3 +884,5 @@ jobs:
           BUTLER_API_KEY="$BUTLER_API_KEY" "$RUNNER_TEMP/butler/butler" push \
             release/itch-android "$ITCHIO_GAME:android" --userversion "$GAME_VERSION"
 
+
+# Trigger project archive packaging after verified asset preparation.

@@ -88,18 +88,16 @@ jobs:
                   cp -a "$source_dir/$model_group/." "public/assets/$runtime_dir/"
                 fi
               done
-              mkdir -p public/assets/source-library/Models
-              cp -a "$source_dir/." public/assets/source-library/Models/
             else
               cp -a "$source_dir/." "$target/"
             fi
           done
           echo "Original 3GB library imported from source artifact 18002680603."
-          echo "GLB models: $(find public/assets/source-library/Models -type f -iname '*.glb' | wc -l)"
+          echo "GLB models: $(find public/assets/soldiers public/assets/weapons public/assets/vehicles public/assets/buildings public/assets/nature public/assets/props -type f -iname '*.glb' 2>/dev/null | wc -l)"
           echo "Texture files: $(find public/assets/source-library/Textures -type f | wc -l)"
           echo "Animation files: $(find public/assets/source-library/Animations -type f | wc -l)"
           echo "Audio files: $(find public/assets/source-library/Audio -type f | wc -l)"
-          test "$(find public/assets/source-library/Models -type f -iname '*.glb' | wc -l)" -gt 0
+          test "$(find public/assets/soldiers public/assets/weapons public/assets/vehicles public/assets/buildings public/assets/nature public/assets/props -type f -iname '*.glb' 2>/dev/null | wc -l)" -gt 0
           test "$(find public/assets/source-library/Textures -type f | wc -l)" -gt 0
           test "$(find public/assets/source-library/Animations -type f | wc -l)" -gt 0
           test "$(find public/assets/source-library/Audio -type f | wc -l)" -gt 0

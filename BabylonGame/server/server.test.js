@@ -1,18 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
+import {fileURLToPath} from "node:url";
 import WebSocket from "ws";
 
 const port=18777;
 const base=`http://127.0.0.1:${port}`;
 let child;
+let childError="";
 const sockets=[];
 async function waitForServerAt(url){
   for(let i=0;i<60;i++){
+    if(child?.exitCode!==null&&child?.exitCode!==undefined)throw new Error("server exited before readiness (code "+child.exitCode+"): "+childError);
     try{const r=await fetch(url+"/health");if(r.ok)return}catch{}
     await new Promise(resolve=>setTimeout(resolve,100));
   }
-  throw new Error("server did not become ready");
+  throw new Error("server did not become ready; pid="+child?.pid+"; exitCode="+child?.exitCode+"; signal="+child?.signalCode+"; stderr="+childError);
 }
 async function waitForServer(){return waitForServerAt(base)}
 function waitForState(ws){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("state timeout")),3000);const onMessage=raw=>{const d=JSON.parse(raw.toString());if(d.type==="state"){clearTimeout(timer);ws.off("message",onMessage);resolve(d)}};ws.on("message",onMessage)})}
@@ -32,7 +35,9 @@ function connectAt(targetPort,faction){
 function connect(faction){return connectAt(port,faction)}
 
 test("online-only server handshake, factions and health endpoint",async t=>{
-  child=spawn(process.execPath,["server/server.js"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(port)},stdio:"inherit"});
+  child=spawn(process.execPath,["server/server.js"],{cwd:fileURLToPath(new URL("..",import.meta.url)),env:{...process.env,PORT:String(port)},stdio:["ignore","pipe","pipe"]});
+  child.stdout.on("data",chunk=>{childError+=chunk.toString();});
+  child.stderr.on("data",chunk=>{childError+=chunk.toString();});
   t.after(()=>{for(const ws of sockets)try{ws.close()}catch{};child?.kill("SIGTERM")});
   await waitForServer();
   const blue=await connect("zsu");
@@ -184,7 +189,9 @@ test("online-only server handshake, factions and health endpoint",async t=>{
 
 test("NPCs fill a missing faction only after the waiting period and leave room for real players",async t=>{
   const botPort=18780,botBase=`http://127.0.0.1:${botPort}`;
-  child=spawn(process.execPath,["server/server.js"],{cwd:new URL("..",import.meta.url),env:{...process.env,PORT:String(botPort),BOT_WAIT_SECONDS:"1",JOIN_TIMEOUT_MS:"180"},stdio:"inherit"});
+  child=spawn(process.execPath,["server/server.js"],{cwd:fileURLToPath(new URL("..",import.meta.url)),env:{...process.env,PORT:String(botPort),BOT_WAIT_SECONDS:"1",JOIN_TIMEOUT_MS:"180"},stdio:["ignore","pipe","pipe"]});
+  child.stdout.on("data",chunk=>{childError+=chunk.toString();});
+  child.stderr.on("data",chunk=>{childError+=chunk.toString();});
   t.after(()=>{for(const ws of sockets)try{ws.close()}catch{};child?.kill("SIGTERM")});
   await waitForServerAt(botBase);
   const blue=await connectAt(botPort,"zsu");

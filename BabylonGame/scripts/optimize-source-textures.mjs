@@ -20,7 +20,8 @@ async function worker(){
   const file=files[cursor++];
   try{
    const original=await stat(file);before+=original.size;
-   const output=path.join(path.dirname(file),path.basename(file,path.extname(file))+".webp");
+   const sourceExt=path.extname(file).slice(1).toLowerCase();
+   const output=path.join(path.dirname(file),path.basename(file,path.extname(file))+"_"+sourceExt+".webp");
    if(path.resolve(output)===path.resolve(file)){after+=original.size;kept++;continue;}
    const name=path.basename(file);
    const dataMap=/(normal|normalgl|nor_gl|rough|metallic|metal|height|displacement|ambient.?occlusion|_ao\b)/i.test(name);

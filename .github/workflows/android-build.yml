@@ -1,9 +1,13 @@
 name: Godot Android APK Build (free, no Unity license)
 
-# Legacy Godot path retained for reference; Unity is the active Android game pipeline.
-# Run manually only if a deliberate Godot comparison is requested.
+# Free Godot Android fallback build. Uses the same verified 3GB source resource archive.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - unity-3d-foundation
+    paths:
+      - '.github/workflows/android-build.yml'
 
 permissions:
   contents: read
@@ -258,8 +262,30 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p source-resource-artifact /tmp/nezlamnyi-source "$PROJECT_DIR/assets/unity_import"
-          # Latest verified 3GB source-resource artifact from the completed packaging run.
-          SOURCE_ARTIFACT_ID="17994763497"
+          # Resolve the newest non-expired original 3GB source archive dynamically.
+          ARTIFACTS_JSON="/tmp/nezlamnyi-source-artifacts.json"
+          curl -fL --retry 4 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts?per_page=100" \
+            -o "$ARTIFACTS_JSON"
+          SOURCE_ARTIFACT_ID="$(python3 - "$ARTIFACTS_JSON" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1], encoding="utf-8"))
+          candidates = [
+              item for item in data.get("artifacts", [])
+              if item.get("name") == "NezlamnyiRubizh-Source-Resources-3GB"
+              and not item.get("expired", True)
+              and int(item.get("size_in_bytes", 0)) >= 3_000_000_000
+          ]
+          if not candidates:
+              raise SystemExit("No non-expired original source archive >= 3 GB is available")
+          candidates.sort(key=lambda item: item.get("created_at", ""), reverse=True)
+          chosen = candidates[0]
+          print(chosen["id"])
+          print(f"Selected source artifact {chosen['id']}: {chosen['size_in_bytes']} bytes", file=sys.stderr)
+          PY
+          )"
           SOURCE_ZIP="/tmp/NezlamnyiRubizh-Source-Resources-3GB.zip"
           curl -fL --retry 4 \
             -H "Authorization: Bearer $GH_TOKEN" \

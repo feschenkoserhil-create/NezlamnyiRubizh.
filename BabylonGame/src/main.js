@@ -1,6 +1,6 @@
 import "./style.css";
 import {applyTerrainMaterials} from "./terrain-materials.js";
-import {Engine,Scene,Mesh,VertexData,Vector3,Color4,HemisphericLight,DirectionalLight,MeshBuilder,StandardMaterial,Color3,FreeCamera,Scalar,TransformNode,DynamicTexture,ParticleSystem,ShadowGenerator,DefaultRenderingPipeline} from "@babylonjs/core";
+import {Engine,Scene,Mesh,VertexData,Vector3,Color4,HemisphericLight,DirectionalLight,MeshBuilder,StandardMaterial,Color3,FreeCamera,Scalar,TransformNode,DynamicTexture,Texture,ParticleSystem,ShadowGenerator,DefaultRenderingPipeline} from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import {SceneLoader} from "@babylonjs/core/Loading/sceneLoader.js";
 const $=id=>document.getElementById(id),canvas=$("world"),minimapContext=$("minimap").getContext("2d");
@@ -73,10 +73,10 @@ async function loadOriginalSourceLibraryAssets(){
   const manifest=await response.json();
   const sourceGroundTexture=(manifest.textures||[]).find(item=>/(ground|terrain|grass|soil|dirt|earth|mud|rock|stone|sand)/i.test(item.name)&&/(albedo|base.?color|diffuse|color)/i.test(item.name)&&/\\.(png|jpe?g|webp)$/i.test(item.name));
   if(sourceGroundTexture&&scene.metadata?.sourceTerrainMaterial){
-   const texture=new Texture("/assets/"+sourceGroundTexture.path,scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);
+   const texture=new Texture("/assets/"+sourceGroundTexture.path,scene,false,false,Texture.TRILINEAR_SAMPLINGMODE,()=>{if(window.__NR_DEBUG__)window.__NR_DEBUG__.sourceLibraryTextureLoaded=true;});
    texture.uScale=36;texture.vScale=36;texture.anisotropicFilteringLevel=8;
    scene.metadata.sourceTerrainMaterial.diffuseTexture=texture;
-   if(window.__NR_DEBUG__)window.__NR_DEBUG__.sourceLibraryTextureLoaded=true;
+   if(window.__NR_DEBUG__)window.__NR_DEBUG__.sourceLibraryTexturePath=sourceGroundTexture.path;
   }
   const specs=[["buildings",-1880,-1000,18],["nature",-1810,-1050,9],["nature",-1740,-980,9],["props",-1670,-1050,4]];
   const loaded=[];

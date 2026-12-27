@@ -242,7 +242,7 @@ const http=createServer((req,res)=>{
  if(!existsSync(staticRoot)){if(new URL(req.url,"http://localhost").pathname!=="/"){res.writeHead(404);res.end();return;}res.writeHead(503,{"content-type":"text/plain; charset=utf-8"});res.end("Browser client is not built. Run the production build first.");return;}
  let pathname;
  try{pathname=decodeURIComponent(new URL(req.url,"http://localhost").pathname);}catch{res.writeHead(400);res.end();return;}
- const requested=pathname==="/"? "index.html":pathname.replace(/^\\/+/, "");
+ const requested=pathname==="/"? "index.html":pathname.replace(/^\/+/, "");
  let file=resolve(staticRoot,requested);
  if(file!==staticRoot&&!file.startsWith(staticRoot+sep)){res.writeHead(403);res.end();return;}
  if(existsSync(file)&&statSync(file).isDirectory())file=resolve(file,"index.html");

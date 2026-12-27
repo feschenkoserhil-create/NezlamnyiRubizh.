@@ -273,8 +273,10 @@ jobs:
           cp "$SOURCE_ZIP" source-resource-artifact/NezlamnyiRubizh-Source-Resources-3GB.zip
           test -s "$SOURCE_ZIP" || { echo "3GB source resource archive missing"; exit 1; }
           unzip -q "$SOURCE_ZIP" -d /tmp/nezlamnyi-source
-          RESOURCE_ROOT="$(find /tmp/nezlamnyi-source -type d -name resource-packs -print -quit)"
-          test -n "$RESOURCE_ROOT" || { echo "resource-packs directory missing from 3GB archive"; exit 1; }
+          # The source archive is created with:
+          # zip -r ... resource-packs, so its root folder is exactly resource-packs/.
+          RESOURCE_ROOT="/tmp/nezlamnyi-source/resource-packs"
+          test -d "$RESOURCE_ROOT" || { echo "Expected resource-packs/ at archive root; actual archive layout:"; find /tmp/nezlamnyi-source -maxdepth 3 -type d -print | head -80; exit 1; }
           for pack in Models Textures Animations Audio; do
             PACK_DIR="$(find "$RESOURCE_ROOT" -maxdepth 1 -type d -name "NezlamnyiRubizh-$pack-Pack" -print -quit)"
             test -n "$PACK_DIR" || { echo "Missing $pack resource pack"; exit 1; }

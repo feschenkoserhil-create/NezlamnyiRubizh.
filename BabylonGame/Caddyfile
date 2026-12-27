@@ -1,4 +1,16 @@
 {$GAME_DOMAIN} {
     encode zstd gzip
-    reverse_proxy game-server:7777
+
+    @websocket {
+        header Connection *Upgrade*
+        header Upgrade websocket
+    }
+    reverse_proxy @websocket game-server:7777
+
+    @health path /health
+    reverse_proxy @health game-server:7777
+
+    root * /srv
+    try_files {path} /index.html
+    file_server
 }

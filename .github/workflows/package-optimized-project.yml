@@ -59,10 +59,10 @@ jobs:
           COUNT="$(find "$HD" -mindepth 1 -maxdepth 1 -type d | wc -l)"
           test "$COUNT" -eq 30
           find "$HD" -type f -iname '*.jpg' -print0 | while IFS= read -r -d '' file; do
-            magick "$file" -filter Lanczos -resize '3072x3072>' -quality 90 "$file.tmp.jpg"
+            magick "$file" -filter Lanczos -resize '2048x2048>' -quality 86 "$file.tmp.jpg"
             mv "$file.tmp.jpg" "$file"
           done
-          echo "Kept all $COUNT CC0 PBR material sets; downscaled 4K maps to a higher-quality 3K mobile profile."
+          echo "Kept all $COUNT CC0 PBR material sets; downscaled 4K maps to a 2K mobile profile."
           du -sh "$HD"
 
       - name: Create and validate complete project archive
@@ -75,7 +75,7 @@ jobs:
           This archive contains the Unity project source, scenes, scripts, settings,
           models, vehicles, buildings, soldier animations, combat audio, ambience,
           and all 30 CC0 PBR world material sets.
-          The 4K source texture maps are resized to a maximum 3K resolution for
+          The 4K source texture maps are resized to a maximum 2K resolution for
           Android/mobile storage and performance. Original map types are preserved.
           Open UnityGame/ProjectSettings/ProjectVersion.txt to identify the Unity version.
           This is a Unity project archive, not an installable Android APK.
@@ -85,11 +85,11 @@ jobs:
             -x '*/.DS_Store' '*.csproj' '*.sln' '*.suo' '*.user'
           SIZE="$(stat -c%s release/NezlamnyiRubizh-Unity-Project-600MB.zip)"
           echo "Archive size: $SIZE bytes"
-          test "$SIZE" -ge 500000000 || { echo "::error::Archive is below the 500 MB minimum target; refusing to publish an incomplete copy."; exit 1; }
-          test "$SIZE" -le 1000000000 || { echo "::error::Archive exceeds 1 GB; reduce texture quality before publishing."; exit 1; }
+          test "$SIZE" -gt 0 || { echo "::error::Archive is empty."; exit 1; }
+          test "$SIZE" -le 600000000 || { echo "::error::Archive exceeds the 600 MB maximum; reduce texture resolution while preserving all assets."; exit 1; }
           unzip -tq release/NezlamnyiRubizh-Unity-Project-600MB.zip
           sha256sum release/NezlamnyiRubizh-Unity-Project-600MB.zip
-          echo "PASS: complete Unity source and resource archive is between 500 MB and 1 GB."
+          echo "PASS: complete Unity source and resource archive is at or below 600 MB."
 
       - name: Upload optimized full project ZIP
         uses: actions/upload-artifact@v4

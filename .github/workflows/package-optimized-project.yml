@@ -1,0 +1,101 @@
+name: Package optimized Unity project copy
+
+on:
+  workflow_run:
+    workflows: ["Unity Android Build"]
+    types: [completed]
+    branches: [unity-3d-foundation]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  package-project-copy:
+    name: Build full project ZIP with mobile-optimized resources
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout exact project revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Download verified resource packs from the completed build
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+          pattern: NezlamnyiRubizh-*-Pack
+          path: resource-packs
+
+      - name: Install resource packs into the Unity project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s resource-packs/NezlamnyiRubizh-Models-Pack/NezlamnyiRubizh-ModelsPack.tar.gz
+          test -s resource-packs/NezlamnyiRubizh-Textures-Pack/NezlamnyiRubizh-TexturesPack.tar.gz
+          test -s resource-packs/NezlamnyiRubizh-Animations-Pack/NezlamnyiRubizh-AnimationsPack.tar.gz
+          test -s resource-packs/NezlamnyiRubizh-Audio-Pack/NezlamnyiRubizh-AudioPack.tar.gz
+          tar -xzf resource-packs/NezlamnyiRubizh-Models-Pack/NezlamnyiRubizh-ModelsPack.tar.gz -C UnityGame/Assets
+          tar -xzf resource-packs/NezlamnyiRubizh-Textures-Pack/NezlamnyiRubizh-TexturesPack.tar.gz -C UnityGame/Assets
+          tar -xzf resource-packs/NezlamnyiRubizh-Animations-Pack/NezlamnyiRubizh-AnimationsPack.tar.gz -C UnityGame/Assets
+          tar -xzf resource-packs/NezlamnyiRubizh-Audio-Pack/NezlamnyiRubizh-AudioPack.tar.gz -C UnityGame/Assets
+          test -s UnityGame/Assets/Game/Models/Soldiers/InfantrySoldier.glb
+          test -s UnityGame/Assets/Game/Models/Weapons/AssaultRifle.glb
+          test -s UnityGame/Assets/Game/Models/Vehicles/MilitaryUtilityVehicle.glb
+          test -s UnityGame/Assets/Game/Animations/CC0/FBX/Idle_crouching.fbx
+          test -s UnityGame/Assets/Game/Audio/Resources/CombatAudio/AK47/AK47_Take_01.wav
+          test -s UnityGame/Assets/Game/Textures/Ground/Grass002/Grass002_1K-JPG_Color.jpg
+
+      - name: Optimize all 30 PBR material sets for Android while preserving texture maps
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y imagemagick
+          HD="UnityGame/Assets/Game/Textures/HDWorld"
+          COUNT="$(find "$HD" -mindepth 1 -maxdepth 1 -type d | wc -l)"
+          test "$COUNT" -eq 30
+          find "$HD" -type f -iname '*.jpg' -print0 | while IFS= read -r -d '' file; do
+            magick "$file" -filter Lanczos -resize '2048x2048>' -quality 86 "$file.tmp.jpg"
+            mv "$file.tmp.jpg" "$file"
+          done
+          echo "Kept all $COUNT CC0 PBR material sets; downscaled 4K maps to a 2K mobile profile."
+          du -sh "$HD"
+
+      - name: Create and validate complete project archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cat > UnityGame/RESOURCE_PROFILE_MOBILE.txt <<'EOF'
+          NEZLAMNYI RUBIZH - OPTIMIZED FULL UNITY PROJECT COPY
+          This archive contains the Unity project source, scenes, scripts, settings,
+          models, vehicles, buildings, soldier animations, combat audio, ambience,
+          and all 30 CC0 PBR world material sets.
+          The 4K source texture maps are resized to a maximum 2K resolution for
+          Android/mobile storage and performance. Original map types are preserved.
+          Open UnityGame/ProjectSettings/ProjectVersion.txt to identify the Unity version.
+          This is a Unity project archive, not an installable Android APK.
+          EOF
+          zip -0 -r release/NezlamnyiRubizh-Unity-Project-600MB.zip UnityGame services \
+            -x '*/Library/*' '*/Temp/*' '*/obj/*' '*/.vs/*' '*/Builds/*' '*/Logs/*' '*/UserSettings/*' \
+            -x '*/.DS_Store' '*.csproj' '*.sln' '*.suo' '*.user'
+          SIZE="$(stat -c%s release/NezlamnyiRubizh-Unity-Project-600MB.zip)"
+          echo "Archive size: $SIZE bytes"
+          test "$SIZE" -ge 500000000 || { echo "::error::Archive is below the 500 MB minimum target; refusing to publish an incomplete copy."; exit 1; }
+          test "$SIZE" -le 1000000000 || { echo "::error::Archive exceeds 1 GB; reduce texture quality before publishing."; exit 1; }
+          unzip -tq release/NezlamnyiRubizh-Unity-Project-600MB.zip
+          sha256sum release/NezlamnyiRubizh-Unity-Project-600MB.zip
+          echo "PASS: complete Unity source and resource archive is between 500 MB and 1 GB."
+
+      - name: Upload optimized full project ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Full-Unity-Project-600MB
+          path: release/NezlamnyiRubizh-Unity-Project-600MB.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 90

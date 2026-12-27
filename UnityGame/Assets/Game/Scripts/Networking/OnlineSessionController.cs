@@ -80,6 +80,9 @@ namespace NezlamnyiRubizh.Networking
 #if UNITY_WEBGL && !UNITY_EDITOR
             // Browsers cannot open UDP sockets. Unity Transport uses its WebSocket protocol for WebGL clients.
             transport.UseWebSockets = true;
+            // Browser builds are served over HTTPS, so connect with WSS through the public TLS reverse proxy.
+            transport.UseEncryption = true;
+            transport.SetClientSecrets(address.Trim());
 #endif
             transport.SetConnectionData(address.Trim(), port);
             return manager.StartClient();

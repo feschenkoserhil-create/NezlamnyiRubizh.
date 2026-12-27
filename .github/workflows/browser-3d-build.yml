@@ -146,20 +146,18 @@ jobs:
           ), None)
           if ground_texture is None:
               raise SystemExit("No original ground color texture found for the runtime.")
-          for item in all_textures:
-              if item["path"] != ground_texture["path"]:
-                  candidate = public / item["path"]
-                  if candidate.is_file():
-                      candidate.unlink()
+          # Keep every original source texture. The client selects appropriate maps
+          # from this catalog and streams them only when the matching world material is needed.
           manifest = {
               "source": "NezlamnyiRubizh-Source-Resources-3GB",
               "artifact_id": "18002680603",
               "models": models,
-              "textures": [ground_texture],
+              "textures": all_textures,
+              "groundTexture": ground_texture["path"],
               "animations": files("Animations"),
               "audio": files("Audio"),
           }
-          print("Runtime ground texture retained:", ground_texture["name"], ground_texture["bytes"], "bytes; omitted", len(all_textures)-1, "unused source texture files.")
+          print("All original source textures retained:", len(all_textures), "files; ground:", ground_texture["name"], ground_texture["bytes"], "bytes.")
           output = public / "source-library" / "source-manifest.json"
           output.parent.mkdir(parents=True, exist_ok=True)
           output.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

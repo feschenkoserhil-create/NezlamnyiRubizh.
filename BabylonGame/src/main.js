@@ -71,7 +71,7 @@ async function loadOriginalSourceLibraryAssets(){
   const response=await fetch("/assets/source-library/source-manifest.json",{cache:"no-store"});
   if(!response.ok)throw new Error("source manifest HTTP "+response.status);
   const manifest=await response.json();
-  const sourceGroundTexture=(manifest.textures||[]).find(item=>/(ground|terrain|grass|soil|dirt|earth|mud|rock|stone|sand)/i.test(item.name)&&/(albedo|base.?color|diffuse|color)/i.test(item.name)&&/\\.(png|jpe?g|webp)$/i.test(item.name));
+  const sourceGroundTexture=(manifest.textures||[]).find(item=>/(ground|terrain|grass|soil|dirt|earth|mud|rock|stone|sand)/i.test(item.name)&&/(albedo|base.?color|diffuse|color)/i.test(item.name)&&/\.(png|jpe?g|webp)$/i.test(item.name));
   if(sourceGroundTexture&&scene.metadata?.sourceTerrainMaterial){
    const texture=new Texture("/assets/"+sourceGroundTexture.path,scene,false,false,Texture.TRILINEAR_SAMPLINGMODE,()=>{if(window.__NR_DEBUG__)window.__NR_DEBUG__.sourceLibraryTextureLoaded=true;});
    texture.uScale=36;texture.vScale=36;texture.anisotropicFilteringLevel=8;

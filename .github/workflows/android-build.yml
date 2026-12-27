@@ -1,10 +1,12 @@
 name: Godot Android APK Build (free, no Unity license)
 
 on:
-  workflow_run:
-    workflows: ["Package optimized Unity project copy"]
-    types: [completed]
-    branches: [main]
+  workflow_dispatch:
+  push:
+    branches:
+      - unity-3d-foundation
+    paths:
+      - '.github/workflows/android-build.yml'
 
 permissions:
   contents: read
@@ -259,14 +261,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p source-resource-artifact /tmp/nezlamnyi-source "$PROJECT_DIR/assets/unity_import"
-          # This workflow is triggered only after the 3GB source-resource artifact
-          # has been uploaded by the packaging workflow.
-          test -n "${{ github.event.workflow_run.id }}"
-          gh run download "${{ github.event.workflow_run.id }}" \
-            --repo "$GITHUB_REPOSITORY" \
-            --name NezlamnyiRubizh-Source-Resources-3GB \
-            --dir source-resource-artifact
-          SOURCE_ZIP="source-resource-artifact/NezlamnyiRubizh-Source-Resources-3GB.zip"
+          # Latest verified 3GB source-resource artifact from the completed packaging run.
+          SOURCE_ARTIFACT_ID="17994763497"
+          SOURCE_ZIP="/tmp/NezlamnyiRubizh-Source-Resources-3GB.zip"
+          curl -fL --retry 4 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/${SOURCE_ARTIFACT_ID}/zip" \
+            -o "$SOURCE_ZIP"
+          mkdir -p source-resource-artifact
+          cp "$SOURCE_ZIP" source-resource-artifact/NezlamnyiRubizh-Source-Resources-3GB.zip"
           test -s "$SOURCE_ZIP" || { echo "3GB source resource archive missing"; exit 1; }
           unzip -q "$SOURCE_ZIP" -d /tmp/nezlamnyi-source
           RESOURCE_ROOT="$(find /tmp/nezlamnyi-source -type d -name resource-packs -print -quit)"

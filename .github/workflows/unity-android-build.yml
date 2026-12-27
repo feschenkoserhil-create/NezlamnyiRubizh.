@@ -1,5 +1,6 @@
 name: Unity Android Build
 # Trigger refreshed verified resource packs for the optimized full-project archive.
+# Rebuild after increasing the mobile texture profile to 3K.
 
 on:
   workflow_dispatch:

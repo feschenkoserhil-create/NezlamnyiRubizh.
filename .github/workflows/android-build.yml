@@ -4,6 +4,11 @@ name: Godot Android APK Build (free, no Unity license)
 # Run manually only if a deliberate Godot comparison is requested.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - unity-3d-foundation
+    paths:
+      - '.github/workflows/android-build.yml'
 
 permissions:
   contents: read

@@ -270,7 +270,7 @@ jobs:
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/${SOURCE_ARTIFACT_ID}/zip" \
             -o "$SOURCE_ZIP"
           mkdir -p source-resource-artifact
-          cp "$SOURCE_ZIP" source-resource-artifact/NezlamnyiRubizh-Source-Resources-3GB.zip"
+          cp "$SOURCE_ZIP" source-resource-artifact/NezlamnyiRubizh-Source-Resources-3GB.zip
           test -s "$SOURCE_ZIP" || { echo "3GB source resource archive missing"; exit 1; }
           unzip -q "$SOURCE_ZIP" -d /tmp/nezlamnyi-source
           RESOURCE_ROOT="$(find /tmp/nezlamnyi-source -type d -name resource-packs -print -quit)"

@@ -395,7 +395,12 @@ jobs:
           print("PASS: shared 3D asset bridge connected to the live Android world")
           PY
           test -s "$PROJECT_DIR/scripts/android_asset_bridge.gd"
-          echo "PASS: complete 3GB source resource library is connected to the Godot Android world."
+          # Assets and runtime audio were added after the initial clean import.
+          # Re-import now so Godot generates .glb PackedScenes and WAV resources
+          # before the dedicated server smoke test or Android export.
+          echo "Re-importing Godot project after adding shared 3D/audio resources..."
+          godot --headless --editor --path "$PROJECT_DIR" --import
+          echo "PASS: complete 3GB source resource library imported into the Godot Android project."
 
       - name: Diagnose Godot project sources
         shell: bash

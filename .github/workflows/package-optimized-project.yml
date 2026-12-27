@@ -59,10 +59,10 @@ jobs:
           COUNT="$(find "$HD" -mindepth 1 -maxdepth 1 -type d | wc -l)"
           test "$COUNT" -eq 30
           find "$HD" -type f -iname '*.jpg' -print0 | while IFS= read -r -d '' file; do
-            magick "$file" -filter Lanczos -resize '2048x2048>' -quality 86 "$file.tmp.jpg"
+            magick "$file" -filter Lanczos -resize '3072x3072>' -quality 90 "$file.tmp.jpg"
             mv "$file.tmp.jpg" "$file"
           done
-          echo "Kept all $COUNT CC0 PBR material sets; downscaled 4K maps to a 2K mobile profile."
+          echo "Kept all $COUNT CC0 PBR material sets; downscaled 4K maps to a higher-quality 3K mobile profile."
           du -sh "$HD"
 
       - name: Create and validate complete project archive
@@ -75,7 +75,7 @@ jobs:
           This archive contains the Unity project source, scenes, scripts, settings,
           models, vehicles, buildings, soldier animations, combat audio, ambience,
           and all 30 CC0 PBR world material sets.
-          The 4K source texture maps are resized to a maximum 2K resolution for
+          The 4K source texture maps are resized to a maximum 3K resolution for
           Android/mobile storage and performance. Original map types are preserved.
           Open UnityGame/ProjectSettings/ProjectVersion.txt to identify the Unity version.
           This is a Unity project archive, not an installable Android APK.

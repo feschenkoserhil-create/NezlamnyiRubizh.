@@ -105,6 +105,8 @@ jobs:
               cp -a "$source_dir/." "$target/"
             fi
           done
+          echo "Optimizing every original source texture to mobile-ready WebP while preserving all maps."
+          node scripts/optimize-source-textures.mjs
           python3 - <<'PY'
           from pathlib import Path
           import json, re
@@ -162,7 +164,8 @@ jobs:
           output.parent.mkdir(parents=True, exist_ok=True)
           output.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
           print("Original source manifest:", len(models), "models,", len(manifest["textures"]), "textures,", len(manifest["animations"]), "animations,", len(manifest["audio"]), "audio files")
-          print("Original texture candidates:", [item["name"] for item in manifest["textures"][:20]])
+          print("Original texture candidates:", [item["name"] for item in manifest["textures"][:40]])
+          print("Original source models by category:", {category: sum(1 for item in models if item["category"] == category) for category in sorted({item["category"] for item in models})})
           print("Original animation candidates:", [item["name"] for item in manifest["animations"][:20]])
           print("Original audio candidates:", [item["name"] for item in manifest["audio"][:30]])
           if not models or not manifest["textures"] or not manifest["animations"] or not manifest["audio"]:

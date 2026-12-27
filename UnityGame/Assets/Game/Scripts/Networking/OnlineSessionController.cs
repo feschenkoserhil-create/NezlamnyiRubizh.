@@ -44,6 +44,10 @@ namespace NezlamnyiRubizh.Networking
 
         public bool StartHost()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            Debug.LogWarning("[Online] A browser cannot host a Unity Transport server. Join a dedicated WebSocket room instead.");
+            return false;
+#else
             if (!TryGetNetwork(out var manager, out var transport)) return false;
             if (!TryGetAuthToken(out string token)) return false;
             ConfigureServer(manager);
@@ -51,6 +55,7 @@ namespace NezlamnyiRubizh.Networking
             // The host's local client uses loopback; the server socket binds all interfaces.
             transport.SetConnectionData("127.0.0.1", port, "0.0.0.0");
             return manager.StartHost();
+#endif
         }
 
         public bool StartDedicatedServer()
@@ -72,8 +77,18 @@ namespace NezlamnyiRubizh.Networking
             if (!TryGetAuthToken(out string token)) return false;
             if (!TryGetNetwork(out var manager, out var transport)) return false;
             manager.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(token);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Browsers cannot open UDP sockets. Unity Transport uses its WebSocket protocol for WebGL clients.
+            transport.UseWebSockets = true;
+#endif
             transport.SetConnectionData(address.Trim(), port);
             return manager.StartClient();
+        }
+
+        public void SetWebSocketTransport(bool enabled)
+        {
+            if (!TryGetNetwork(out _, out var transport)) return;
+            transport.UseWebSockets = enabled;
         }
 
         public void SetServerAddress(string host, ushort serverPort)

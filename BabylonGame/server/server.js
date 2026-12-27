@@ -1,6 +1,8 @@
 import {createServer} from "node:http";
 import {WebSocketServer} from "ws";
 import {randomUUID} from "node:crypto";
+import {createReadStream,existsSync,statSync} from "node:fs";
+import {extname,resolve,sep} from "node:path";
 const port=Number(process.env.PORT||7777),maxPlayers=100,BOT_WAIT_SECONDS=Math.max(1,Number(process.env.BOT_WAIT_SECONDS||60)),JOIN_TIMEOUT_MS=Math.max(100,Number(process.env.JOIN_TIMEOUT_MS||10000)),clients=new Map(),bots=[];let botCounter=0,waitingClock=0;
 function allPlayers(){return [...clients.values()].filter(p=>p.joined).concat(bots);}
 function findNearbyClearPosition(x,z,excludeId=null,excludeVehicleId=null){
@@ -231,7 +233,27 @@ function assignSquads(){
  }
 }
 
-const http=createServer((req,res)=>{if(req.method!=="GET"||(req.url!=="/"&&req.url!=="/health")){res.writeHead(404);res.end();return}res.writeHead(200,{"content-type":"application/json","cache-control":"no-store"});res.end(JSON.stringify({game:"Nezlamnyi Rubizh",mode:"online-only",players:allPlayers().length,realPlayers:[...clients.values()].filter(p=>p.joined).length,npcPlayers:bots.length,maxPlayers,protocol:1}))});
+const staticRoot=resolve(process.env.STATIC_ROOT||"dist");
+const contentTypes={".html":"text/html; charset=utf-8",".js":"text/javascript; charset=utf-8",".mjs":"text/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json; charset=utf-8",".glb":"model/gltf-binary",".gltf":"model/gltf+json",".bin":"application/octet-stream",".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".webp":"image/webp",".svg":"image/svg+xml",".mp3":"audio/mpeg",".ogg":"audio/ogg",".wav":"audio/wav",".ktx2":"image/ktx2",".wasm":"application/wasm"};
+function healthPayload(){return {game:"Nezlamnyi Rubizh",mode:"online-only",players:allPlayers().length,realPlayers:[...clients.values()].filter(p=>p.joined).length,npcPlayers:bots.length,maxPlayers,protocol:1};}
+const http=createServer((req,res)=>{
+ if(req.method!=="GET"&&req.method!=="HEAD"){res.writeHead(405,{"allow":"GET, HEAD"});res.end();return;}
+ if(req.url==="/health"||req.url==="/health/"){res.writeHead(200,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"});res.end(JSON.stringify(healthPayload()));return;}
+ if(!existsSync(staticRoot)){res.writeHead(503,{"content-type":"text/plain; charset=utf-8"});res.end("Browser client is not built. Run the production build first.");return;}
+ let pathname;
+ try{pathname=decodeURIComponent(new URL(req.url,"http://localhost").pathname);}catch{res.writeHead(400);res.end();return;}
+ const requested=pathname==="/"? "index.html":pathname.replace(/^\\/+/, "");
+ let file=resolve(staticRoot,requested);
+ if(file!==staticRoot&&!file.startsWith(staticRoot+sep)){res.writeHead(403);res.end();return;}
+ if(existsSync(file)&&statSync(file).isDirectory())file=resolve(file,"index.html");
+ if(!existsSync(file)||!statSync(file).isFile())file=resolve(staticRoot,"index.html");
+ if(!file.startsWith(staticRoot+sep)&&file!==resolve(staticRoot,"index.html")){res.writeHead(403);res.end();return;}
+ if(!existsSync(file)){res.writeHead(404);res.end();return;}
+ const ext=extname(file).toLowerCase();
+ res.writeHead(200,{"content-type":contentTypes[ext]||"application/octet-stream","cache-control":ext===".html"?"no-cache":"public, max-age=31536000, immutable","x-content-type-options":"nosniff"});
+ if(req.method==="HEAD"){res.end();return;}
+ createReadStream(file).pipe(res);
+});
 const wss=new WebSocketServer({server:http,maxPayload:32768,perMessageDeflate:false});
 let shuttingDown=false;
 function gracefulShutdown(signal){

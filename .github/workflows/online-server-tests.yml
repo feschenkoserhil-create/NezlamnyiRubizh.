@@ -1,0 +1,36 @@
+name: Online server focused tests
+
+on:
+  push:
+    branches: [browser-3d]
+    paths:
+      - 'BabylonGame/server/**'
+      - 'BabylonGame/package.json'
+      - '.github/workflows/online-server-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nezlamnyi-online-server-tests
+  cancel-in-progress: true
+
+jobs:
+  server-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: BabylonGame
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: BabylonGame/package.json
+      - name: Install server dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run authoritative online server tests
+        run: npm test

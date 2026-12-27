@@ -33,6 +33,8 @@ function makeTiledMaterial(scene, name, maps, repeatU, repeatV, tint) {
 export function applyTerrainMaterials(scene, terrain, roads) {
   const terrainMaterial = makeTiledMaterial(scene, "pbr_ukrainian_terrain", MAPS.terrain, 36, 36, "#a3a18b");
   terrain.material = terrainMaterial;
+  scene.metadata ??= {};
+  scene.metadata.sourceTerrainMaterial = terrainMaterial;
   const roadMaterial = makeTiledMaterial(scene, "pbr_gravel_roads", MAPS.road, 2, 90, "#a09a8b");
   for (const road of roads) road.material = roadMaterial;
   return {terrainMaterial, roadMaterial};

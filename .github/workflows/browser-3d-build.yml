@@ -37,6 +37,12 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Download free licensed game assets
+        run: npm run assets:download
+
+      - name: Verify downloaded asset integrity
+        run: npm run assets:verify
+
       - name: Import the original 3GB source resource library
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -60,8 +66,33 @@ jobs:
             tar -xzf "$archive" -C "/tmp/source-resource-assets/${pack}"
             source_dir="$(find "/tmp/source-resource-assets/${pack}" -type d -path "*/Game/${pack}" -print -quit)"
             test -n "$source_dir" || { echo "::error::Could not locate original Game/${pack}"; exit 1; }
-            mkdir -p "public/assets/source-library/${pack}"
-            cp -a "$source_dir/." "public/assets/source-library/${pack}/"
+            case "$pack" in
+              Models) target="public/assets" ;;
+              Textures) target="public/assets/source-library/Textures" ;;
+              Animations) target="public/assets/source-library/Animations" ;;
+              Audio) target="public/assets/source-library/Audio" ;;
+            esac
+            mkdir -p "$target"
+            if [ "$pack" = Models ]; then
+              for model_group in Soldiers Weapons Vehicles Buildings Nature Props; do
+                if [ -d "$source_dir/$model_group" ]; then
+                  case "$model_group" in
+                    Soldiers) runtime_dir="soldiers" ;;
+                    Weapons) runtime_dir="weapons" ;;
+                    Vehicles) runtime_dir="vehicles" ;;
+                    Buildings) runtime_dir="buildings" ;;
+                    Nature) runtime_dir="nature" ;;
+                    Props) runtime_dir="props" ;;
+                  esac
+                  mkdir -p "public/assets/$runtime_dir"
+                  cp -a "$source_dir/$model_group/." "public/assets/$runtime_dir/"
+                fi
+              done
+              mkdir -p public/assets/source-library/Models
+              cp -a "$source_dir/." public/assets/source-library/Models/
+            else
+              cp -a "$source_dir/." "$target/"
+            fi
           done
           echo "Original 3GB library imported from source artifact 18002680603."
           echo "GLB models: $(find public/assets/source-library/Models -type f -iname '*.glb' | wc -l)"
@@ -72,13 +103,8 @@ jobs:
           test "$(find public/assets/source-library/Textures -type f | wc -l)" -gt 0
           test "$(find public/assets/source-library/Animations -type f | wc -l)" -gt 0
           test "$(find public/assets/source-library/Audio -type f | wc -l)" -gt 0
-          du -sh public/assets/source-library
-
-      - name: Download free licensed game assets
-        run: npm run assets:download
-
-      - name: Verify downloaded asset integrity
-        run: npm run assets:verify
+          echo "Runtime model folders refreshed from the original 3GB resource library."
+          du -sh public/assets/source-library public/assets/soldiers public/assets/weapons public/assets/vehicles public/assets/buildings public/assets/nature public/assets/props 2>/dev/null || true
 
       - name: Run authoritative multiplayer server tests
         run: npm test

@@ -367,7 +367,7 @@ jobs:
           	instance.scale = Vector3.ONE * uniform_scale
           	instance.name = path.get_file().get_basename()
           	parent.add_child(instance)
-          GDSCRIP
+          GDSCRIPT
           python3 - "$PROJECT_DIR/scripts/world.gd" <<'PY'
           from pathlib import Path
           import sys

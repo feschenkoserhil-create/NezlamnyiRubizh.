@@ -5,6 +5,8 @@ on:
     branches: [browser-3d]
     paths:
       - '.github/workflows/browser-android-apk.yml'
+      - 'BabylonGame/**'
+      - '.github/workflows/browser-3d-build.yml'
   workflow_dispatch:
 
 permissions:

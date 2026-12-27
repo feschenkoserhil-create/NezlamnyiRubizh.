@@ -78,7 +78,7 @@ async function loadOriginalSourceLibraryAssets(){
    scene.metadata.sourceTerrainMaterial.diffuseTexture=texture;
    if(window.__NR_DEBUG__)window.__NR_DEBUG__.sourceLibraryTexturePath=sourceGroundTexture.path;
   }
-  const sourceGunshot=(manifest.audio||[]).find(item=>/AK47_Take_01\\.wav/i.test(item.name));
+  const sourceGunshot=(manifest.audio||[]).find(item=>/AK47_Take_01\.wav/i.test(item.name));
   if(sourceGunshot){
    const audioCheck=await fetch("/assets/"+sourceGunshot.path,{method:"HEAD"});
    if(audioCheck.ok){

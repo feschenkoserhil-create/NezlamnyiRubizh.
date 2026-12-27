@@ -142,7 +142,7 @@ jobs:
               item for item in all_textures
               if re.search(r"(ground|terrain|grass|soil|dirt|earth|mud|rock|stone|sand)", item["name"], re.I)
               and re.search(r"(albedo|base.?color|diffuse|color)", item["name"], re.I)
-              and re.search(r"\\.(png|jpe?g|webp)$", item["name"], re.I)
+              and re.search(r"\.(png|jpe?g|webp)$", item["name"], re.I)
           ), None)
           if ground_texture is None:
               raise SystemExit("No original ground color texture found for the runtime.")

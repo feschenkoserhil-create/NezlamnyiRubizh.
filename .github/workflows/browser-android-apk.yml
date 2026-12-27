@@ -166,6 +166,10 @@ jobs:
           }
           EOF
           npx cap add android
+          npm install --no-audit --no-fund sharp@0.34.5
+          mkdir -p scripts
+          cp ../BabylonGame/scripts/generate-android-icons.mjs scripts/generate-android-icons.mjs
+          node scripts/generate-android-icons.mjs
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET

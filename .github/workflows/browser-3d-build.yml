@@ -105,6 +105,11 @@ jobs:
               cp -a "$source_dir/." "$target/"
             fi
           done
+          echo "Preserving original full-resolution texture library for the in-game high-quality asset tier."
+          mkdir -p public/assets/source-library/Textures-original
+          cp -a public/assets/source-library/Textures/. public/assets/source-library/Textures-original/
+          echo "Original texture library size:"
+          du -sh public/assets/source-library/Textures-original
           echo "Removing duplicate 3GB archives and temporary extracted texture copies before conversion."
           rm -rf /tmp/source-resource-zip /tmp/source-resource-unpacked /tmp/source-resource-inner /tmp/source-resource-assets/Textures
           df -h .
@@ -143,6 +148,7 @@ jobs:
                   for item in sorted(base.rglob("*")) if item.is_file()
               ]
           all_textures = files("Textures")
+          original_textures = files("Textures-original")
           ground_texture = next((
               item for item in all_textures
               if re.search(r"(ground|terrain|grass|soil|dirt|earth|mud|rock|stone|sand)", item["name"], re.I)
@@ -158,11 +164,13 @@ jobs:
               "artifact_id": "18002680603",
               "models": models,
               "textures": all_textures,
+              "originalTextures": original_textures,
               "groundTexture": ground_texture["path"],
               "animations": files("Animations"),
               "audio": files("Audio"),
           }
-          print("All original source textures retained:", len(all_textures), "files; ground:", ground_texture["name"], ground_texture["bytes"], "bytes.")
+          print("Mobile-optimized texture maps:", len(all_textures), "files.")
+          print("Full-resolution original texture maps retained:", len(original_textures), "files; bytes:", sum(item["bytes"] for item in original_textures))
           output = public / "source-library" / "source-manifest.json"
           output.parent.mkdir(parents=True, exist_ok=True)
           output.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -171,20 +179,23 @@ jobs:
           print("Original source models by category:", {category: sum(1 for item in models if item["category"] == category) for category in sorted({item["category"] for item in models})})
           print("Original animation candidates:", [item["name"] for item in manifest["animations"][:20]])
           print("Original audio candidates:", [item["name"] for item in manifest["audio"][:30]])
-          if not models or not manifest["textures"] or not manifest["animations"] or not manifest["audio"]:
+          if not models or not manifest["textures"] or not manifest["originalTextures"] or not manifest["animations"] or not manifest["audio"]:
               raise SystemExit("Original 3GB source manifest is incomplete")
           PY
           echo "Original 3GB library imported from source artifact 18002680603."
           echo "GLB models: $(find public/assets/soldiers public/assets/weapons public/assets/vehicles public/assets/buildings public/assets/nature public/assets/props -type f -iname '*.glb' 2>/dev/null | wc -l)"
           echo "Texture files: $(find public/assets/source-library/Textures -type f | wc -l)"
+          echo "Original full-resolution texture files: $(find public/assets/source-library/Textures-original -type f | wc -l)"
           echo "Animation files: $(find public/assets/source-library/Animations -type f | wc -l)"
           echo "Audio files: $(find public/assets/source-library/Audio -type f | wc -l)"
           test "$(find public/assets/soldiers public/assets/weapons public/assets/vehicles public/assets/buildings public/assets/nature public/assets/props -type f -iname '*.glb' 2>/dev/null | wc -l)" -gt 0
           test "$(find public/assets/source-library/Textures -type f | wc -l)" -gt 0
+          test "$(find public/assets/source-library/Textures-original -type f | wc -l)" -gt 0
           test "$(find public/assets/source-library/Animations -type f | wc -l)" -gt 0
           test "$(find public/assets/source-library/Audio -type f | wc -l)" -gt 0
           echo "Runtime model folders refreshed from the original 3GB resource library."
           du -sh public/assets/source-library public/assets/soldiers public/assets/weapons public/assets/vehicles public/assets/buildings public/assets/nature public/assets/props 2>/dev/null || true
+          du -sh public/assets/source-library/Textures-original 2>/dev/null || true
 
       - name: Run authoritative multiplayer server tests
         run: npm test

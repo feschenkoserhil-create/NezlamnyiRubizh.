@@ -1,0 +1,312 @@
+name: Browser 3D Android APK
+
+on:
+  push:
+    branches: [fictional-map-backup]
+    paths:
+      - '.github/workflows/browser-android-apk.yml'
+      - 'BabylonGame/**'
+      - '.github/workflows/browser-3d-build.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: nezlamnyi-browser-android-apk-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    name: Package verified 3GB browser game as Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout browser game revision
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Android platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -x "$SDKMANAGER" || { echo "Android sdkmanager not found"; exit 1; }
+          "$SDKMANAGER" --licenses < <(yes)
+          "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Wait for the matching verified browser package
+        id: browser_run
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_BEFORE: ${{ github.event.before }}
+          CURRENT_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          EXPECTED_SHA="$(git log -1 --format=%H HEAD -- BabylonGame .github/workflows/browser-3d-build.yml)"
+          test -n "$EXPECTED_SHA" || { echo "::error::Cannot identify browser game source revision."; exit 1; }
+          echo "Waiting for browser build commit $EXPECTED_SHA"
+          for attempt in $(seq 1 120); do
+            curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs?branch=browser-3d&per_page=100" -o /tmp/runs.json
+            MATCH="$(python3 - "$EXPECTED_SHA" /tmp/runs.json <<'PY'
+          import json, subprocess, sys
+          expected = sys.argv[1]
+          runs = json.load(open(sys.argv[2], encoding="utf-8")).get("workflow_runs", [])
+          candidates = [
+              r for r in runs
+              if r.get("name") == "Browser 3D build and verification"
+              and r.get("status") == "completed"
+              and r.get("conclusion") == "success"
+          ]
+          candidates.sort(key=lambda r: r.get("created_at", ""), reverse=True)
+          allowed_test_only = {"BabylonGame/server/server.test.js"}
+          for r in candidates:
+              sha = r.get("head_sha", "")
+              if not sha:
+                  continue
+              if subprocess.run(["git", "merge-base", "--is-ancestor", sha, expected],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+                  continue
+              changed = subprocess.check_output(
+                  ["git", "diff", "--name-only", f"{sha}..{expected}"],
+                  text=True
+              ).splitlines()
+              if set(changed).issubset(allowed_test_only):
+                  print(f"{r['id']}|completed|success")
+                  break
+          PY
+          )"
+            if [ -n "$MATCH" ]; then
+              IFS='|' read -r RUN_ID RUN_STATUS RUN_CONCLUSION <<< "$MATCH"
+              echo "Browser run $RUN_ID: $RUN_STATUS / $RUN_CONCLUSION"
+              if [ "$RUN_STATUS" = "completed" ]; then
+                test "$RUN_CONCLUSION" = "success" || { echo "::error::Browser build failed: $RUN_CONCLUSION"; exit 1; }
+                echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+            sleep 60
+          done
+          echo "::error::Timed out waiting for the verified browser package."
+          exit 1
+
+      - name: Download exact verified browser package
+        uses: actions/download-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Browser-ONE-PACKAGE
+          run-id: ${{ steps.browser_run.outputs.run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: browser-package
+
+      - name: Extract browser game and verify all original source assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE_ZIP="browser-package/NezlamnyiRubizh-Browser-ONE-PACKAGE.zip"
+          test -s "$PACKAGE_ZIP"
+          unzip -tq "$PACKAGE_ZIP"
+          mkdir -p extracted
+          unzip -q "$PACKAGE_ZIP" -d extracted
+          WEB_ROOT="extracted/browser-one-package/dist"
+          test -s "$WEB_ROOT/index.html"
+          python3 - "$WEB_ROOT" <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import json, sys
+          root = Path(sys.argv[1])
+          manifest_path = root / "assets/source-library/source-manifest.json"
+          if not manifest_path.is_file():
+              raise SystemExit("Original 3GB source manifest missing")
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          counts = {k: len(manifest.get(k, [])) for k in ("models", "textures", "animations", "audio")}
+          missing = []
+          for key in counts:
+              for item in manifest.get(key, []):
+                  p = root / "assets" / item["path"]
+                  if not p.is_file() or p.stat().st_size != item["bytes"]:
+                      missing.append(str(p))
+          print("Source assets verified:", counts)
+          if not all(counts.values()) or missing:
+              raise SystemExit("Missing or changed source assets: " + ", ".join(missing[:10]))
+          PY
+          mkdir -p mobile
+          cp -a "$WEB_ROOT" mobile/dist
+          DIST_BYTES="$(du -sb mobile/dist | cut -f1)"
+          echo "Android WebView payload: ${DIST_BYTES} bytes"
+          if [ "$DIST_BYTES" -lt 3000000000 ]; then
+            echo "::error::Android payload is below 3,000,000,000 bytes. Refusing to build a reduced APK."
+            exit 1
+          fi
+          du -sh mobile/dist
+
+      - name: Create Android WebView application
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm init -y
+          npm install --no-audit --no-fund @capacitor/core@6.2.0 @capacitor/cli@6.2.0 @capacitor/android@6.2.0
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.nezlamnyi.rubizh",
+            "appName": "Незламний рубіж",
+            "webDir": "dist",
+            "android": {"allowMixedContent": false},
+            "server": {"androidScheme": "https"}
+          }
+          EOF
+          npx cap add android
+          npm install --no-audit --no-fund sharp@0.34.5
+          mkdir -p scripts
+          cp ../BabylonGame/scripts/generate-android-icons.mjs scripts/generate-android-icons.mjs
+          node scripts/generate-android-icons.mjs
+          node --input-type=module - <<'JS'
+          import sharp from "sharp";
+          import {readFile} from "node:fs/promises";
+          const root="android/app/src/main/res";
+          const expected={mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192};
+          for(const [density,size] of Object.entries(expected)){
+            for(const name of ["ic_launcher.png","ic_launcher_round.png"]){
+              const file=`${root}/mipmap-${density}/${name}`;
+              const meta=await sharp(file).metadata();
+              if(meta.width!==size||meta.height!==size)throw new Error(`Invalid launcher icon ${file}: ${meta.width}x${meta.height}`);
+            }
+          }
+          const adaptive=await readFile(`${root}/mipmap-anydpi-v26/ic_launcher.xml`,"utf8");
+          if(!adaptive.includes("nr_launcher_background")||!adaptive.includes("ic_launcher_foreground"))throw new Error("Adaptive launcher icon is not configured.");
+          console.log("PASS: approved artwork generated for all five Android densities and adaptive launcher icons.");
+          JS
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(p)
+          root = tree.getroot()
+          a = "{http://schemas.android.com/apk/res/android}"
+          existing = {node.get(a + "name") for node in root.findall("uses-permission")}
+          for name in ("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"):
+              if name not in existing:
+                  ET.SubElement(root, "uses-permission", {a + "name": name})
+          app = root.find("application")
+          if app is None:
+              raise SystemExit("Android application element missing")
+          app.set(a + "hardwareAccelerated", "true")
+          app.set(a + "largeHeap", "true")
+          activity = next((node for node in app.findall("activity") if node.get(a + "name", "").endswith("MainActivity")), None)
+          if activity is None:
+              raise SystemExit("Capacitor MainActivity missing")
+          activity.set(a + "screenOrientation", "landscape")
+          tree.write(p, encoding="utf-8", xml_declaration=True)
+          # Force the actual Android launcher label; do not rely only on Capacitor's
+          # generated defaults, which can vary between plugin versions.
+          strings_path = Path("android/app/src/main/res/values/strings.xml")
+          strings_tree = ET.parse(strings_path)
+          strings_root = strings_tree.getroot()
+          app_name = strings_root.find("string[@name='app_name']")
+          if app_name is None:
+              app_name = ET.SubElement(strings_root, "string", {"name": "app_name"})
+          app_name.text = "Незламний рубіж"
+          strings_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
+          verify_tree = ET.parse(p)
+          verify_app = verify_tree.getroot().find("application")
+          if verify_app is None or verify_app.get(a + "label") != "@string/app_name":
+              raise SystemExit("Android launcher manifest label is not wired to app_name")
+          check_tree = ET.parse(strings_path)
+          check_name = check_tree.getroot().find("string[@name='app_name']")
+          if check_name is None or check_name.text != "Незламний рубіж":
+              raise SystemExit("Android launcher label is not exactly Незламний рубіж")
+          print("PASS: launcher label is explicitly set to Незламний рубіж; Android internet, radio microphone, WebGL and landscape settings")
+
+          PY
+          npx cap sync android
+
+      - name: Build and verify APK and every original resource file
+        working-directory: mobile/android
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          APK_BYTES="$(stat -c %s "$APK")"
+          echo "APK size: ${APK_BYTES} bytes"
+          if [ "$APK_BYTES" -lt 3000000000 ]; then
+            echo "::error::APK is below the required 3,000,000,000 bytes. Refusing to publish a reduced or incomplete game."
+            exit 1
+          fi
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
+          AAPT="$ANDROID_HOME/build-tools/34.0.0/aapt"
+          "$AAPT" dump badging "$APK" > /tmp/nezlamnyi-apk-badging.txt
+          grep -F "application-label:'Незламний рубіж'" /tmp/nezlamnyi-apk-badging.txt
+          grep -E "application-icon-[0-9]+:'res/mipmap-" /tmp/nezlamnyi-apk-badging.txt
+          "$AAPT" dump xmltree "$APK" AndroidManifest.xml > /tmp/nezlamnyi-apk-manifest.txt
+          grep -E "android:screenOrientation.*=0x0$" /tmp/nezlamnyi-apk-manifest.txt
+          python3 - "$APK" <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import json, sys
+          apk = Path(sys.argv[1])
+          with ZipFile(apk) as z:
+              names = set(z.namelist())
+              mp = "assets/public/assets/source-library/source-manifest.json"
+              if mp not in names:
+                  raise SystemExit("APK lacks the original 3GB source manifest")
+              manifest = json.loads(z.read(mp))
+              checked, missing, source_bytes = 0, [], 0
+              for key in ("models", "textures", "animations", "audio"):
+                  for item in manifest.get(key, []):
+                      name = "assets/public/assets/" + item["path"]
+                      info = z.getinfo(name) if name in names else None
+                      if info is None or info.file_size != item["bytes"]:
+                          missing.append(name)
+                      else:
+                          source_bytes += info.file_size
+                      checked += 1
+              print("APK source resource entries checked:", checked)
+              print("APK source payload bytes:", source_bytes)
+              print("APK source counts:", {k: len(manifest.get(k, [])) for k in ("models", "textures", "animations", "audio")})
+              if not all(manifest.get(k) for k in ("models", "textures", "animations", "audio")):
+                  raise SystemExit("APK source manifest has an empty required resource category")
+              if source_bytes < 3000000000:
+                  raise SystemExit(f"Verified source payload is below 3,000,000,000 bytes: {source_bytes}")
+              if missing:
+                  raise SystemExit("APK missing source resources: " + ", ".join(missing[:10]))
+          print("APK bytes:", apk.stat().st_size)
+          PY
+          mkdir -p ../../release
+          cp "$APK" ../../release/NezlamnyiRubizh-Browser3D-Android.apk
+          sha256sum ../../release/NezlamnyiRubizh-Browser3D-Android.apk
+          ls -lh ../../release/NezlamnyiRubizh-Browser3D-Android.apk
+
+      - name: Upload installable Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Browser3D-Android-APK
+          path: release/NezlamnyiRubizh-Browser3D-Android.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Report artifact download location
+        shell: bash
+        run: |
+          echo "APK is published as a GitHub Actions artifact."
+          echo "GitHub Releases has a 2 GiB per-file limit and cannot host this 3+ GB APK as one asset."
+          echo "Download the artifact from this workflow run and extract the APK from the ZIP."

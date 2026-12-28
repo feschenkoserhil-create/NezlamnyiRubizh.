@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - browser-3d
+      - fictional-map-backup
     paths:
       - 'BabylonGame/**'
       - '.github/workflows/browser-3d-build.yml'

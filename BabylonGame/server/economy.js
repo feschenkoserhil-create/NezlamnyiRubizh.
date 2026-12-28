@@ -17,3 +17,16 @@ export function completeSectorCapture(sector,faction,players){
   }
   return rewarded;
 }
+
+export function consumeSupply(player,item,now=Date.now()){
+  const catalog={
+    cigarettes:{field:"cigarettes",durationMs:20000,buff:"aimFocusUntil",label:"Фокус"},
+    energyDrink:{field:"energyDrinks",durationMs:30000,buff:"energyBoostUntil",label:"Енергетичний ривок"}
+  };
+  const entry=catalog[item];
+  if(!player||!entry||!player.alive||!player.joined)return {ok:false,reason:"Предмет недоступний."};
+  if(!Number.isInteger(player[entry.field])||player[entry.field]<=0)return {ok:false,reason:"Цього предмета немає в запасі."};
+  player[entry.field]--;
+  player[entry.buff]=Math.max(now,Number(player[entry.buff])||0)+entry.durationMs;
+  return {ok:true,buff:entry.buff,expiresAt:player[entry.buff],label:entry.label};
+}

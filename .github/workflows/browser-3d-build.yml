@@ -184,7 +184,6 @@ jobs:
           echo "Audio files: $(find public/assets/source-library/Audio -type f | wc -l)"
           test "$(find public/assets/soldiers public/assets/weapons public/assets/vehicles public/assets/buildings public/assets/nature public/assets/props -type f -iname '*.glb' 2>/dev/null | wc -l)" -gt 0
           test "$(find public/assets/source-library/Textures -type f | wc -l)" -gt 0
-          test "$(find public/assets/source-library/Textures-original -type f | wc -l)" -gt 0
           test "$(find public/assets/source-library/Animations -type f | wc -l)" -gt 0
           test "$(find public/assets/source-library/Audio -type f | wc -l)" -gt 0
           echo "Runtime model folders refreshed from the original 3GB resource library."

@@ -14,7 +14,12 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:720}});
  const errors=[],consoleErrors=[],failedRequests=[];page.on("pageerror",e=>errors.push(e.message));page.on("console",m=>{if(m.type()==="error")consoleErrors.push(m.text())});page.on("requestfailed",r=>failedRequests.push({url:r.url(),error:r.failure()?.errorText}));
  await page.goto(webUrl,{waitUntil:"networkidle"});
- await page.locator("#server").fill(`ws://127.0.0.1:${gamePort}`);
+ // The room lobby intentionally hides manual server entry. Configure the local test endpoint
+ // through the DOM, then exercise the same room-refresh and join controls a player uses.
+ await page.locator("#server").evaluate((el,value)=>{el.value=value;el.dispatchEvent(new Event("change",{bubbles:true}));},`ws://127.0.0.1:${gamePort}`);
+ await page.locator("#refreshRooms").click();
+ await page.locator(".room-card[data-room='frontline']").waitFor({state:"visible",timeout:10000});
+ await page.locator(".room-card[data-room='frontline']").click();
  await page.locator("#connect").click();
  try{await page.waitForFunction(()=>window.__NR_DEBUG__?.sceneReady===true&&window.__NR_DEBUG__.meshCount>500,null,{timeout:30000});}catch(error){const diagnostics=await page.evaluate(()=>({url:location.href,ready:document.readyState,debug:window.__NR_DEBUG__||null,notice:document.querySelector("#notice")?.textContent,net:document.querySelector("#net")?.textContent,canvas:{width:document.querySelector("#world")?.width,height:document.querySelector("#world")?.height},webgl:!!document.querySelector("#world")?.getContext("webgl2")})).catch(e=>({evaluateError:e.message}));throw new Error("3D bootstrap timeout: "+JSON.stringify({diagnostics,errors,consoleErrors,failedRequests:failedRequests.slice(-20),cause:error.message}));}
  await page.waitForFunction(()=>window.__NR_DEBUG__?.activePlayers===1,null,{timeout:10000});

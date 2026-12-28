@@ -2,7 +2,7 @@ name: Browser 3D Android APK
 
 on:
   push:
-    branches: [browser-3d]
+    branches: [browser-3d, fictional-map-backup]
     paths:
       - '.github/workflows/browser-android-apk.yml'
       - 'BabylonGame/**'
@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: nezlamnyi-browser-android-apk
+  group: nezlamnyi-browser-android-apk-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:

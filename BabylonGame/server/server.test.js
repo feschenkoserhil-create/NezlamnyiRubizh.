@@ -182,14 +182,14 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   assert.equal(lobby.rooms.length,1);
   assert.equal(lobby.rooms[0].id,"frontline");
   assert.equal(lobby.rooms[0].players,3);
-  assert.equal(lobby.rooms[0].capacity,100);
+  assert.equal(lobby.rooms[0].capacity,70);
   assert.deepEqual(lobby.rooms[0].factions,{zsu:2,occupier:1});
   const health=await fetch(base+"/health").then(r=>r.json());
   assert.equal(health.mode,"online-only");
   assert.equal(health.players,3);
   assert.equal(health.realPlayers,3);
   assert.equal(health.npcPlayers,0);
-  assert.equal(health.maxPlayers,100);
+  assert.equal(health.maxPlayers,70);
   const missing=await fetch(base+"/not-a-route");
   assert.equal(missing.status,404);
 

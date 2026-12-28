@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nezlamnyi-browser-3d
+  group: nezlamnyi-browser-3d-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:

@@ -105,7 +105,15 @@ jobs:
               cp -a "$source_dir/." "$target/"
             fi
           done
-          echo "Removing temporary source archives and duplicate extracted texture copies before conversion."
+          echo "Preserving the complete original high-resolution texture library for Android expansion data."
+          texture_archive="$(find /tmp/source-resource-inner -type f -iname '*TexturesPack.tar.gz' -print -quit)"
+          test -s "$texture_archive" || { echo "::error::Original high-resolution texture archive is missing."; exit 1; }
+          texture_bytes="$(stat -c %s "$texture_archive")"
+          echo "Original texture archive bytes: $texture_bytes"
+          test "$texture_bytes" -ge 2900000000 || { echo "::error::Original texture archive is smaller than the expected 2.9 GB."; exit 1; }
+          cp "$texture_archive" public/assets/source-library/original-textures-pack.tar.gz
+          sha256sum public/assets/source-library/original-textures-pack.tar.gz
+          echo "Removing temporary source archives and duplicate extracted texture copies after preserving the original pack."
           rm -rf /tmp/source-resource-zip /tmp/source-resource-unpacked /tmp/source-resource-inner /tmp/source-resource-assets/Textures
           df -h .
           echo "Converting the runtime texture library to mobile-ready WebP; original archives are not duplicated into the APK."
@@ -264,3 +272,4 @@ jobs:
           path: release/NezlamnyiRubizh-Browser-ONE-PACKAGE.zip
           if-no-files-found: error
           retention-days: 90
+          compression-level: 0

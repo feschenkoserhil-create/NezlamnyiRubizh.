@@ -25,7 +25,7 @@ async function worker(){
    if(path.resolve(output)===path.resolve(file)){after+=original.size;kept++;continue;}
    const name=path.basename(file);
    const dataMap=/(normal|normalgl|nor_gl|rough|metallic|metal|height|displacement|ambient.?occlusion|_ao\b)/i.test(name);
-   const pipeline=sharp(file,{limitInputPixels:false,sequentialRead:true}).rotate().resize({width:4096,height:4096,fit:"inside",withoutEnlargement:true});
+   const pipeline=sharp(file,{limitInputPixels:false,sequentialRead:true}).rotate().resize({width:2048,height:2048,fit:"inside",withoutEnlargement:true});
    await pipeline.webp({quality:dataMap?94:89,effort:5,smartSubsample:true,alphaQuality:100}).toFile(output);
    const result=await stat(output);
    if(result.size<1024)throw new Error("converted image unexpectedly small");

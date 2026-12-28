@@ -3,3 +3,5 @@
 #radio.active{background:#8d2f2f;border-color:#ff9b83;color:#fff;box-shadow:0 0 0 2px #ff9b8355}
 
 #storePanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,330px);padding:14px;display:none;gap:9px;pointer-events:auto;background:#101811f2;border:1px solid #a9b59a;border-radius:10px;box-shadow:0 8px 32px #000b;text-align:center}#storePanel b{font-size:14px;letter-spacing:.08em}#storePanel span{font-size:12px;color:#d5dec9}#storePanel button{width:100%}#store{background:#735b2d;border-color:#e4ca80}
+
+#storePanel{max-height:82vh;overflow-y:auto;overscroll-behavior:contain}#storeBuffs{padding:5px;border:1px solid #65735b;border-radius:6px}

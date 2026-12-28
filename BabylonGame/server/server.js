@@ -3,7 +3,7 @@ import {WebSocketServer} from "ws";
 import {randomUUID} from "node:crypto";
 import {createReadStream,existsSync,statSync} from "node:fs";
 import {extname,resolve,sep} from "node:path";
-const port=Number(process.env.PORT||7777),maxPlayers=100,BOT_WAIT_SECONDS=Math.max(1,Number(process.env.BOT_WAIT_SECONDS||60)),JOIN_TIMEOUT_MS=Math.max(100,Number(process.env.JOIN_TIMEOUT_MS||10000)),clients=new Map(),bots=[];let botCounter=0,waitingClock=0;
+const port=Number(process.env.PORT||7777),maxPlayers=70,BOT_WAIT_SECONDS=Math.max(1,Number(process.env.BOT_WAIT_SECONDS||60)),JOIN_TIMEOUT_MS=Math.max(100,Number(process.env.JOIN_TIMEOUT_MS||10000)),clients=new Map(),bots=[];let botCounter=0,waitingClock=0;
 function allPlayers(){return [...clients.values()].filter(p=>p.joined).concat(bots);}
 function findNearbyClearPosition(x,z,excludeId=null,excludeVehicleId=null){
  const active=allPlayers().filter(p=>p.alive&&p.id!==excludeId);

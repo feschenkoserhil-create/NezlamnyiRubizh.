@@ -2,7 +2,7 @@ name: Online server focused tests
 
 on:
   push:
-    branches: [browser-3d]
+    branches: [browser-3d, browser-3d-gameplay-next]
     paths:
       - 'BabylonGame/server/**'
       - 'BabylonGame/package.json'

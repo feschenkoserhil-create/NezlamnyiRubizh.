@@ -125,6 +125,15 @@ jobs:
           unzip -q "$PACKAGE_ZIP" -d extracted
           WEB_ROOT="extracted/browser-one-package/dist"
           test -s "$WEB_ROOT/index.html"
+          ORIGINAL_TEXTURES="$WEB_ROOT/assets/source-library/original-textures-pack.tar.gz"
+          test -s "$ORIGINAL_TEXTURES" || { echo "::error::Full original 2.9GB texture pack is missing from browser package."; exit 1; }
+          ORIGINAL_TEXTURE_BYTES="$(stat -c %s "$ORIGINAL_TEXTURES")"
+          echo "Original high-resolution texture pack: $ORIGINAL_TEXTURE_BYTES bytes"
+          test "$ORIGINAL_TEXTURE_BYTES" -ge 2900000000 || { echo "::error::Original texture pack is below 2.9 GB."; exit 1; }
+          mkdir -p release
+          cp "$ORIGINAL_TEXTURES" release/main.1.com.nezlamnyi.rubizh.obb
+          cmp "$ORIGINAL_TEXTURES" release/main.1.com.nezlamnyi.rubizh.obb
+          echo "Original high-resolution texture expansion file preserved and byte-for-byte verified."
           python3 - "$WEB_ROOT" <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
@@ -147,7 +156,11 @@ jobs:
           PY
           mkdir -p mobile
           cp -a "$WEB_ROOT" mobile/dist
+          rm -f mobile/dist/assets/source-library/original-textures-pack.tar.gz
           DIST_BYTES="$(du -sb mobile/dist | cut -f1)"
+          OBB_BYTES="$(stat -c %s release/main.1.com.nezlamnyi.rubizh.obb)"
+          test "$OBB_BYTES" -ge 2900000000
+          echo "Full original texture library will ship as Android expansion data (OBB): ${OBB_BYTES} bytes."
           echo "Android WebView payload: ${DIST_BYTES} bytes"
           test "$DIST_BYTES" -gt 0
           echo "Android payload size is informational; source manifest and every referenced asset are verified above."
@@ -292,13 +305,36 @@ jobs:
           sha256sum ../../release/NezlamnyiRubizh-Browser3D-Android.apk
           ls -lh ../../release/NezlamnyiRubizh-Browser3D-Android.apk
 
-      - name: Upload installable Android APK
+      - name: Verify full Android expansion data and write install instructions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s release/NezlamnyiRubizh-Browser3D-Android.apk
+          test -s release/main.1.com.nezlamnyi.rubizh.obb
+          OBB_BYTES="$(stat -c %s release/main.1.com.nezlamnyi.rubizh.obb)"
+          test "$OBB_BYTES" -ge 2900000000
+          sha256sum release/NezlamnyiRubizh-Browser3D-Android.apk release/main.1.com.nezlamnyi.rubizh.obb
+          cat > release/INSTALL.txt <<'EOF'
+          НЕЗЛАМНИЙ РУБІЖ — ВСТАНОВЛЕННЯ ПОВНОГО ПАКЕТА
+
+          1. Встановіть NezlamnyiRubizh-Browser3D-Android.apk.
+          2. Створіть на телефоні папку Android/obb/com.nezlamnyi.rubizh/
+          3. Скопіюйте main.1.com.nezlamnyi.rubizh.obb у цю папку.
+          4. Запустіть гру.
+
+          OBB містить оригінальну високороздільну бібліотеку текстур (~2.94 ГБ).
+          APK містить оптимізовані мобільні ресурси, інтерфейс і клієнт гри.
+          EOF
+          echo "Verified complete Android delivery: APK + original 2.9GB OBB expansion data."
+
+      - name: Upload installable Android game package
         uses: actions/upload-artifact@v4
         with:
-          name: NezlamnyiRubizh-Browser3D-Android-APK
-          path: release/NezlamnyiRubizh-Browser3D-Android.apk
+          name: NezlamnyiRubizh-Android-Full-Game
+          path: release/
           if-no-files-found: error
           retention-days: 90
+          compression-level: 0
 
       - name: Report artifact download location
         shell: bash

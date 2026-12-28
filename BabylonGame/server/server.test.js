@@ -178,6 +178,12 @@ test("online-only server handshake, factions and health endpoint",async t=>{
   await new Promise(resolve=>setTimeout(resolve,80));
   red.ws.off("message",crossFactionHandler);
   assert.equal(crossFactionSignal,false);
+  const lobby=await fetch(base+"/rooms").then(r=>r.json());
+  assert.equal(lobby.rooms.length,1);
+  assert.equal(lobby.rooms[0].id,"frontline");
+  assert.equal(lobby.rooms[0].players,3);
+  assert.equal(lobby.rooms[0].capacity,100);
+  assert.deepEqual(lobby.rooms[0].factions,{zsu:2,occupier:1});
   const health=await fetch(base+"/health").then(r=>r.json());
   assert.equal(health.mode,"online-only");
   assert.equal(health.players,3);

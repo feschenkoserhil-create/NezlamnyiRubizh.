@@ -170,6 +170,22 @@ jobs:
           mkdir -p scripts
           cp ../BabylonGame/scripts/generate-android-icons.mjs scripts/generate-android-icons.mjs
           node scripts/generate-android-icons.mjs
+          node --input-type=module - <<'JS'
+          import sharp from "sharp";
+          import {readFile} from "node:fs/promises";
+          const root="android/app/src/main/res";
+          const expected={mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192};
+          for(const [density,size] of Object.entries(expected)){
+            for(const name of ["ic_launcher.png","ic_launcher_round.png"]){
+              const file=`${root}/mipmap-${density}/${name}`;
+              const meta=await sharp(file).metadata();
+              if(meta.width!==size||meta.height!==size)throw new Error(`Invalid launcher icon ${file}: ${meta.width}x${meta.height}`);
+            }
+          }
+          const adaptive=await readFile(`${root}/mipmap-anydpi-v26/ic_launcher.xml`,"utf8");
+          if(!adaptive.includes("nr_launcher_background")||!adaptive.includes("ic_launcher_foreground"))throw new Error("Adaptive launcher icon is not configured.");
+          console.log("PASS: approved artwork generated for all five Android densities and adaptive launcher icons.");
+          JS
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET

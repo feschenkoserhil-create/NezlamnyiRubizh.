@@ -239,6 +239,7 @@ function healthPayload(){return {game:"Nezlamnyi Rubizh",mode:"online-only",play
 const http=createServer((req,res)=>{
  if(req.method!=="GET"&&req.method!=="HEAD"){res.writeHead(405,{"allow":"GET, HEAD"});res.end();return;}
  if(req.url==="/health"||req.url==="/health/"){res.writeHead(200,{"content-type":"application/json; charset=utf-8","cache-control":"no-store"});res.end(JSON.stringify(healthPayload()));return;}
+ if(req.url==="/rooms"||req.url==="/rooms/"){const real=[...clients.values()].filter(p=>p.joined);const room={id:"frontline",name:"Український рубіж",map:"Східний фронт",players:real.length,capacity:maxPlayers,phase:match.phase,factions:{zsu:real.filter(p=>p.faction==="zsu").length,occupier:real.filter(p=>p.faction==="occupier").length},status:real.length>=maxPlayers?"full":"open"};res.writeHead(200,{"content-type":"application/json; charset=utf-8","cache-control":"no-store","access-control-allow-origin":"*"});res.end(JSON.stringify({rooms:[room],updatedAt:Date.now()}));return;}
  if(!existsSync(staticRoot)){if(new URL(req.url,"http://localhost").pathname!=="/"){res.writeHead(404);res.end();return;}res.writeHead(503,{"content-type":"text/plain; charset=utf-8"});res.end("Browser client is not built. Run the production build first.");return;}
  let pathname;
  try{pathname=decodeURIComponent(new URL(req.url,"http://localhost").pathname);}catch{res.writeHead(400);res.end();return;}

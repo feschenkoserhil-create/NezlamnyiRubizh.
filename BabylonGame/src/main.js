@@ -85,7 +85,7 @@ async function loadOriginalSourceLibraryAssets(){
   if(window.__NR_DEBUG__)window.__NR_DEBUG__.sourceLibraryAudioAvailable=window.__NR_SOURCE_AUDIO_URLS__.has("ak47_take_01.wav");
   const textureRecords=(manifest.textures||[]).filter(item=>/\.(png|jpe?g|webp)$/i.test(item.name));
   const diffuseRecords=textureRecords.filter(item=>/(albedo|base.?color|diffuse|_color|color\.)/i.test(item.name)&&!/(normal|rough|metal|height|displacement|ao|opacity)/i.test(item.name));
-  const normalizeTextureName=name=>name.replace(/\.(png|jpe?g|webp)$/i,"").replace(/([_-](albedo|base.?color|diffuse|color|normal|normalgl|nor_gl|roughness|rough|metallic|metal|height|displacement|ao|ambientocclusion|opacity|jpg|jpeg|png|tif|tiff|bmp))$/i,"").toLowerCase();
+  const normalizeTextureName=name=>name.replace(/\.(png|jpe?g|webp)$/i,"").replace(/([_-](albedo|base.?color|diffuse|color|normal|normalgl|nor_gl|roughness|rough|metallic|metal|height|displacement|ao|ambientocclusion|opacity|jpg|jpeg|png|tif|tiff|bmp))+$/i,"").toLowerCase();
   const sourceTextureMaterials=[];
   for(const item of diffuseRecords){
    const material=new StandardMaterial("source_texture_"+sourceTextureMaterials.length,scene);

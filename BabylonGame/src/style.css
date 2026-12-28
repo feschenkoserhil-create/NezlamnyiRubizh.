@@ -5,3 +5,33 @@
 #storePanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,330px);padding:14px;display:none;gap:9px;pointer-events:auto;background:#101811f2;border:1px solid #a9b59a;border-radius:10px;box-shadow:0 8px 32px #000b;text-align:center}#storePanel b{font-size:14px;letter-spacing:.08em}#storePanel span{font-size:12px;color:#d5dec9}#storePanel button{width:100%}#store{background:#735b2d;border-color:#e4ca80}
 
 #roomBrowser{display:grid;gap:7px;padding:9px;border:1px solid #65745f;border-radius:7px;background:#17251dcc}.lobby-heading{display:flex;align-items:center;justify-content:space-between;font-size:12px}.lobby-heading button{padding:7px 9px;font-size:9px}.room-card{display:grid;grid-template-columns:1fr auto;gap:5px;padding:9px;border:1px solid #819078;border-radius:7px;background:#263a2c}.room-card.selected{border:2px solid #e3c86b;box-shadow:0 0 0 1px #e3c86b55}.room-title{font-size:12px;font-weight:bold}.room-meta{font-size:10px;color:#d4dfcf;line-height:1.5}.room-count{font-size:12px;font-weight:bold;color:#f0d98a;align-self:center}.room-empty{font-size:11px;color:#d4dfcf;padding:8px}.server-advanced{display:none!important}#join{width:min(92%,420px);max-height:90vh;overflow:auto;top:50%;gap:8px}
+/* Main menu and offline preview */
+#overlay{background:linear-gradient(180deg,#07100bc9 0%,#07100b44 34%,#07100b88 100%)}
+header{top:max(env(safe-area-inset-top,8px),12px);left:clamp(12px,4vw,42px);right:clamp(12px,4vw,42px);padding:12px 16px;border:1px solid #c4d1b044;border-radius:10px;background:#0b1713e8;letter-spacing:.09em;font-size:12px}
+#brandHero{position:absolute;top:13%;left:clamp(16px,7vw,90px);width:min(46vw,520px);pointer-events:none;text-shadow:0 3px 16px #000}
+.brand-kicker{font-size:10px;letter-spacing:.24em;color:#e5ce77;font-weight:800}
+#brandHero h1{font-size:clamp(32px,5.5vw,66px);line-height:.92;letter-spacing:.04em;margin:12px 0;color:#f2f0df}
+#brandHero p{font-size:clamp(12px,1.4vw,16px);color:#d7e0d1;letter-spacing:.04em}
+.brand-flags{display:flex;align-items:center;gap:9px;font-size:10px;letter-spacing:.16em;color:#f0e9d2;font-weight:800}
+.brand-flags i{height:1px;width:25px;background:#d3b95e}
+#join{left:auto;right:clamp(12px,5vw,64px);top:50%;transform:translateY(-50%);width:min(43vw,440px);max-height:82vh;padding:18px;background:linear-gradient(145deg,#17251ff5,#0b120ff5);border:1px solid #a9b99588;border-radius:14px;box-shadow:0 18px 60px #000b;gap:10px}
+.lobby-section-title{font-size:11px;letter-spacing:.2em;color:#e4cf79;font-weight:900;padding-bottom:5px;border-bottom:1px solid #82907855}
+#join label{font-size:11px;letter-spacing:.1em;color:#d8dfd0}
+#factions button{padding:12px;font-size:12px;letter-spacing:.08em}
+#offlineEntry{background:linear-gradient(100deg,#b08b38,#d1b65e);color:#172018;border:1px solid #f1df9c;font-size:12px;letter-spacing:.06em;padding:14px}
+.offline-hint{font-size:10px;line-height:1.45;color:#b9c6b2}
+#roomBrowser{background:#0c1712aa;border-color:#75866a88}
+#connect{background:#315f42;border-color:#9bbd8c;font-size:12px;padding:14px;letter-spacing:.05em}
+#notice{top:auto;bottom:12px;left:clamp(12px,4vw,42px);right:clamp(12px,4vw,42px);text-align:center;background:#0b1713d9;border:1px solid #a9b99544;font-size:11px}
+#net{color:#e7d27d}
+@media(max-width:700px){
+ #brandHero{top:9%;left:18px;width:calc(100% - 36px)}
+ #brandHero h1{font-size:34px;margin:7px 0}
+ #brandHero p{font-size:11px;margin:5px 0}
+ .brand-kicker{font-size:8px}
+ .brand-flags{font-size:8px}
+ #join{left:50%;right:auto;top:55%;transform:translate(-50%,-50%);width:min(92vw,410px);max-height:68vh;padding:12px;gap:7px}
+ #notice{bottom:5px;font-size:9px;padding:6px}
+ header{font-size:10px}
+}
+@media(min-width:701px){#join{top:53%}}

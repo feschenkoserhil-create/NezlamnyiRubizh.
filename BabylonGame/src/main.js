@@ -17,7 +17,7 @@ async function refreshRooms(){
  if(roomRefreshBusy)return;roomRefreshBusy=true;
  const list=$("roomList"),button=$("refreshRooms");button.disabled=true;button.textContent="…";
  try{
-  const base=serverInput.value.trim().replace(/^wss:/i,"https:").replace(/^ws:/i,"http:").replace(/\\/$/,"");
+  const base=serverInput.value.trim().replace(/^wss:/i,"https:").replace(/^ws:/i,"http:").replace(/\/$/,"");
   const response=await fetch(base+"/rooms",{cache:"no-store",headers:{accept:"application/json"}});
   if(!response.ok)throw new Error("HTTP "+response.status);
   const data=await response.json(),rooms=Array.isArray(data.rooms)?data.rooms:[];

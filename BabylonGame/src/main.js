@@ -85,21 +85,30 @@ async function loadOriginalSourceLibraryAssets(){
   if(window.__NR_DEBUG__)window.__NR_DEBUG__.sourceLibraryAudioAvailable=window.__NR_SOURCE_AUDIO_URLS__.has("ak47_take_01.wav");
   const textureRecords=(manifest.textures||[]).filter(item=>/\.(png|jpe?g|webp)$/i.test(item.name));
   const diffuseRecords=textureRecords.filter(item=>/(albedo|base.?color|diffuse|_color|color\.)/i.test(item.name)&&!/(normal|rough|metal|height|displacement|ao|opacity)/i.test(item.name));
-  const normalizeTextureName=name=>name.replace(/\.(png|jpe?g|webp)$/i,"").replace(/([_-](albedo|base.?color|diffuse|color|normal|normalgl|nor_gl|roughness|rough|metallic|metal|height|displacement|ao|ambientocclusion|opacity|jpg|jpeg|png|tif|tiff|bmp))+$/i,"").toLowerCase();
-  const sourceTextureMaterials=[];
-  for(const item of diffuseRecords){
-   const material=new StandardMaterial("source_texture_"+sourceTextureMaterials.length,scene);
+  const normalizeTextureName=name=>name.replace(/\.(png|jpe?g|webp)$/i,"").replace(/([_-](albedo|base.?color|diffuse|color|normal|normalgl|nor_gl|roughness|rough|metallic|metal|height|displacement|ao|ambientocclusion|opacity|jpg|jpeg|png|tif|tiff|bmp|lod\d+|[124]k))+$/i,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+  const sourceTextureMaterials=new Map();
+  const sourceTextureForModel=modelName=>{
+   const modelKey=normalizeTextureName(modelName);
+   if(modelKey.length<6)return null;
+   return diffuseRecords.find(item=>{
+    const key=normalizeTextureName(item.name);
+    return key.length>=6&&(key===modelKey||key.startsWith(modelKey)||modelKey.startsWith(key));
+   })||null;
+  };
+  const sourceMaterialForTexture=item=>{
+   if(sourceTextureMaterials.has(item.path))return sourceTextureMaterials.get(item.path);
+   const material=new StandardMaterial("source_texture_"+sourceTextureMaterials.size,scene);
    const diffuse=new Texture("/assets/"+item.path,scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);
    diffuse.anisotropicFilteringLevel=8;material.diffuseTexture=diffuse;material.specularColor=new Color3(.055,.055,.055);
    const key=normalizeTextureName(item.name);
    const normalRecord=textureRecords.find(candidate=>normalizeTextureName(candidate.name)===key&&/(normal|normalgl|nor_gl)/i.test(candidate.name));
    if(normalRecord){const normal=new Texture("/assets/"+normalRecord.path,scene,false,false,Texture.TRILINEAR_SAMPLINGMODE);normal.anisotropicFilteringLevel=8;material.bumpTexture=normal;}
-   sourceTextureMaterials.push(material);
-  }
+   sourceTextureMaterials.set(item.path,material);return material;
+  };
   const modelEntries=(manifest.models||[]).filter(item=>item.bytes>20000);
   const loaded=[];
   const sourceCityCenters=[[-1300,-240],[-80,-40],[860,-460],[460,-140],[540,260],[820,600],[1140,920],[1380,240],[1640,-200]];
-  let sourceTextureCursor=0,sourceInstances=0;
+  let sourceInstances=0,sourceTextureAssignments=0;
   for(const entry of modelEntries){
    const category=entry.category;
    if(!["buildings","nature","props"].includes(category))continue;
@@ -113,7 +122,12 @@ async function loadOriginalSourceLibraryAssets(){
      if(category==="buildings")mesh.checkCollisions=true;
      const bounds=mesh.getBoundingInfo?.().boundingBox;
      if(bounds)maxExtent=Math.max(maxExtent,bounds.extendSize.x*2,bounds.extendSize.y*2,bounds.extendSize.z*2);
-     if(sourceTextureMaterials.length){mesh.material=sourceTextureMaterials[sourceTextureCursor%sourceTextureMaterials.length];sourceTextureCursor++;}
+     const currentMaterial=mesh.material;
+     const hasOriginalTexture=!!(currentMaterial?.diffuseTexture||currentMaterial?.albedoTexture);
+     if(!hasOriginalTexture){
+      const matchingTexture=sourceTextureForModel(entry.name);
+      if(matchingTexture){mesh.material=sourceMaterialForTexture(matchingTexture);sourceTextureAssignments++;}
+     }
      shadowGenerator?.addShadowCaster(mesh,true);
     }
     const targetSize=category==="buildings"?27:category==="nature"?10:3.5;
@@ -151,7 +165,8 @@ async function loadOriginalSourceLibraryAssets(){
   if(window.__NR_DEBUG__){
    window.__NR_DEBUG__.sourceLibraryAudioFiles=sourceAudioReady;
    window.__NR_DEBUG__.sourceLibraryTextureFiles=textureRecords.length;
-   window.__NR_DEBUG__.sourceLibraryTextureMaterials=sourceTextureMaterials.length;
+   window.__NR_DEBUG__.sourceLibraryTextureMaterials=sourceTextureMaterials.size;
+   window.__NR_DEBUG__.sourceLibraryTextureAssignments=sourceTextureAssignments;
    window.__NR_DEBUG__.sourceLibraryModelFiles=loaded.length;
    window.__NR_DEBUG__.sourceLibraryModelInstances=sourceInstances;
   }

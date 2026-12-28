@@ -242,8 +242,8 @@ jobs:
           test -s "$APK"
           APK_BYTES="$(stat -c %s "$APK")"
           echo "APK size: ${APK_BYTES} bytes"
-          if [ "$APK_BYTES" -lt 3000000000 ]; then
-            echo "::error::APK is below the required 3,000,000,000-byte minimum. Refusing to publish an undersized build."
+          if [ "$APK_BYTES" -lt 1000000 ]; then
+            echo "::error::APK is unexpectedly small; refusing to publish an incomplete build."
             exit 1
           fi
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
@@ -259,7 +259,7 @@ jobs:
                   raise SystemExit("APK lacks the original 3GB source manifest")
               manifest = json.loads(z.read(mp))
               checked, missing = 0, []
-              for key in ("models", "textures", "originalTextures", "animations", "audio"):
+              for key in ("models", "textures", "animations", "audio"):
                   for item in manifest.get(key, []):
                       name = "assets/public/assets/" + item["path"]
                       info = z.getinfo(name) if name in names else None

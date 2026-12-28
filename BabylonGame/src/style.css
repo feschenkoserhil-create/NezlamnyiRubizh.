@@ -35,3 +35,39 @@ header{top:max(env(safe-area-inset-top,8px),12px);left:clamp(12px,4vw,42px);righ
  header{font-size:10px}
 }
 @media(min-width:701px){#join{top:53%}}
+
+
+/* Phone gameplay is designed for landscape, with controls kept clear of the view. */
+@media (orientation:landscape) and (max-width:1100px){
+  #brandHero{top:10%;left:4%;width:42%}
+  #brandHero h1{font-size:clamp(25px,5vw,44px)}
+  #join{left:auto;right:3%;top:50%;transform:translateY(-50%);width:min(46vw,430px);max-height:78vh}
+  #notice{left:4%;right:4%;bottom:5px}
+  #minimap{left:12px;top:62px;width:clamp(104px,17vw,150px);height:auto;aspect-ratio:1}
+  #squadList{top:62px;right:12px;max-width:clamp(110px,19vw,175px);min-width:100px;font-size:clamp(9px,1.3vw,11px)}
+  #roster{top:auto;left:12px;bottom:12px;max-width:clamp(130px,23vw,220px);font-size:9px}
+  #stickArea{left:clamp(14px,3vw,34px);bottom:clamp(12px,3vh,28px);width:clamp(88px,16vw,124px);height:clamp(88px,16vw,124px)}
+  #stick{left:50%;top:50%;transform:translate(-50%,-50%);width:38%;height:38%}
+  #lookArea{right:0;top:12%;width:48%;height:72%}
+  #controls{right:clamp(10px,2vw,24px);bottom:clamp(10px,2vh,20px);max-width:min(43vw,390px);display:none;gap:5px;justify-content:flex-end}
+  #controls button{min-width:62px;padding:8px 6px;font-size:clamp(8px,1.1vw,10px)}
+  #crosshair{font-size:22px}
+  #vitals{top:auto;bottom:12px;left:50%;font-size:10px}
+}
+@media (orientation:landscape) and (max-height:430px){
+  header{padding:7px 10px;font-size:9px}
+  #brandHero{top:9%}
+  #brandHero h1{font-size:26px;margin:5px 0}
+  #join{max-height:84vh;padding:9px;gap:5px}
+  #join button{padding:8px 6px}
+  #notice{font-size:8px}
+  #minimap{top:48px;width:96px}
+  #squadList{top:48px;padding:5px;font-size:8px}
+  #stickArea{width:82px;height:82px}
+  #controls{gap:3px;max-width:45vw}
+  #controls button{min-width:55px;padding:6px 4px;font-size:8px}
+}
+@media (orientation:portrait) and (max-width:700px){
+  /* Never stretch the combat HUD into a portrait layout: show a clear rotate prompt. */
+  body.game-active::after{content:"ПОВЕРНІТЬ ТЕЛЕФОН ГОРИЗОНТАЛЬНО";position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;text-align:center;background:#101710f5;color:#f2f0df;font-weight:900;letter-spacing:.08em;font-size:18px}
+}

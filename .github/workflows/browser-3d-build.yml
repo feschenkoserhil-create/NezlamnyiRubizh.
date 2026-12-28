@@ -105,6 +105,9 @@ jobs:
               cp -a "$source_dir/." "$target/"
             fi
           done
+          echo "Removing duplicate 3GB archives and temporary extracted texture copies before conversion."
+          rm -rf /tmp/source-resource-zip /tmp/source-resource-unpacked /tmp/source-resource-inner /tmp/source-resource-assets/Textures
+          df -h .
           echo "Optimizing every original source texture to mobile-ready WebP while preserving all maps."
           node scripts/optimize-source-textures.mjs
           python3 - <<'PY'

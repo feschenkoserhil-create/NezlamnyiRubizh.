@@ -71,3 +71,10 @@ header{top:max(env(safe-area-inset-top,8px),12px);left:clamp(12px,4vw,42px);righ
   /* Never stretch the combat HUD into a portrait layout: show a clear rotate prompt. */
   body.game-active::after{content:"ПОВЕРНІТЬ ТЕЛЕФОН ГОРИЗОНТАЛЬНО";position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;text-align:center;background:#101710f5;color:#f2f0df;font-weight:900;letter-spacing:.08em;font-size:18px}
 }
+
+/* Two clear entry paths: online multiplayer first, local offline battle second. */
+#modeButtons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#onlineMode{background:linear-gradient(100deg,#315f42,#477a50);border-color:#a7c99a;font-size:11px;letter-spacing:.04em;padding:13px}
+#offlineEntry{background:linear-gradient(100deg,#75602f,#9b7a37);color:#fff8df;border-color:#d8bd70;font-size:11px;letter-spacing:.04em;padding:13px}
+#roomBrowser{max-height:24vh;overflow:auto}
+@media(max-width:700px){#modeButtons{grid-template-columns:1fr 1fr}#roomBrowser{max-height:21vh}}

@@ -34,6 +34,8 @@ function connectAt(targetPort,faction){
 }
 function connect(faction){return connectAt(port,faction)}
 
+test("Android lobby exposes online multiplayer and offline battle, and client source has valid line breaks",async()=>{const {readFile}=await import("node:fs/promises");const root=fileURLToPath(new URL("..",import.meta.url));const html=await readFile(new URL("../index.html",import.meta.url),"utf8");const client=await readFile(new URL("../src/main.js",import.meta.url),"utf8");assert.match(html,/id="onlineMode"[^>]*>ОНЛАЙН · РЕАЛЬНІ ГРАВЦІ/);assert.match(html,/id="offlineEntry"[^>]*>ОФЛАЙН · БІЙ З БОТАМИ/);assert.doesNotMatch(html,/Онлайн додамо окремо пізніше/);assert.doesNotMatch(client,/;\\n\/\/ Prefer landscape/);assert.match(client,/function spawnOfflineBots\(/);assert.match(client,/function fireOfflineWeapon\(/);assert.match(client,/screen\.orientation\?\.lock\?\.\("landscape"\)/);});
+
 test("online-only server handshake, factions and health endpoint",async t=>{
   child=spawn(process.execPath,["server/server.js"],{cwd:fileURLToPath(new URL("..",import.meta.url)),env:{...process.env,PORT:String(port)},stdio:["ignore","pipe","pipe"]});
   child.stdout.on("data",chunk=>{childError+=chunk.toString();});

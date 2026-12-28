@@ -5,7 +5,7 @@ services:
     plan: free
     region: frankfurt
     rootDir: BabylonGame
-    buildCommand: npm install --no-audit --no-fund && npm run assets:download && npm run build
+    buildCommand: npm install --omit=dev --no-audit --no-fund
     startCommand: node server/server.js
     healthCheckPath: /health
     autoDeploy: true
@@ -13,4 +13,8 @@ services:
       - key: NODE_ENV
         value: production
       - key: STATIC_ROOT
-        value: dist
+        value: /tmp/nezlamnyi-rubizh-no-static
+      - key: BOT_WAIT_SECONDS
+        value: "60"
+      - key: JOIN_TIMEOUT_MS
+        value: "10000"

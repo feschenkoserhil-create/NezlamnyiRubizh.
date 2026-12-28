@@ -208,7 +208,26 @@ jobs:
               raise SystemExit("Capacitor MainActivity missing")
           activity.set(a + "screenOrientation", "landscape")
           tree.write(p, encoding="utf-8", xml_declaration=True)
-          print("PASS: Android internet, radio microphone, WebGL and landscape settings")
+          # Force the actual Android launcher label; do not rely only on Capacitor's
+          # generated defaults, which can vary between plugin versions.
+          strings_path = Path("android/app/src/main/res/values/strings.xml")
+          strings_tree = ET.parse(strings_path)
+          strings_root = strings_tree.getroot()
+          app_name = strings_root.find("string[@name='app_name']")
+          if app_name is None:
+              app_name = ET.SubElement(strings_root, "string", {"name": "app_name"})
+          app_name.text = "Незламний рубіж"
+          strings_tree.write(strings_path, encoding="utf-8", xml_declaration=True)
+          verify_tree = ET.parse(p)
+          verify_app = verify_tree.getroot().find("application")
+          if verify_app is None or verify_app.get(a + "label") != "@string/app_name":
+              raise SystemExit("Android launcher manifest label is not wired to app_name")
+          check_tree = ET.parse(strings_path)
+          check_name = check_tree.getroot().find("string[@name='app_name']")
+          if check_name is None or check_name.text != "Незламний рубіж":
+              raise SystemExit("Android launcher label is not exactly Незламний рубіж")
+          print("PASS: launcher label is explicitly set to Незламний рубіж; Android internet, radio microphone, WebGL and landscape settings")
+
           PY
           npx cap sync android
 

@@ -5,6 +5,7 @@ services:
     plan: free
     region: frankfurt
     rootDir: BabylonGame
+    branch: browser-3d
     buildCommand: npm install --omit=dev --no-audit --no-fund
     startCommand: node server/server.js
     healthCheckPath: /health

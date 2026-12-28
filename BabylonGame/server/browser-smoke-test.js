@@ -12,6 +12,7 @@ try{
  await ready(gameUrl+"/health");await ready(webUrl);
  browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-webgl","--ignore-gpu-blocklist"]});
  const page=await browser.newPage({viewport:{width:1280,height:720}});
+ await page.addInitScript(serverUrl=>localStorage.setItem("nr_online_server",serverUrl),`ws://127.0.0.1:${gamePort}`);
  const errors=[],consoleErrors=[],failedRequests=[];page.on("pageerror",e=>errors.push(e.message));page.on("console",m=>{if(m.type()==="error")consoleErrors.push(m.text())});page.on("requestfailed",r=>failedRequests.push({url:r.url(),error:r.failure()?.errorText}));
  await page.goto(webUrl,{waitUntil:"networkidle"});
  // The room lobby intentionally hides manual server entry. Configure the local test endpoint

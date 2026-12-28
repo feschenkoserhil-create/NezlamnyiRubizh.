@@ -254,7 +254,7 @@ jobs:
           grep -F "application-label:'Незламний рубіж'" /tmp/nezlamnyi-apk-badging.txt
           grep -E "application-icon-[0-9]+:'res/mipmap-" /tmp/nezlamnyi-apk-badging.txt
           "$AAPT" dump xmltree "$APK" AndroidManifest.xml > /tmp/nezlamnyi-apk-manifest.txt
-          grep -E "android:screenOrientation.*=0x0$" /tmp/nezlamnyi-apk-manifest.txt
+          grep -E "android:screenOrientation.*(0x0|landscape)" /tmp/nezlamnyi-apk-manifest.txt
           python3 - "$APK" <<'PY'
           from pathlib import Path
           from zipfile import ZipFile

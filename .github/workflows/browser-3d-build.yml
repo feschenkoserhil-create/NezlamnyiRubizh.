@@ -1,0 +1,270 @@
+name: Browser 3D build and verification
+
+on:
+  push:
+    branches:
+      - fictional-map-backup
+    paths:
+      - 'BabylonGame/**'
+      - '.github/workflows/browser-3d-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nezlamnyi-browser-3d-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: BabylonGame
+    steps:
+      - name: Checkout standalone browser branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: BabylonGame/package.json
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Download free licensed game assets
+        run: npm run assets:download
+
+      - name: Verify downloaded asset integrity
+        run: npm run assets:verify
+
+      - name: Import the original 3GB source resource library
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/source-resource-zip /tmp/source-resource-unpacked /tmp/source-resource-assets public/assets/source-library
+          curl -fL --retry 4 --retry-delay 5 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/artifacts/18002680603/zip" \
+            -o /tmp/source-resource-zip/source-resources.zip
+          unzip -tq /tmp/source-resource-zip/source-resources.zip
+          unzip -q /tmp/source-resource-zip/source-resources.zip -d /tmp/source-resource-unpacked
+          echo "Outer GitHub artifact contents:"
+          find /tmp/source-resource-unpacked -maxdepth 3 -type f -printf '%p %s bytes\\n' | head -40
+          inner_zip="$(find /tmp/source-resource-unpacked -type f -iname 'NezlamnyiRubizh-Source-Resources-3GB.zip' -print -quit)"
+          if [ -n "$inner_zip" ]; then
+            echo "Unpacking nested source archive: $inner_zip"
+            mkdir -p /tmp/source-resource-inner
+            unzip -tq "$inner_zip"
+            unzip -q "$inner_zip" -d /tmp/source-resource-inner
+          else
+            echo "No nested source ZIP; using the artifact contents directly."
+            cp -a /tmp/source-resource-unpacked/. /tmp/source-resource-inner/
+          fi
+          echo "Original resource pack files:"
+          find /tmp/source-resource-inner -type f -name '*.tar.gz' -printf '%p %s bytes\\n'
+          for pack in Models Textures Animations Audio; do
+            archive="$(find /tmp/source-resource-inner -type f -iname "*${pack}Pack.tar.gz" -print -quit)"
+            test -n "$archive" || { echo "::error::Missing original ${pack} resource pack"; exit 1; }
+            tar -tzf "$archive" >/dev/null
+            mkdir -p "/tmp/source-resource-assets/${pack}"
+            tar -xzf "$archive" -C "/tmp/source-resource-assets/${pack}"
+            source_dir="$(find "/tmp/source-resource-assets/${pack}" -type d -path "*/Game/${pack}" -print -quit)"
+            test -n "$source_dir" || { echo "::error::Could not locate original Game/${pack}"; exit 1; }
+            case "$pack" in
+              Models) target="public/assets" ;;
+              Textures) target="public/assets/source-library/Textures" ;;
+              Animations) target="public/assets/source-library/Animations" ;;
+              Audio) target="public/assets/source-library/Audio" ;;
+            esac
+            mkdir -p "$target"
+            if [ "$pack" = Models ]; then
+              for model_group in Soldiers Weapons Vehicles Buildings Nature Props; do
+                if [ -d "$source_dir/$model_group" ]; then
+                  case "$model_group" in
+                    Soldiers) runtime_dir="soldiers" ;;
+                    Weapons) runtime_dir="weapons" ;;
+                    Vehicles) runtime_dir="vehicles" ;;
+                    Buildings) runtime_dir="buildings" ;;
+                    Nature) runtime_dir="nature" ;;
+                    Props) runtime_dir="props" ;;
+                  esac
+                  mkdir -p "public/assets/$runtime_dir"
+                  cp -a "$source_dir/$model_group/." "public/assets/$runtime_dir/"
+                fi
+              done
+            else
+              cp -a "$source_dir/." "$target/"
+            fi
+          done
+          echo "Removing temporary source archives and duplicate extracted texture copies before conversion."
+          rm -rf /tmp/source-resource-zip /tmp/source-resource-unpacked /tmp/source-resource-inner /tmp/source-resource-assets/Textures
+          df -h .
+          echo "Converting the runtime texture library to mobile-ready WebP; original archives are not duplicated into the APK."
+          node scripts/optimize-source-textures.mjs
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, re
+          public = Path("public/assets")
+          extracted = Path("/tmp/source-resource-assets/Models")
+          model_root = next(extracted.rglob("Game/Models"))
+          groups = {
+              "Soldiers": "soldiers",
+              "Weapons": "weapons",
+              "Vehicles": "vehicles",
+              "Buildings": "buildings",
+              "Nature": "nature",
+              "Props": "props",
+          }
+          models = []
+          for group, runtime in groups.items():
+              folder = model_root / group
+              if not folder.is_dir():
+                  continue
+              for item in sorted(p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() == ".glb"):
+                  models.append({
+                      "category": runtime,
+                      "name": item.name,
+                      "path": f"{runtime}/{item.relative_to(folder).as_posix()}",
+                      "bytes": item.stat().st_size,
+                  })
+          def files(folder):
+              base = public / "source-library" / folder
+              return [
+                  {"path": item.relative_to(public).as_posix(), "name": item.name, "bytes": item.stat().st_size}
+                  for item in sorted(base.rglob("*")) if item.is_file()
+              ]
+          all_textures = files("Textures")
+          original_textures = []
+          ground_texture = next((
+              item for item in all_textures
+              if re.search(r"(ground|terrain|grass|soil|dirt|earth|mud|rock|stone|sand)", item["name"], re.I)
+              and re.search(r"(albedo|base.?color|diffuse|color)", item["name"], re.I)
+              and re.search(r"\.(png|jpe?g|webp)$", item["name"], re.I)
+          ), None)
+          if ground_texture is None:
+              raise SystemExit("No original ground color texture found for the runtime.")
+          # Keep every original source texture. The client selects appropriate maps
+          # from this catalog and streams them only when the matching world material is needed.
+          manifest = {
+              "source": "NezlamnyiRubizh-Source-Resources-3GB",
+              "artifact_id": "18002680603",
+              "models": models,
+              "textures": all_textures,
+              "originalTextures": original_textures,
+              "groundTexture": ground_texture["path"],
+              "animations": files("Animations"),
+              "audio": files("Audio"),
+          }
+          print("Mobile-optimized texture maps:", len(all_textures), "files.")
+          print("Duplicate full-resolution texture copies:", 0, "(avoids doubling the mobile package)")
+          output = public / "source-library" / "source-manifest.json"
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+          print("Original source manifest:", len(models), "models,", len(manifest["textures"]), "textures,", len(manifest["animations"]), "animations,", len(manifest["audio"]), "audio files")
+          print("Original texture candidates:", [item["name"] for item in manifest["textures"][:40]])
+          print("Original source models by category:", {category: sum(1 for item in models if item["category"] == category) for category in sorted({item["category"] for item in models})})
+          print("Original animation candidates:", [item["name"] for item in manifest["animations"][:20]])
+          print("Original audio candidates:", [item["name"] for item in manifest["audio"][:30]])
+          if not models or not manifest["textures"] or not manifest["animations"] or not manifest["audio"]:
+              raise SystemExit("Original 3GB source manifest is incomplete")
+          PY
+          echo "Original 3GB library imported from source artifact 18002680603."
+          echo "GLB models: $(find public/assets/soldiers public/assets/weapons public/assets/vehicles public/assets/buildings public/assets/nature public/assets/props -type f -iname '*.glb' 2>/dev/null | wc -l)"
+          echo "Texture files: $(find public/assets/source-library/Textures -type f | wc -l)"
+          echo "Animation files: $(find public/assets/source-library/Animations -type f | wc -l)"
+          echo "Audio files: $(find public/assets/source-library/Audio -type f | wc -l)"
+          test "$(find public/assets/soldiers public/assets/weapons public/assets/vehicles public/assets/buildings public/assets/nature public/assets/props -type f -iname '*.glb' 2>/dev/null | wc -l)" -gt 0
+          test "$(find public/assets/source-library/Textures -type f | wc -l)" -gt 0
+          test "$(find public/assets/source-library/Animations -type f | wc -l)" -gt 0
+          test "$(find public/assets/source-library/Audio -type f | wc -l)" -gt 0
+          echo "Runtime model folders refreshed from the original 3GB resource library."
+          du -sh public/assets/source-library public/assets/soldiers public/assets/weapons public/assets/vehicles public/assets/buildings public/assets/nature public/assets/props 2>/dev/null || true
+
+      - name: Run authoritative multiplayer server tests
+        run: npm test
+
+      - name: Stress test 100 concurrent simulated clients
+        run: npm run test:load
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Verify real 3D browser scene and multiplayer join
+        run: npm run test:browser
+
+      - name: Build optimized browser client
+        run: npm run build
+
+      - name: Verify built browser files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          test -d dist/assets
+          test "$(find dist -type f -size +0c | wc -l)" -gt 0
+          DIST_BYTES="$(du -sb dist | cut -f1)"
+          echo "Verified browser game payload: ${DIST_BYTES} bytes"
+          if [ "$DIST_BYTES" -lt 3000000000 ]; then
+            echo "::error::The complete browser game payload is below 3,000,000,000 bytes. Refusing to package a reduced build."
+            exit 1
+          fi
+          test -s dist/assets/source-library/source-manifest.json
+          du -sh dist
+
+      - name: Assemble one browser deployment package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ../release/browser-one-package
+          cp -a dist ../release/browser-one-package/dist
+          cp -a server ../release/browser-one-package/server
+          cp package.json ../release/browser-one-package/package.json
+          cp Dockerfile ../release/browser-one-package/Dockerfile
+          cp docker-compose.yml ../release/browser-one-package/docker-compose.yml
+          cp Caddyfile ../release/browser-one-package/Caddyfile
+          cp public/assets/ASSET_CREDITS.md ../release/browser-one-package/ASSET_CREDITS.md
+          cat > ../release/browser-one-package/START-HERE.txt <<'EOF'
+          НЕЗЛАМНИЙ РУБІЖ — ОКРЕМА БРАУЗЕРНА 3D-ВЕРСІЯ
+
+          Пакет містить готовий браузерний клієнт, сервер онлайн-матчів і конфігурацію HTTPS/WSS.
+          Для публічного запуску потрібен Linux-хост із Docker та власний домен, спрямований на нього.
+          На сервері розпакувати архів, перейти до каталогу пакета, задати GAME_DOMAIN у .env
+          та запустити: docker compose up -d --build
+
+          Після розгортання гравець відкриває https://ВАШ-ДОМЕН у Chrome.
+          Клієнт автоматично під'єднується до WSS на тому самому домені.
+          Не відкривати dist/index.html напряму з файлової системи: потрібен HTTPS-вебсервер.
+
+          Перевірки CI: серверні тести, 100 симульованих WebSocket-клієнтів,
+          Chromium smoke test із завантаженням 3D-ресурсів та підключенням другого гравця.
+
+          Важливо: 100 симульованих клієнтів не дорівнюють тесту на 100 реальних телефонах.
+          Це окрема браузерна збірка; вона не замінює Android APK.
+          EOF
+          cd ../release
+          zip -qr NezlamnyiRubizh-Browser-ONE-PACKAGE.zip browser-one-package
+          PACKAGE_BYTES="$(stat -c %s NezlamnyiRubizh-Browser-ONE-PACKAGE.zip)"
+          echo "Complete browser package ZIP: ${PACKAGE_BYTES} bytes"
+          if [ "$PACKAGE_BYTES" -lt 3000000000 ]; then
+            echo "::error::Browser package is below 3,000,000,000 bytes. Refusing to publish an incomplete package."
+            exit 1
+          fi
+          sha256sum NezlamnyiRubizh-Browser-ONE-PACKAGE.zip
+          ls -lh NezlamnyiRubizh-Browser-ONE-PACKAGE.zip
+
+      - name: Upload single browser package
+        uses: actions/upload-artifact@v4
+        with:
+          name: NezlamnyiRubizh-Browser-ONE-PACKAGE
+          path: release/NezlamnyiRubizh-Browser-ONE-PACKAGE.zip
+          if-no-files-found: error
+          retention-days: 90

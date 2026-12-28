@@ -13,8 +13,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: nezlamnyi-browser-3d-${{ github.sha }}
-  cancel-in-progress: false
+  group: nezlamnyi-browser-3d
+  cancel-in-progress: true
 
 jobs:
   build-and-test:

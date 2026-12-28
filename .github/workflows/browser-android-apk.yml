@@ -266,18 +266,9 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
-      - name: Publish direct APK download
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Report artifact download location
         shell: bash
         run: |
-          set -euo pipefail
-          APK="release/NezlamnyiRubizh-Browser3D-Android.apk"
-          test -s "$APK"
-          TAG="apk-browser3d-${GITHUB_SHA:0:12}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$APK" --clobber
-          else
-            gh release create "$TAG" "$APK#Незламний рубіж — Android APK" --title "Незламний рубіж — Android APK" --notes "Installable Android APK built from commit ${GITHUB_SHA}. Verify device compatibility before installation."
-          fi
-          gh release view "$TAG" --json url,assets
+          echo "APK is published as a GitHub Actions artifact."
+          echo "GitHub Releases has a 2 GiB per-file limit and cannot host this 3+ GB APK as one asset."
+          echo "Download the artifact from this workflow run and extract the APK from the ZIP."

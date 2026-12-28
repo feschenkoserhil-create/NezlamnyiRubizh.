@@ -5,43 +5,28 @@ import sharp from "sharp";
 const source=path.resolve("public/assets/app-icon-approved.png");
 const android=path.resolve("android/app/src/main/res");
 await fs.mkdir(path.dirname(source),{recursive:true});
-try {
-  await fs.access(source);
-} catch {
-  // Reuse the approved launcher artwork created for the previous build before
-  // falling back to generated artwork. This keeps the Android shortcut consistent.
-  const previousApproved=path.resolve("../UnityGame/Assets/Editor/AndroidLauncherIcon.jpg");
-  try {
-    await fs.access(previousApproved);
-    await sharp(previousApproved).resize(1024,1024,{fit:"cover",position:"centre"}).png().toFile(source);
-    console.log("Restored the previously approved Nezlamnyi Rubizh launcher artwork.");
-  } catch {
-    // Original project artwork concept: Ukrainian defender from behind, flag and city.
-    // Generate a clean square launcher illustration only when no approved artwork exists.
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <defs>
-    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#182b35"/><stop offset="1" stop-color="#090f15"/></linearGradient>
-    <linearGradient id="flag" x2="0" y2="1"><stop stop-color="#2878d0"/><stop offset=".5" stop-color="#2878d0"/><stop offset=".5" stop-color="#f4d34e"/><stop offset="1" stop-color="#f4d34e"/></linearGradient>
-    <linearGradient id="armor" x2="1" y2="1"><stop stop-color="#69745b"/><stop offset="1" stop-color="#28372e"/></linearGradient>
-  </defs>
-  <rect width="1024" height="1024" fill="url(#bg)"/>
-  <path d="M0 610L110 520 190 575 275 455 350 570 430 490 520 585 615 455 710 570 810 470 920 570 1024 500V820H0Z" fill="#202c31"/>
-  <g fill="#111b21" opacity=".95"><path d="M50 510h105v310H50zM180 565h110v255H180zM750 525h105v295H750zM880 580h100v240H880z"/></g>
-  <path d="M650 95l255 90v210c0 170-105 280-255 345-150-65-255-175-255-345V185z" fill="url(#flag)" opacity=".9" stroke="#d8e2dd" stroke-width="12"/>
-  <path d="M512 420c0-75 61-136 136-136s136 61 136 136v60H512z" fill="#1b2528"/>
-  <path d="M475 520q173-100 346 0l72 300H403z" fill="url(#armor)" stroke="#111b1a" stroke-width="16"/>
-  <path d="M510 525l138 85 138-85-40 210H550z" fill="#46563f"/>
-  <path d="M545 520l103 90 103-90" fill="none" stroke="#87916c" stroke-width="20"/>
-  <path d="M470 650l-92 170h110l70-150M826 650l92 170H808l-70-150" fill="#354438" stroke="#111b1a" stroke-width="18"/>
-  <path d="M535 820h224l36 80H500z" fill="#18221f"/>
-  <path d="M0 900h1024v124H0z" fill="#10191e" opacity=".95"/>
-  <text x="512" y="958" text-anchor="middle" font-family="Arial,sans-serif" font-size="64" font-weight="900" letter-spacing="3" fill="#f3f1df">НЕЗЛАМНИЙ РУБІЖ</text>
-  <path d="M80 80h160M80 80v160M944 80H784M944 80v160" fill="none" stroke="#e6c94d" stroke-width="12" opacity=".85"/>
-  </svg>`;
-    await sharp(Buffer.from(svg)).png().toFile(source);
-    console.log("Generated original square launcher artwork from the approved project concept.");
-  }
-}
+const artwork=`<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#263a36"/><stop offset="1" stop-color="#0b1215"/></linearGradient>
+ <linearGradient id="shield" x2="0" y2="1"><stop stop-color="#405b45"/><stop offset="1" stop-color="#172820"/></linearGradient>
+ <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#fff0a0"/><stop offset="1" stop-color="#b78a27"/></linearGradient>
+ <linearGradient id="flag" x2="0" y2="1"><stop stop-color="#2775c7"/><stop offset=".5" stop-color="#2775c7"/><stop offset=".5" stop-color="#f2d34b"/><stop offset="1" stop-color="#f2d34b"/></linearGradient>
+</defs>
+<rect width="1024" height="1024" rx="190" fill="url(#bg)"/>
+<path d="M512 76 850 202v276c0 221-135 365-338 469C309 843 174 699 174 478V202z" fill="url(#shield)" stroke="url(#gold)" stroke-width="26"/>
+<path d="M300 224h424v104H300z" fill="url(#flag)" rx="8"/>
+<path d="M512 364c-52 0-94 42-94 94v40h188v-40c0-52-42-94-94-94z" fill="#111a19" stroke="#d9d0a0" stroke-width="10"/>
+<path d="M388 486q124-62 248 0l72 254H316z" fill="#596b4a" stroke="#111a19" stroke-width="18"/>
+<path d="M420 514 512 586l92-72-30 164H450z" fill="#354b39"/>
+<path d="M452 520 512 579l60-59" fill="none" stroke="#9aa17a" stroke-width="18"/>
+<path d="M390 598 306 770h108l72-152M634 598l84 172H610l-72-152" fill="#364638" stroke="#111a19" stroke-width="18"/>
+<path d="M470 742h84l24 72H446z" fill="#17231e"/>
+<path d="M512 250v86m-43-43h86m-70-24 27 24 27-24" fill="none" stroke="#f1d34d" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M98 512h42m744 0h42" stroke="#e4c64a" stroke-width="16" stroke-linecap="round"/>
+</svg>`;
+await fs.mkdir(path.dirname(source),{recursive:true});
+await sharp(Buffer.from(artwork)).png().toFile(source);
+console.log("Generated the new Nezlamnyi Rubizh shield-and-defender launcher artwork.");
 
 const meta=await sharp(source).metadata();
 if(meta.width!==meta.height||meta.width<512)throw new Error(`Launcher artwork must be square and at least 512x512; received ${meta.width}x${meta.height}`);

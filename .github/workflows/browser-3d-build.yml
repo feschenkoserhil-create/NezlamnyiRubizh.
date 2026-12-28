@@ -211,6 +211,13 @@ jobs:
           test -s dist/index.html
           test -d dist/assets
           test "$(find dist -type f -size +0c | wc -l)" -gt 0
+          DIST_BYTES="$(du -sb dist | cut -f1)"
+          echo "Verified browser game payload: ${DIST_BYTES} bytes"
+          if [ "$DIST_BYTES" -lt 3000000000 ]; then
+            echo "::error::The complete browser game payload is below 3,000,000,000 bytes. Refusing to package a reduced build."
+            exit 1
+          fi
+          test -s dist/assets/source-library/source-manifest.json
           du -sh dist
 
       - name: Assemble one browser deployment package
@@ -245,6 +252,12 @@ jobs:
           EOF
           cd ../release
           zip -qr NezlamnyiRubizh-Browser-ONE-PACKAGE.zip browser-one-package
+          PACKAGE_BYTES="$(stat -c %s NezlamnyiRubizh-Browser-ONE-PACKAGE.zip)"
+          echo "Complete browser package ZIP: ${PACKAGE_BYTES} bytes"
+          if [ "$PACKAGE_BYTES" -lt 3000000000 ]; then
+            echo "::error::Browser package is below 3,000,000,000 bytes. Refusing to publish an incomplete package."
+            exit 1
+          fi
           sha256sum NezlamnyiRubizh-Browser-ONE-PACKAGE.zip
           ls -lh NezlamnyiRubizh-Browser-ONE-PACKAGE.zip
 

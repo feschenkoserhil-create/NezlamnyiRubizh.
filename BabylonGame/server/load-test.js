@@ -1,6 +1,6 @@
 import {spawn} from "node:child_process";
 import WebSocket from "ws";
-const port=Number(process.env.LOAD_TEST_PORT||18778),target=Number(process.env.LOAD_TEST_CLIENTS||100),durationMs=Number(process.env.LOAD_TEST_DURATION_MS||10000),base=`http://127.0.0.1:${port}`;
+const port=Number(process.env.LOAD_TEST_PORT||18778),target=Number(process.env.LOAD_TEST_CLIENTS||70),durationMs=Number(process.env.LOAD_TEST_DURATION_MS||10000),base=`http://127.0.0.1:${port}`;
 const child=spawn(process.execPath,["server/server.js"],{env:{...process.env,PORT:String(port)},stdio:"inherit"});
 const clients=[];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -22,7 +22,7 @@ try{
  if(clients.some(c=>c.ws.readyState!==WebSocket.OPEN))throw new Error("a client disconnected during load");
  const overflow=new WebSocket(`ws://127.0.0.1:${port}`);clients.push({ws:overflow,states:0});
  const rejected=await new Promise(resolve=>{const timer=setTimeout(()=>resolve(false),4000);overflow.on("message",raw=>{const d=JSON.parse(raw.toString());if(d.type==="reject"){clearTimeout(timer);resolve(true)}});overflow.on("close",()=>{clearTimeout(timer);resolve(true)})});
- if(!rejected)throw new Error("server did not reject player 101");
+ if(!rejected)throw new Error("server did not reject player ${target+1}");
  console.log(JSON.stringify({result:"PASS",connected:target,rejectedOverflow:true,connectedMs,durationMs,totalStatePackets:totalStates,minStatePacketsPerClient:minStates,health}));
 }catch(error){console.error(error);process.exitCode=1}
 finally{for(const c of clients)try{c.ws.close()}catch{}child.kill("SIGTERM")}
